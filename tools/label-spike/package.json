@@ -1,0 +1,21 @@
+{
+  "name": "label-spike",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "S1 spike: scan sample products through the cloud and report the label records. Output (transcribed from real labels) goes to out/, which is git-ignored.",
+  "scripts": {
+    "scan": "node run.mjs",
+    "report": "node report.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sink/core": "workspace:*",
+    "firebase": "13.4.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1",
+    "vite": "8.3.8"
+  }
+}

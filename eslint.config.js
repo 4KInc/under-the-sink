@@ -60,9 +60,14 @@ export default tseslint.config(
     // Node scripts (seed generator, eval tooling) may use Node globals and print progress.
     files: ["**/*.mjs", "eval/**/*.ts"],
     languageOptions: {
-      globals: { console: "readonly", process: "readonly" },
+      globals: { console: "readonly", process: "readonly", URLSearchParams: "readonly" },
     },
     rules: { "no-console": "off" },
+  },
+  {
+    // Playwright runners: code inside page.evaluate() runs in the browser.
+    files: ["tools/**/*.mjs"],
+    languageOptions: { globals: { window: "readonly" } },
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
