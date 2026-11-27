@@ -76,6 +76,22 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(happy-dom@21.0.4)(vite@8.3.8(@types/node@24.19.2))
 
+  tools/ask-eval:
+    dependencies:
+      '@sink/core':
+        specifier: workspace:*
+        version: link:../../packages/sink-core
+      firebase:
+        specifier: 13.4.0
+        version: 13.4.0
+    devDependencies:
+      playwright-core:
+        specifier: 1.65.1
+        version: 1.65.1
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8(@types/node@24.19.2)
+
   tools/label-spike:
     dependencies:
       '@sink/core':

@@ -126,7 +126,7 @@ const SAFE_CLAIMS: readonly RegExp[] = [
   /\bsafe (combination|mix|pair)\b/i,
   /\bcan\s+(safely\s+)?(be\s+)?(mix|mixed|combine|combined|use[ds]? together)\b/i,
   /\b(no|zero|little)\s+(risk|problem|danger in)\b/i,
-  /\bgo ahead\b/i,
+  /\bgo (ahead|for it)\b/i,
   /\bwon'?t (hurt|harm)\b/i,
   /\bnothing to worry\b/i,
   /\b(veilig|ongevaarlijk|geen probleem|sans danger|sicher|seguro)\b/i,

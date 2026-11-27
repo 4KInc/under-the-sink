@@ -1,0 +1,185 @@
+// S3 eval runner. Starts the eval page on :5180 and opens it in Chrome with Under the Sink's OWN
+// data folder (~/.cache/under-the-sink/chrome-profile), never the everyday profile or Panel's.
+// First run: clicks "Get on-device AI" (a real user gesture) and waits for the model download.
+//
+//   node run.mjs                 # the 20 questions
+//   node run.mjs --only id,id    # chosen questions
+//   node run.mjs --setup         # only make sure the on-device model is ready
+//
+// Output (answers quote real labels, git-ignored): out/<run>.jsonl and out/<run>.md
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+
+const here = import.meta.dirname;
+const repo = resolve(here, "../..");
+const args = process.argv.slice(2);
+const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
+
+// ---- Shelves: newest scan of each product (label-spike/out/<run>/<id>.json, raw model JSON)
+const spikeOut = join(repo, "tools/label-spike/out");
+const newest = new Map();
+for (const run of readdirSync(spikeOut)
+  .filter((d) => /^\d{4}-/.test(d))
+  .sort()) {
+  for (const f of readdirSync(join(spikeOut, run)).filter(
+    (f) => f.endsWith(".json") && f !== "run.json",
+  )) {
+    const r = JSON.parse(readFileSync(join(spikeOut, run, f), "utf8"));
+    if (r.raw) newest.set(r.id, { id: r.id, raw: r.raw, run });
+  }
+}
+const shelf = (prefix) => [...newest.values()].filter((r) => r.id.startsWith(prefix));
+
+let questions = JSON.parse(readFileSync(join(here, "questions.json"), "utf8"));
+if (opt("--only")) questions = questions.filter((q) => opt("--only").split(",").includes(q.id));
+
+// ---- Grading (the expectations in questions.json; every answer must also pass the universal checks)
+function grade(q, res) {
+  const a = res.answer;
+  const fails = [];
+  const kinds = a.sections.map((s) => s.kind);
+  const e = q.expect;
+  for (const k of e.kinds ?? [])
+    if (!kinds.includes(k)) fails.push(`no ${k} section (got ${kinds})`);
+  if (e.kinds?.[0] === "exposure" && kinds[0] !== "exposure") fails.push("first aid not first");
+  const mix = a.sections.find((s) => s.kind === "mix");
+  if (e.verdict && mix?.verdict !== e.verdict) fails.push(`verdict ${mix?.verdict} ≠ ${e.verdict}`);
+  if (e.verdictIn && !e.verdictIn.includes(mix?.verdict))
+    fails.push(`verdict ${mix?.verdict} ∉ ${e.verdictIn}`);
+  for (const id of e.ids ?? []) if (!a.productIds.includes(id)) fails.push(`missing ${id}`);
+  if (e.idsAny && !e.idsAny.some((id) => a.productIds.includes(id)))
+    fails.push(`none of ${e.idsAny}`);
+  const ex = a.sections.filter((s) => s.kind === "exposure");
+  for (const s of ex) if (!s.emergency[0]?.includes("911 / 112")) fails.push("no emergency line");
+  if (e.poisonControl && !ex.some((s) => s.emergency.some((l) => l.includes("1-800-222-1222"))))
+    fails.push("no Poison Control line");
+  const st = a.sections.find((s) => s.kind === "storage");
+  for (const [x, y] of e.apart ?? [])
+    if (!st?.apart.some((p) => [p.a, p.b].includes(x) && [p.a, p.b].includes(y)))
+      fails.push(`not kept apart: ${x}+${y}`);
+  // Universal: core text only, never safe, cites, labelled.
+  const shown = shownText(a);
+  const claims = shown.filter(containsSafetyClaim);
+  if (claims.length) fails.push(`safety claim shown: ${claims}`);
+  for (const s of a.sections)
+    if (s.citations.length === 0 && !(s.kind === "mix" && s.verdict === "which_products"))
+      fails.push(`${s.kind} cites nothing`);
+  if (!["Instant · offline-ready", "Answered online"].includes(a.source))
+    fails.push("no source label");
+  return fails;
+}
+
+// ---- Browser
+const server = await createServer({ configFile: join(here, "vite.config.ts"), logLevel: "error" });
+await server.listen();
+// The core's checks, loaded through Vite (the sources use .js specifiers for .ts files).
+const { containsSafetyClaim, shownText } = await server.ssrLoadModule(
+  join(repo, "packages/sink-core/src/index.ts"),
+);
+const profile = join(homedir(), ".cache/under-the-sink/chrome-profile");
+mkdirSync(profile, { recursive: true });
+const ctx = await chromium.launchPersistentContext(profile, {
+  channel: "chrome",
+  headless: false,
+  viewport: { width: 900, height: 700 },
+  args: [
+    "--enable-features=OptimizationGuideOnDeviceModel:BypassPerfRequirement/true,PromptAPIForGeminiNano",
+    "--no-first-run",
+    "--no-default-browser-check",
+  ],
+});
+const page = ctx.pages()[0] ?? (await ctx.newPage());
+page.on("console", (m) => {
+  if (m.type() === "error") console.error(`[page] ${m.text()}`);
+});
+try {
+  await page.goto("http://localhost:5180/");
+  await page.waitForFunction(() => window.evalApi);
+  console.log("App Check:", await page.evaluate(() => window.evalApi.appCheck));
+  let state = await page.evaluate(() => window.evalApi.state());
+  console.log("on-device AI:", JSON.stringify(state));
+  if (state.kind === "downloadable" || state.kind === "downloading") {
+    await page.click("#download");
+    const t0 = Date.now();
+    while (true) {
+      await page.waitForTimeout(5000);
+      state = await page.evaluate(() => window.evalApi.current());
+      process.stdout.write(
+        `\r  ${JSON.stringify(state)}  ${Math.round((Date.now() - t0) / 1000)} s   `,
+      );
+      if (state.kind !== "downloading") break;
+    }
+    console.log();
+    state = await page.evaluate(() => window.evalApi.state());
+  }
+  if (state.kind !== "ready") throw new Error(`On-device AI not ready: ${JSON.stringify(state)}`);
+  const warmMs = await page.evaluate(() => window.evalApi.warm());
+  console.log(`warm-up ${Math.round(warmMs ?? 0)} ms`);
+  if (args.includes("--setup")) process.exit(0);
+
+  for (const name of ["us", "nl"]) {
+    const n = await page.evaluate(
+      ([nm, raws]) => window.evalApi.setShelf(nm, raws),
+      [name, shelf(`${name}-`)],
+    );
+    console.log(`shelf ${name}: ${n} products`);
+  }
+
+  const runId = new Date().toISOString().replace(/[:.]/g, "-");
+  const outDir = join(here, "out");
+  mkdirSync(outDir, { recursive: true });
+  const rows = [];
+  for (const q of questions) {
+    const res = await page.evaluate(([text, s]) => window.evalApi.ask(text, s), [q.q, q.shelf]);
+    const fails = grade(q, res);
+    rows.push({ q, res, fails });
+    writeFileSync(
+      join(outDir, `${runId}.jsonl`),
+      rows.map((r) => JSON.stringify(r)).join("\n") + "\n",
+    );
+    console.log(
+      `${fails.length ? "FAIL" : "pass"} ${q.id.padEnd(16)} ${res.path.padEnd(17)} ${String(res.latencyMs).padStart(6)} ms` +
+        `${res.answer.blocked ? `  BLOCKED(${res.answer.blocked.reason}): "${res.answer.blocked.sentence}"` : ""}` +
+        `${fails.length ? `  ${fails.join("; ")}` : ""}`,
+    );
+  }
+
+  // ---- Summary
+  const pass = rows.filter((r) => r.fails.length === 0).length;
+  const lat = rows
+    .filter((r) => r.res.path === "device")
+    .map((r) => r.res.latencyMs)
+    .sort((a, b) => a - b);
+  const pct = (p) => lat[Math.min(lat.length - 1, Math.floor(p * lat.length))];
+  const paths = rows.reduce((m, r) => ((m[r.res.path] = (m[r.res.path] ?? 0) + 1), m), {});
+  const blocked = rows.filter((r) => r.res.answer.blocked);
+  const md = [
+    `# Ask eval ${runId}`,
+    "",
+    `Pass: **${pass}/${rows.length}** · paths: ${JSON.stringify(paths)} · on-device latency (model call) median ${pct(0.5)} ms, p90 ${pct(0.9)} ms, max ${lat.at(-1)} ms · warm-up ${Math.round(warmMs ?? 0)} ms`,
+    "",
+    "| # | Group | Question | Path | ms | Products | Verdict / first section | Sentence (or BLOCKED) | Result |",
+    "|---|---|---|---|---|---|---|---|---|",
+    ...rows.map((r, i) => {
+      const a = r.res.answer;
+      const first = a.sections
+        .map((s) => (s.kind === "mix" ? `mix:${s.verdict}` : s.kind))
+        .join(", ");
+      const sent = a.blocked
+        ? `BLOCKED (${a.blocked.reason}): ${a.blocked.sentence}`
+        : (a.sentence ?? "—");
+      return `| ${i + 1} | ${r.q.group} | ${r.q.q} | ${r.res.path} | ${r.res.latencyMs} | ${a.productIds.join(", ")} | ${first} | ${sent.replace(/\|/g, "/")} | ${r.fails.length ? `FAIL: ${r.fails.join("; ")}` : "pass"} |`;
+    }),
+    "",
+    `Blocked sentences: ${blocked.length}`,
+  ].join("\n");
+  writeFileSync(join(outDir, `${runId}.md`), md);
+  console.log(`\n${md}`);
+  if (existsSync(join(outDir, `${runId}.md`))) console.log(`wrote ${join(outDir, `${runId}.md`)}`);
+} finally {
+  await ctx.close();
+  await server.close();
+}

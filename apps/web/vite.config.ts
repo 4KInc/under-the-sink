@@ -30,7 +30,17 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/firebase/config.ts"],
+      // Firebase SDK glue (bootstrap, model construction, Remote Config, the live call) is exercised by
+      // the on-device eval (tools/ask-eval), not by unit tests.
+      exclude: [
+        "src/main.tsx",
+        "src/vite-env.d.ts",
+        "src/firebase/config.ts",
+        "src/firebase/app.ts",
+        "src/ai/hybrid.ts",
+        "src/ai/remote.ts",
+        "src/ask/services.ts",
+      ],
       reporter: ["text", "json-summary"],
       thresholds: { lines: 85, functions: 80, branches: 75, statements: 85 },
     },

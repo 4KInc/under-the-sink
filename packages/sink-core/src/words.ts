@@ -24,6 +24,9 @@ export const WORDS = {
   storeNoReaction:
     "Nothing on these labels says they react with each other. Keep each one closed, in its own bottle, out of children's reach.",
 
+  infoHeadline: "Here's what these labels say",
+  infoNote: "I only go by what the labels say. Use one product at a time and rinse in between.",
+
   onDevice: "Instant · offline-ready",
   online: "Answered online",
   generalRule: "General rule, not from a label",

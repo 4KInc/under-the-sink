@@ -1,0 +1,20 @@
+{
+  "name": "ask-eval",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "S3 eval: the 20 Ask questions through the real pipeline (Gemini Nano on device, Chrome Prompt API) over the scanned shelf. Output goes to out/ (git-ignored).",
+  "scripts": {
+    "eval": "node run.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sink/core": "workspace:*",
+    "firebase": "13.4.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1",
+    "vite": "8.3.8"
+  }
+}
