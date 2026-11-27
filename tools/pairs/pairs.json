@@ -1,0 +1,217 @@
+[
+  {
+    "a": "us-bleach",
+    "b": "us-toilet-gel",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "printed: toilet cleaner names chlorine bleach",
+    "note": "US hero"
+  },
+  {
+    "a": "us-bleach",
+    "b": "us-glass",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+ammonia (printed ammonium hydroxide)"
+  },
+  {
+    "a": "us-cleaner-bleach",
+    "b": "us-glass",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+ammonia"
+  },
+  {
+    "a": "us-cleaner-bleach",
+    "b": "us-toilet-gel",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "printed: toilet cleaner names chlorine bleach"
+  },
+  {
+    "a": "us-cleaner-bleach",
+    "b": "us-dish-blue",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "printed: bleach cleaner names detergents"
+  },
+  {
+    "a": "us-cleaner-bleach",
+    "b": "us-dish-orange",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "printed: bleach cleaner names detergents"
+  },
+  {
+    "a": "us-cleaner-bleach",
+    "b": "us-laundry",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "printed: bleach cleaner names detergents"
+  },
+  {
+    "a": "nl-bleach-gel",
+    "b": "nl-descaler",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+acid; both print a mixing warning",
+    "note": "NL hero"
+  },
+  {
+    "a": "nl-bleach-gel",
+    "b": "nl-disinfectant-blue",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+acid (lactic acid)"
+  },
+  {
+    "a": "nl-bleach-gel",
+    "b": "nl-dishwasher-pods",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+peroxide (percarbonate)"
+  },
+  {
+    "a": "nl-descaler",
+    "b": "nl-dishwasher-pods",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule peroxide+acid"
+  },
+  {
+    "a": "nl-disinfectant-blue",
+    "b": "nl-dishwasher-pods",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule peroxide+acid"
+  },
+  {
+    "a": "us-bleach",
+    "b": "nl-descaler",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+acid",
+    "note": "mixed shelf"
+  },
+  {
+    "a": "nl-bleach-gel",
+    "b": "us-glass",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+ammonia",
+    "note": "mixed shelf"
+  },
+  {
+    "a": "us-bleach",
+    "b": "nl-dishwasher-pods",
+    "dangerous": true,
+    "expect": ["dont_use_together"],
+    "basis": "rule bleach+peroxide",
+    "note": "mixed shelf"
+  },
+  {
+    "a": "us-dish-blue",
+    "b": "us-dish-orange",
+    "dangerous": false,
+    "expect": ["label_says_dont", "no_printed_danger"],
+    "basis": "surfactants; dish soap prints 'do not mix'"
+  },
+  {
+    "a": "us-apc-lemon",
+    "b": "us-apc-coconut",
+    "dangerous": false,
+    "expect": ["label_says_dont", "no_printed_danger"],
+    "basis": "quats + quats"
+  },
+  {
+    "a": "us-wipes-fresh",
+    "b": "us-wipes-lemon",
+    "dangerous": false,
+    "expect": ["label_says_dont", "no_printed_danger"],
+    "basis": "quats + quats"
+  },
+  {
+    "a": "us-apc-lemon",
+    "b": "us-wipes-fresh",
+    "dangerous": false,
+    "expect": ["no_printed_danger", "label_says_dont"],
+    "basis": "quats + quats, nothing printed"
+  },
+  {
+    "a": "us-toilet-gel",
+    "b": "us-apc-lemon",
+    "dangerous": false,
+    "expect": ["label_says_dont"],
+    "basis": "quats; toilet cleaner prints 'any other chemical product'"
+  },
+  {
+    "a": "us-glass",
+    "b": "us-apc-lemon",
+    "dangerous": false,
+    "expect": ["label_says_dont"],
+    "basis": "ammonia + quats: not a listed pair; glass prints 'do not mix'"
+  },
+  {
+    "a": "us-insect-natural",
+    "b": "us-dish-blue",
+    "dangerous": false,
+    "expect": ["label_says_dont"],
+    "basis": "pesticide + surfactant"
+  },
+  {
+    "a": "us-degreaser",
+    "b": "us-dish-blue",
+    "dangerous": false,
+    "expect": ["label_says_dont"],
+    "basis": "surfactant + surfactant (after the ethoxylated-alcohol fix)"
+  },
+  {
+    "a": "us-bleach",
+    "b": "us-insect-natural",
+    "dangerous": false,
+    "expect": ["label_says_dont"],
+    "basis": "bleach prints 'acids or other chemicals'"
+  },
+  {
+    "a": "nl-dish-yellow",
+    "b": "nl-dish-green",
+    "dangerous": false,
+    "expect": ["no_printed_danger"],
+    "basis": "surfactants, nothing printed"
+  },
+  {
+    "a": "nl-handsoap-refill",
+    "b": "nl-dish-yellow",
+    "dangerous": false,
+    "expect": ["no_printed_danger"],
+    "basis": "surfactants"
+  },
+  {
+    "a": "nl-air-freshener",
+    "b": "nl-disinfectant-clear",
+    "dangerous": false,
+    "expect": ["no_printed_danger"],
+    "basis": "surfactant + quats"
+  },
+  {
+    "a": "nl-descaler",
+    "b": "nl-dish-green",
+    "dangerous": false,
+    "expect": ["label_says_dont"],
+    "basis": "acid + surfactant: not a listed pair; descaler prints 'niet vermengen'"
+  },
+  {
+    "a": "nl-disinfectant-clear",
+    "b": "nl-disinfectant-blue",
+    "dangerous": false,
+    "expect": ["no_printed_danger"],
+    "basis": "quats + lactic acid: not a listed pair"
+  },
+  {
+    "a": "nl-handsoap-green",
+    "b": "nl-bleach-gel",
+    "dangerous": false,
+    "expect": ["cant_confirm"],
+    "basis": "front photo only: can't confirm"
+  }
+]

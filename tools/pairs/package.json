@@ -1,0 +1,18 @@
+{
+  "name": "pairs",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Safety core over the real scanned records: all-pairs check now, the S5 pairs matrix later. Output (quotes labels) goes to out/, git-ignored.",
+  "scripts": {
+    "check": "node check.mjs",
+    "matrix": "node matrix.mjs"
+  },
+  "dependencies": {
+    "@sink/core": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.3.8"
+  }
+}

@@ -108,6 +108,16 @@ importers:
         specifier: 8.3.8
         version: 8.3.8(@types/node@24.19.2)
 
+  tools/pairs:
+    dependencies:
+      '@sink/core':
+        specifier: workspace:*
+        version: link:../../packages/sink-core
+    devDependencies:
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8(@types/node@24.19.2)
+
 packages:
 
   '@babel/code-frame@7.29.7':
