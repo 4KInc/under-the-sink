@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromRawLabel, LABEL_PROMPT, LABEL_SCHEMA } from "../src/index.js";
+import { fromRawLabel, LABEL_PROMPT, LABEL_SCHEMA, signalWordFor } from "../src/index.js";
 
 const full = {
   name: "bleach gel",
@@ -103,7 +103,19 @@ describe("fromRawLabel", () => {
 
   it("accepts only the three US signal words", () => {
     expect(fromRawLabel({ ...full, signalWord: "danger" }, "x").signalWord.value).toBe("DANGER");
-    expect(fromRawLabel({ ...full, signalWord: "POISON" }, "x").signalWord.value).toBeNull();
+    expect(fromRawLabel({ ...full, signalWord: "POISON" }, "x").signalWord).toEqual(
+      expect.objectContaining({ value: null, printed: "POISON" }),
+    );
+  });
+
+  it("maps EU signal words as printed, keeping the printed word", () => {
+    const r = fromRawLabel({ ...full, signalWord: "Gevaar" }, "x");
+    expect(r.signalWord).toEqual(expect.objectContaining({ value: "DANGER", printed: "Gevaar" }));
+    expect(signalWordFor("Waarschuwing")).toBe("WARNING");
+    expect(signalWordFor("Atención:")).toBe("WARNING");
+    expect(signalWordFor("CAUTION")).toBe("CAUTION");
+    expect(signalWordFor(null)).toBeNull();
+    expect(fromRawLabel({ ...full, signalWord: null }, "x").signalWord.printed).toBeNull();
   });
 
   it("survives a nearly empty object", () => {
@@ -125,5 +137,6 @@ describe("fromRawLabel", () => {
   it("asks for printed text only and never a brand", () => {
     expect(LABEL_PROMPT).toMatch(/NEVER a brand/);
     expect(LABEL_SCHEMA.required).toContain("mixingWarnings");
+    expect(LABEL_PROMPT).toMatch(/NOT alcohol: ethoxylated alcohols/);
   });
 });

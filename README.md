@@ -14,6 +14,9 @@ language, offline.
 
 Status: in development (#BuildHybridAI 2026).
 
+Test set: **27 real products** (16 US, 11 Dutch), photographed front and back (59 photos). The
+photos and everything read from them stay on the developer's machine.
+
 ## Develop
 
 ```sh

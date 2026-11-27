@@ -6,7 +6,6 @@
  */
 import {
   HAZARD_CLASSES,
-  SIGNAL_WORDS,
   type Confidence,
   type HazardClass,
   type LabelRecord,
@@ -24,7 +23,7 @@ Return JSON with:
   hypochlorite (sodium/calcium hypochlorite, "bleach", "chlorine", "javel", "bleek", "chloor"),
   acid (hydrochloric, sulfuric, phosphoric, citric, lactic, formic, sulfamic, acetic acid, vinegar, "zuur", "ontkalker"/descaler, toilet bowl acids),
   ammonia (ammonia, ammonium hydroxide; NOT quaternary ammonium compounds),
-  alcohol (ethanol, isopropanol, "alcohol"),
+  alcohol (ethanol, isopropanol, "alcohol" as a solvent). NOT alcohol: ethoxylated alcohols, alcohol ethoxylates, "alcoholen … geëthoxyleerd", fatty alcohols, C9-C15 alcohols ethoxylated; these are surfactants (enzyme_or_surfactant).
   hydrogen_peroxide (hydrogen peroxide, "waterstofperoxide", peroxide bleach),
   quaternary_ammonium (benzalkonium chloride, alkyl dimethyl benzyl ammonium chloride, didecyldimethylammonium chloride, "quats"),
   solvent (glycol ethers, petroleum distillates, propellants such as butane/propane, limonene used as a solvent),
@@ -34,7 +33,7 @@ Return JSON with:
   A product can have several classes. Use unknown rather than guessing.
 - hazardEvidence: the exact printed words that made you choose each class, e.g. "sodium hypochlorite" or "contains hydrochloric acid". Empty string if unknown.
 - isDrainCleaner: true only if the label says it unclogs or opens drains.
-- signalWord: the US signal word exactly as printed in capitals (DANGER, WARNING or CAUTION), else null.
+- signalWord: the hazard signal word exactly as printed, in its own language: US DANGER, WARNING or CAUTION; EU (printed on its own, usually under or beside the pictograms) e.g. Gevaar, Waarschuwing, Danger, Attention, Gefahr, Achtung, Peligro, Atención. Only a standalone signal word, not "Attention!" or "Let op!" starting a sentence. null if none is printed.
 - pictograms: GHS pictogram codes you can SEE (GHS01 explosive, GHS02 flame, GHS03 oxidiser, GHS04 gas cylinder, GHS05 corrosion, GHS06 skull, GHS07 exclamation mark, GHS08 health hazard, GHS09 environment). Empty if none.
 - hStatements: EU hazard statements printed with or without their code (H314, H318, H319, H315, H400, H411, EUH031, EUH206, EUH208…). code (or "" if no code is printed), original text exactly as printed, english meaning.
 - mixingWarnings: every printed warning about mixing or using with other products or releasing gas ("Do not mix with…", "Niet gebruiken in combinatie met andere producten", "Kan gevaarlijke gassen (chloor) vrijkomen", EUH206, EUH031). original exactly as printed, language (BCP 47), english meaning. If the label is bilingual, give each language version.
@@ -80,7 +79,7 @@ export const LABEL_SCHEMA = {
     hazardClasses: { type: "array", items: { type: "string", enum: [...HAZARD_CLASSES] } },
     hazardEvidence: { type: "string" },
     isDrainCleaner: { type: "boolean" },
-    signalWord: { type: ["string", "null"], enum: [...SIGNAL_WORDS, null] },
+    signalWord: { type: ["string", "null"] },
     pictograms: { type: "array", items: { type: "string" } },
     hStatements: {
       type: "array",
@@ -158,6 +157,40 @@ function lines(v: unknown, lang: string): PrintedLine[] {
 
 const GHS = /^GHS0[1-9]$/;
 
+/**
+ * Printed signal words → the US scale. EU CLP has two words (Danger, Warning); each language prints
+ * its own. Anything not listed stays null (the printed word is still kept for display).
+ */
+const SIGNAL_MAP: Readonly<Record<string, SignalWord>> = {
+  danger: "DANGER",
+  gevaar: "DANGER",
+  gefahr: "DANGER",
+  peligro: "DANGER",
+  pericolo: "DANGER",
+  perigo: "DANGER",
+  fara: "DANGER",
+  niebezpieczeństwo: "DANGER",
+  warning: "WARNING",
+  waarschuwing: "WARNING",
+  attention: "WARNING",
+  achtung: "WARNING",
+  atención: "WARNING",
+  atencion: "WARNING",
+  attenzione: "WARNING",
+  atenção: "WARNING",
+  varning: "WARNING",
+  uwaga: "WARNING",
+  caution: "CAUTION",
+  precaución: "CAUTION",
+  precaucion: "CAUTION",
+};
+
+export function signalWordFor(printed: string | null): SignalWord | null {
+  if (!printed) return null;
+  const key = printed.toLowerCase().replace(/[^\p{L}]/gu, "");
+  return SIGNAL_MAP[key] ?? null;
+}
+
 /** Validate and normalise the model's JSON. Never throws on bad content; only on a non-object. */
 export function fromRawLabel(raw: unknown, id: string): ScannedLabel {
   if (!isObj(raw)) throw new Error("The label reader returned no record.");
@@ -173,11 +206,8 @@ export function fromRawLabel(raw: unknown, id: string): ScannedLabel {
   if (classes.length === 0) classes = ["unknown"];
   const classConf = classes.length === 1 && classes[0] === "unknown" ? 0 : conf(c, "hazardClasses");
 
-  const sw = raw["signalWord"];
-  const signal: SignalWord | null =
-    typeof sw === "string" && (SIGNAL_WORDS as readonly string[]).includes(sw.toUpperCase())
-      ? (sw.toUpperCase() as SignalWord)
-      : null;
+  const printedSignal = str(raw["signalWord"]) || null;
+  const signal = signalWordFor(printedSignal);
 
   const hs = Array.isArray(raw["hStatements"])
     ? raw["hStatements"]
@@ -202,7 +232,7 @@ export function fromRawLabel(raw: unknown, id: string): ScannedLabel {
       value: raw["isDrainCleaner"] === true,
       confidence: conf(c, "isDrainCleaner"),
     },
-    signalWord: { value: signal, confidence: conf(c, "signalWord") },
+    signalWord: { value: signal, printed: printedSignal, confidence: conf(c, "signalWord") },
     pictograms: {
       value: [...new Set(strs(raw["pictograms"]).map((p) => p.toUpperCase()))].filter((p) =>
         GHS.test(p),

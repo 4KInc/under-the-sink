@@ -44,7 +44,8 @@ export interface LabelRecord {
   hazardClasses: { value: HazardClass[]; confidence: Confidence };
   /** Drain cleaners get their own flag: any two together are a dangerous pair. */
   isDrainCleaner: { value: boolean; confidence: Confidence };
-  signalWord: { value: SignalWord | null; confidence: Confidence };
+  /** `value` on the US scale; `printed` exactly as on the label ("Gevaar", "WARNING"). */
+  signalWord: { value: SignalWord | null; printed: string | null; confidence: Confidence };
   /** EU/GHS pictogram codes printed on the label, e.g. "GHS05". */
   pictograms: { value: string[]; confidence: Confidence };
   /** EU H-statements, e.g. { code: "EUH031", ... }. */
