@@ -1,0 +1,35 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local env and secrets: never commit
+.env
+.env.*
+!.env.example
+appcheck-debug-token*
+service-account*.json
+
+# Firebase
+.firebase/
+firebase-debug.log*
+ui-debug.log*
+firebase/public/
+
+# Product photos and anything transcribed from them stay local
+# (labels carry brand names and trademarks).
+photos/**
+!photos/README.md
+tools/**/out/
+**/expected.json
+**/answer-key*.json
+*.sink.json
+# Bundled sample shelf (blurred crops), made by a script at build time; deployed, never committed.
+apps/web/public/samples/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

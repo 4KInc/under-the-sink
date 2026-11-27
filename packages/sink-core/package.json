@@ -1,0 +1,21 @@
+{
+  "name": "@sink/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Under the Sink's deterministic safety layer: label record schema, dangerous-pair rules, never-safe wording, first-aid and emergency lines, citations. Pure TypeScript, no Firebase.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@vitest/coverage-v8": "5.1.1",
+    "vitest": "5.1.1"
+  }
+}

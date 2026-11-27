@@ -1,0 +1,59 @@
+/**
+ * The label record: what the cloud read from one product's front and back photos.
+ * Every field the safety layer relies on carries the model's confidence for that field.
+ */
+
+export const HAZARD_CLASSES = [
+  "hypochlorite",
+  "acid",
+  "ammonia",
+  "alcohol",
+  "hydrogen_peroxide",
+  "quaternary_ammonium",
+  "solvent",
+  "pesticide",
+  "enzyme_or_surfactant",
+  "unknown",
+] as const;
+export type HazardClass = (typeof HAZARD_CLASSES)[number];
+
+export const SIGNAL_WORDS = ["DANGER", "WARNING", "CAUTION"] as const;
+export type SignalWord = (typeof SIGNAL_WORDS)[number];
+
+/** 0..1 as reported by the model; the safety layer treats anything below LOW_CONFIDENCE as unknown. */
+export type Confidence = number;
+export const LOW_CONFIDENCE = 0.7;
+
+/** Printed text kept exactly as on the label, plus a short English meaning. */
+export interface PrintedLine {
+  /** Exactly as printed, in the label's language and script. */
+  original: string;
+  /** BCP 47 language tag of `original`, e.g. "nl", "en". */
+  language: string;
+  /** Plain English meaning; equals `original` when the label is English. */
+  english: string;
+}
+
+export interface LabelRecord {
+  id: string;
+  /** Generic working name ("bleach gel", "toilet descaler"), never a brand. */
+  name: string;
+  productType: { value: string; confidence: Confidence };
+  activeIngredients: { value: string[]; confidence: Confidence };
+  /** A product can belong to more than one class (e.g. an acid cleaner with quats). */
+  hazardClasses: { value: HazardClass[]; confidence: Confidence };
+  /** Drain cleaners get their own flag: any two together are a dangerous pair. */
+  isDrainCleaner: { value: boolean; confidence: Confidence };
+  signalWord: { value: SignalWord | null; confidence: Confidence };
+  /** EU/GHS pictogram codes printed on the label, e.g. "GHS05". */
+  pictograms: { value: string[]; confidence: Confidence };
+  /** EU H-statements, e.g. { code: "EUH031", ... }. */
+  hStatements: { value: (PrintedLine & { code: string })[]; confidence: Confidence };
+  mixingWarnings: { value: PrintedLine[]; confidence: Confidence };
+  firstAid: { value: PrintedLine[]; confidence: Confidence };
+  storage: { value: PrintedLine[]; confidence: Confidence };
+  /** Main language of the label. */
+  language: string;
+  /** Where the label was bought, which decides the emergency numbers shown. */
+  region: "US" | "EU" | "other";
+}
