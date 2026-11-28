@@ -7,12 +7,12 @@ export function AddScreen({
   scan,
   onAdded,
   onCancel,
-  makeThumb,
+  photos,
 }: {
   scan: (photos: Blob[], id: string) => Promise<ScannedLabel>;
-  onAdded: (r: ScannedLabel, thumb: string | null) => void;
+  onAdded: (r: ScannedLabel, front: string | null, back: string | null) => void;
   onCancel: () => void;
-  makeThumb: (photo: Blob) => Promise<string | null>;
+  photos: (front: Blob, back: Blob) => Promise<{ front: string | null; back: string | null }>;
 }) {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
@@ -24,7 +24,8 @@ export function AddScreen({
     try {
       const id = `p-${Date.now().toString(36)}`;
       const r = await scan([front, back], id);
-      onAdded(r, await makeThumb(front).catch(() => null));
+      const p = await photos(front, back).catch(() => ({ front: null, back: null }));
+      onAdded(r, p.front, p.back);
     } catch (e) {
       setPhase({
         kind: "error",

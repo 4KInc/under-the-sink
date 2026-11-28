@@ -13,8 +13,13 @@ function memoryStorage(seed: LabelRecord[] = []) {
     m.set(
       STORAGE_KEY,
       JSON.stringify({
-        v: 1,
-        items: seed.map((record) => ({ record, thumb: null, sample: true })),
+        v: 2,
+        items: seed.map((record) => ({
+          record,
+          front: null,
+          backs: [`${record.id}-back.jpg`],
+          sample: true,
+        })),
       }),
     );
   return {
@@ -62,21 +67,60 @@ describe("App", () => {
   it("empty shelf: title, add and sample buttons, no axe violations", async () => {
     const { container } = render(<App services={services()} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Under the Sink");
+    await screen.findByRole("button", { name: "Try the US sample shelf" });
     expect(screen.getByRole("button", { name: "Add a product" })).toBeTruthy();
     await noViolations(container);
   });
 
-  it("a sample shelf that isn't bundled says so plainly", async () => {
-    render(<App services={services()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Try a sample shelf" }));
-    await screen.findByText("The sample shelf isn't included in this copy of the app.");
+  it("sample shelves that aren't bundled say so plainly", async () => {
+    render(
+      <App
+        services={services({
+          loadSamples: async () => {
+            throw new Error("404");
+          },
+        })}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Try the Dutch sample shelf" }));
+    await screen.findByText("The sample shelves aren't included in this copy of the app.");
   });
 
-  it("loads the sample shelf from raw label JSON", async () => {
-    const raw = [{ id: "s1", raw: { productName: "bleach", hazardClasses: ["hypochlorite"] } }];
+  it("two sample shelves; switching between them", async () => {
+    const raw = [
+      {
+        id: "us",
+        name: "US sample shelf",
+        items: [
+          {
+            id: "s1",
+            raw: { name: "bleach", hazardClasses: ["hypochlorite"] },
+            front: "s1-front.jpg",
+            backs: [],
+          },
+        ],
+      },
+      {
+        id: "nl",
+        name: "Dutch sample shelf",
+        items: [
+          {
+            id: "s2",
+            raw: { name: "ontkalker", hazardClasses: ["acid"] },
+            front: null,
+            backs: [],
+          },
+        ],
+      },
+    ];
     render(<App services={services({ loadSamples: async () => raw })} />);
-    fireEvent.click(screen.getByRole("button", { name: "Try a sample shelf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try the US sample shelf" }));
     await screen.findByText("Your cleaning shelf");
+    expect(screen.getByRole("img", { name: /^Front of the/ }).getAttribute("src")).toBe(
+      "/samples/s1-front.jpg",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Switch to the Dutch sample shelf" }));
+    await screen.findByRole("button", { name: /^Remove ontkalker/ });
   });
 
   it("shelf lists products with hazard words; remove works", async () => {
@@ -100,6 +144,15 @@ describe("App", () => {
     fireEvent.click(first as HTMLElement);
     await screen.findByRole("heading", { name: /Don't use these together/ });
     expect(screen.getAllByText(/From the .* label/).length).toBeGreaterThan(0);
+    // The label photo beside a quote opens full screen, and closes again.
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /^See the photo of the/ })[0] as HTMLElement,
+    );
+    const dialog = screen.getByRole("dialog");
+    await noViolations(container);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(dialog).toBeTruthy();
     expect(screen.getByText("Instant · offline-ready")).toBeTruthy();
     await noViolations(container);
     fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
@@ -134,7 +187,10 @@ describe("App", () => {
   });
 
   it("add a product: needs both photos, then reads the label and returns to the shelf", async () => {
-    const s = services({ thumbnail: async () => "data:image/jpeg;base64,AA==" });
+    const s = services({
+      thumbnail: async () => "data:image/jpeg;base64,AA==",
+      labelPhoto: async () => "data:image/jpeg;base64,BB==",
+    });
     const { container } = render(<App services={s} />);
     fireEvent.click(screen.getByRole("button", { name: "Add a product" }));
     const read = screen.getByRole("button", { name: "Read the label" }) as HTMLButtonElement;
@@ -146,6 +202,13 @@ describe("App", () => {
     fireEvent.click(read);
     await screen.findByText("Your cleaning shelf");
     expect(s.scan).toHaveBeenCalled();
+    const m = (s.storage as ReturnType<typeof memoryStorage>).m;
+    await waitFor(() => expect(m.get(STORAGE_KEY)).toContain("BB=="));
+    const saved = JSON.parse(m.get(STORAGE_KEY) ?? "{}");
+    expect(saved.items[0]).toMatchObject({
+      front: "data:image/jpeg;base64,AA==",
+      backs: ["data:image/jpeg;base64,BB=="],
+    });
   });
 
   it("a scan that fails shows what to do", async () => {

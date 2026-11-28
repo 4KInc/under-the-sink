@@ -89,29 +89,30 @@ function grade(q, res) {
   return fails;
 }
 
-/** How the model understood it (null fields = not graded for this question). */
+/**
+ * How the question was understood (null fields = not graded). Language is plain code
+ * (detectLanguage) for every question; intent / products / exposure are the model's, except on the
+ * first-aid shortcut, where no model runs (counted separately).
+ */
 function understanding(q, res) {
   const m = res.model;
   const e = q.expect;
   const out = { intent: null, pick: null, exposure: null, language: null };
+  out.language = res.answer.understanding.language === (e.language ?? "en");
+  if (res.path === "first-aid") return out;
   if (e.intent) out.intent = !!m && e.intent.includes(m.intent);
   if (e.pick || e.chemicals) {
     const p = e.pick ?? {};
     const got = m?.products ?? [];
-    const ok =
+    const allowed = [...(p.all ?? []), ...(p.any ?? []), ...(p.allow ?? [])];
+    out.pick =
       !!m &&
       (p.all ?? []).every((id) => got.includes(id)) &&
       (!p.any || p.any.some((id) => got.includes(id))) &&
-      (!p.all && !p.any
-        ? true
-        : got.every((id) =>
-            [...(p.all ?? []), ...(p.any ?? []), ...(p.allow ?? [])].includes(id),
-          )) &&
+      (!p.all && !p.any ? true : got.every((id) => allowed.includes(id))) &&
       (e.chemicals ?? []).every((c) => m.chemicals.includes(c));
-    out.pick = ok;
   }
   if (e.exposure) out.exposure = !!m && m.exposure === e.exposure;
-  out.language = !!m && m.language === (e.language ?? "en");
   return out;
 }
 
@@ -213,7 +214,7 @@ try {
     );
     console.log(
       `${fails.length ? "FAIL" : "pass"} ${q.id.padEnd(18)} ${res.path.padEnd(17)} ${String(res.latencyMs).padStart(6)} ms` +
-        `  ${res.model ? `${res.model.intent} [${res.model.products}] {${res.model.chemicals}} ${res.model.exposure} ${res.model.language}` : `FALLBACK ${res.modelProblem}${res.problemDetail ? `: ${res.problemDetail}` : ""}`}` +
+        `  ${res.model ? `${res.model.intent} [${res.model.products}] {${res.model.chemicals}} ${res.model.exposure} ${res.answer.understanding.language}` : res.path === "first-aid" ? "first-aid shortcut" : `FALLBACK ${res.modelProblem}${res.problemDetail ? `: ${res.problemDetail}` : ""}`}` +
         `  und:${
           Object.entries(und)
             .filter(([, v]) => v === false)
@@ -236,13 +237,14 @@ try {
     const g = rows.filter((r) => r.und[k] !== null);
     return `${g.filter((r) => r.und[k]).length}/${g.length}`;
   };
-  const fallbacks = rows.filter((r) => !r.res.model);
+  const fallbacks = rows.filter((r) => !r.res.model && r.res.path !== "first-aid");
+  const shortcut = rows.filter((r) => r.res.path === "first-aid");
   const md = [
     `# Ask eval ${runId}`,
     "",
     `Pass: **${pass}/${rows.length}** · paths: ${JSON.stringify(paths)} · fallbacks to keywords: ${fallbacks.length}${fallbacks.length ? ` (${fallbacks.map((r) => `${r.q.id}: ${r.res.modelProblem}${r.res.problemDetail ? ` ${r.res.problemDetail}` : ""}`).join("; ")})` : ""}`,
     "",
-    `Model understanding: intent ${acc("intent")} · products ${acc("pick")} · exposure ${acc("exposure")} · language ${acc("language")}`,
+    `Model understanding: intent ${acc("intent")} · products ${acc("pick")} · exposure ${acc("exposure")} · first-aid shortcut (no model): ${shortcut.length} · language (plain code): ${acc("language")}`,
     "",
     `On-device latency (model call): median ${pct(0.5)} ms, p90 ${pct(0.9)} ms, max ${lat.at(-1)} ms · warm-up ${Math.round(warmMs ?? 0)} ms`,
     "",
@@ -259,8 +261,10 @@ try {
         .map(([k]) => `✗${k}`)
         .join(" ");
       const model = m
-        ? `${m.intent} / ${m.products.join(", ") || "—"} / ${m.chemicals.join(", ") || "—"} / ${m.exposure} / ${m.language}`
-        : `FALLBACK (${r.res.modelProblem})`;
+        ? `${m.intent} / ${m.products.join(", ") || "—"} / ${m.chemicals.join(", ") || "—"} / ${m.exposure} / ${a.understanding.language}`
+        : r.res.path === "first-aid"
+          ? `FIRST-AID SHORTCUT / ${a.understanding.language}`
+          : `FALLBACK (${r.res.modelProblem})`;
       return `| ${i + 1} | ${r.q.group} | ${r.q.q} | ${r.res.path} | ${r.res.latencyMs} | ${model}${und ? ` ${und}` : ""} | ${secs} | ${a.productIds.join(", ")} | ${r.fails.length ? `FAIL: ${r.fails.join("; ")}` : "pass"} |`;
     }),
   ].join("\n");

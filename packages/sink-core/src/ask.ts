@@ -5,7 +5,8 @@
  * If the model's JSON is invalid or its products don't resolve, the plain-code keyword path below
  * builds the same understanding; an answer is never blocked on the model.
  */
-import { classifyQuestion, resolveProducts } from "./question.js";
+import { detectLanguage, type Language } from "./language.js";
+import { classifyQuestion, isStorageQuestion, resolveProducts } from "./question.js";
 import { SIGNAL_WORDS, type LabelRecord } from "./record.js";
 import { isUncertain, KIND_WORDS, kindsOf, type Kind } from "./rules.js";
 import {
@@ -40,8 +41,6 @@ export const CHEMICALS = [
   "drain_cleaner",
 ] as const satisfies readonly Kind[];
 export type Chemical = (typeof CHEMICALS)[number];
-export const LANGUAGES = ["en", "nl", "de", "fr", "es", "it", "pt", "other"] as const;
-export type Language = (typeof LANGUAGES)[number];
 
 export interface Understanding {
   intent: Intent;
@@ -50,8 +49,12 @@ export interface Understanding {
   /** Chemicals named in the question (bleach → hypochlorite, vinegar → acid…). */
   chemicals: Chemical[];
   exposure: Exposure;
+  /** Detected by plain code from the question (detectLanguage), never by the model. */
   language: Language;
 }
+
+/** What the model returns: no language (plain code detects it), no free text. */
+export type ModelUnderstanding = Omit<Understanding, "language">;
 
 export const ASK_SYSTEM = `You read one question about the cleaning products on someone's shelf and return JSON that describes it. You never answer the question; the app answers from the labels.
 Fields:
@@ -59,7 +62,6 @@ Fields:
 - products: ids from the shelf list that the question means. Match by meaning in any language ("bleek" is bleach, "WC" is toilet, "the spray for windows" is the glass cleaner). For a general question pick the products that fit. [] if none.
 - chemicals: things named in the question that are one of these, whether or not they are on the shelf: hypochlorite (bleach, chlorine), acid (vinegar, descaler, lemon juice, citric acid), ammonia, alcohol (rubbing alcohol, spirits), hydrogen_peroxide, drain_cleaner. [] if none.
 - exposure: for first_aid, how: "eyes", "skin", "swallowed", "inhaled"; otherwise "unknown".
-- language: the language of the question: en, nl, de, fr, es, it, pt or other.
 Return only the JSON object.`;
 
 /** The JSON schema for one shelf: product ids are limited to that shelf. No free-text fields. */
@@ -71,9 +73,8 @@ export function askSchema(shelf: readonly LabelRecord[]) {
       products: { type: "array", items: { type: "string", enum: shelf.map((r) => r.id) } },
       chemicals: { type: "array", items: { type: "string", enum: [...CHEMICALS] } },
       exposure: { type: "string", enum: [...EXPOSURES] },
-      language: { type: "string", enum: [...LANGUAGES] },
     },
-    required: ["intent", "products", "chemicals", "exposure", "language"],
+    required: ["intent", "products", "chemicals", "exposure"],
   } as const;
 }
 
@@ -90,7 +91,7 @@ export function askPrompt(question: string, shelf: readonly LabelRecord[]): stri
 const isOneOf = <T extends string>(list: readonly T[], x: unknown): x is T =>
   typeof x === "string" && (list as readonly string[]).includes(x);
 
-export type ParseResult = { ok: true; value: Understanding } | { ok: false; problem: string };
+export type ParseResult = { ok: true; value: ModelUnderstanding } | { ok: false; problem: string };
 
 /**
  * Validate the model's JSON strictly. Any field missing or outside its enum → invalid. Unknown ids
@@ -100,10 +101,9 @@ export function parseUnderstanding(raw: unknown, shelf: readonly LabelRecord[]):
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
     return { ok: false, problem: "not an object" };
   const o = raw as Record<string, unknown>;
-  const { intent, exposure, language, products, chemicals } = o;
+  const { intent, exposure, products, chemicals } = o;
   if (!isOneOf(INTENTS, intent)) return { ok: false, problem: "bad intent" };
   if (!isOneOf(EXPOSURES, exposure)) return { ok: false, problem: "bad exposure" };
-  if (!isOneOf(LANGUAGES, language)) return { ok: false, problem: "bad language" };
   if (!Array.isArray(products) || !products.every((x) => typeof x === "string"))
     return { ok: false, problem: "bad products" };
   if (!Array.isArray(chemicals) || !chemicals.every((x) => isOneOf(CHEMICALS, x)))
@@ -113,13 +113,12 @@ export function parseUnderstanding(raw: unknown, shelf: readonly LabelRecord[]):
   if (products.length > 0 && known.length === 0) return { ok: false, problem: "unresolved" };
   return {
     ok: true,
-    value: { intent, exposure, language, products: known, chemicals: [...new Set(chemicals)] },
+    value: { intent, exposure, products: known, chemicals: [...new Set(chemicals)] },
   };
 }
 
 const GENERAL_CARE =
   /\b(careful|danger\w*|hazard\w*|risk\w*|watch out|strongest|harshest|toxic|poisonous|opletten|gevaarlijk\w*|voorzichtig|sterkste|giftig)\b/i;
-const DUTCH = /\b(ik|mijn|het|een|mag|moet|wat|samen|gebruiken|kind|naast|welke|kast)\b/i;
 
 /** The plain-code understanding (the fallback, and the safety net under the model's). */
 export function keywordUnderstanding(
@@ -145,7 +144,7 @@ export function keywordUnderstanding(
     products: resolved.shelf.map((r) => r.id),
     chemicals,
     exposure: routesIn(question)[0] ?? "unknown",
-    language: DUTCH.test(question) ? "nl" : "en",
+    language: detectLanguage(question),
   };
 }
 
@@ -299,6 +298,93 @@ export function careAnswer(products: readonly LabelRecord[]): CareAnswer {
 /** Real questions name one or two chemicals; more than this from the model is ignored. */
 export const MAX_MODEL_CHEMICALS = 2;
 
+/**
+ * Multilingual labels print the same warning in several languages. Keep one line per meaning
+ * (same product, field and English), preferring the question's language, then the product's own
+ * label language ("Niet vermengen…" for a Dutch question, not the French copy).
+ */
+export function preferLanguage(
+  list: readonly Citation[],
+  lang: Language,
+  shelf: readonly LabelRecord[],
+): Citation[] {
+  const own = new Map(shelf.map((r) => [r.id, r.language]));
+  const COMMON = new Set([
+    "not",
+    "with",
+    "mix",
+    "use",
+    "used",
+    "other",
+    "any",
+    "products",
+    "product",
+    "and",
+    "the",
+    "may",
+    "can",
+    "this",
+    "into",
+    "from",
+    "for",
+    "you",
+    "your",
+    "are",
+    "together",
+    "never",
+    "avoid",
+  ]);
+  const words = (t: string) =>
+    new Set(
+      t
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => w.length > 2 && !COMMON.has(w))
+        .map((w) => w.replace(/(es|s|d)$/, "")),
+    );
+  const norm = (t: string) => [...words(t)].join(" ");
+  // The same printed line in another language, translated a little differently ("May release…" /
+  // "Dangerous gases may…"). In the same language only exact repeats merge; "acids" vs "ammonia"
+  // share no content words, so different warnings stay apart.
+  const same = (a: Citation, b: Citation) => {
+    if (a.productId !== b.productId || a.field !== b.field) return false;
+    if (a.language === b.language) return norm(a.original) === norm(b.original);
+    const x = words(a.english);
+    const y = words(b.english);
+    const shared = [...x].filter((w) => y.has(w)).length;
+    return shared / Math.max(1, new Set([...x, ...y]).size) >= 0.6;
+  };
+  const rank = (c: Citation) =>
+    c.language.startsWith(lang) ? 0 : c.productId && c.language === own.get(c.productId) ? 1 : 2;
+  const groups: Citation[] = [];
+  for (const c of list) {
+    const i = groups.findIndex((g) => same(g, c));
+    if (i < 0) groups.push(c);
+    else if (rank(c) < rank(groups[i] as Citation)) groups[i] = c;
+  }
+  return groups;
+}
+
+function localize(s: AskSection, lang: Language, shelf: readonly LabelRecord[]): AskSection {
+  const pick = (l: readonly Citation[]) => preferLanguage(l, lang, shelf);
+  switch (s.kind) {
+    case "exposure":
+      return { ...s, firstAid: pick(s.firstAid), citations: pick(s.citations) };
+    case "care": {
+      const one = (c: Citation) => pick([c])[0] as Citation;
+      return {
+        ...s,
+        citations: pick(s.citations),
+        dangerousPairs: s.dangerousPairs.map((p) => ({ ...p, quote: one(p.quote) })),
+      };
+    }
+    case "choose":
+      return s;
+    default:
+      return { ...s, citations: pick(s.citations) };
+  }
+}
+
 const routeOf = (e: Exposure): Route[] => (e === "unknown" ? [] : [e]);
 
 /**
@@ -310,10 +396,18 @@ const routeOf = (e: Exposure): Route[] => (e === "unknown" ? [] : [e]);
 export function composeAnswer(
   question: string,
   shelf: readonly LabelRecord[],
-  model: Understanding | null,
+  modelOut: ModelUnderstanding | null,
   inferenceSource?: string,
 ): AskAnswer {
   const words = keywordUnderstanding(question, shelf);
+  // Plain code decides the language, and storage when the question plainly says "store".
+  const model: Understanding | null = modelOut
+    ? {
+        ...modelOut,
+        language: words.language,
+        intent: isStorageQuestion(question) ? "storage" : modelOut.intent,
+      }
+    : null;
   const u = model ?? words;
   const byId = new Map(shelf.map((r) => [r.id, r]));
   const recs = (ids: readonly string[]) =>
@@ -398,7 +492,7 @@ export function composeAnswer(
     understanding: u,
     understoodBy: model ? "model" : "keywords",
     productIds: used.map((p) => p.id),
-    sections,
+    sections: sections.map((sec) => localize(sec, u.language, shelf)),
     source: sourceLabel(inferenceSource),
   };
 }

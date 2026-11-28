@@ -7,6 +7,7 @@
  *                             question in the cloud, labelled "Answered online"
  *   no on-device AI, online → in the cloud behind the kill switch, labelled
  *   otherwise / any failure → no model at all: the safety core answers from plain code
+ * First aid ("my kid got it on…") skips the model entirely: plain code answers at once.
  * Invalid JSON or products that don't resolve → the plain-code keyword understanding (logged).
  * The verdict never depends on the model, so there is always an answer.
  */
@@ -15,10 +16,11 @@ import {
   askPrompt,
   askSchema,
   composeAnswer,
+  isFirstAid,
   parseUnderstanding,
   type AskAnswer,
   type LabelRecord,
-  type Understanding,
+  type ModelUnderstanding,
 } from "@sink/core";
 import type { RanOn } from "../ai/routing";
 
@@ -49,8 +51,11 @@ export interface AskEnv {
 export const DEVICE_CALL_MS = 10_000;
 export const CLOUD_CALL_MS = 20_000;
 
-/** device | cloud | cloud-after-stall | core-only (no model text; plain-code answer). */
-export type AskPath = "device" | "cloud" | "cloud-after-stall" | "core-only";
+/**
+ * device | cloud | cloud-after-stall | core-only (plain-code answer: no model) | first-aid (someone
+ * may be hurt: answered at once from plain code, the model never waited for).
+ */
+export type AskPath = "device" | "cloud" | "cloud-after-stall" | "core-only" | "first-aid";
 
 export interface AskResult {
   readonly answer: AskAnswer;
@@ -65,7 +70,7 @@ export interface AskResult {
   /** Why the on-device call failed, when it did (even if the cloud then answered). */
   readonly deviceProblem: string | null;
   /** The model's understanding as validated (null if none). */
-  readonly model: Understanding | null;
+  readonly model: ModelUnderstanding | null;
 }
 
 class Timeout extends Error {}
@@ -111,6 +116,20 @@ export async function askSink(
   limits: { deviceMs?: number; cloudMs?: number; now?: () => number } = {},
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
+  // First aid never waits for a model: the emergency line, the named products' printed first aid
+  // (or "Which product was it?") all come from plain code.
+  if (isFirstAid(question)) {
+    return {
+      answer: composeAnswer(question, shelf, null, "on_device"),
+      path: "first-aid",
+      latencyMs: 0,
+      ranOn: "none",
+      modelProblem: null,
+      problemDetail: null,
+      deviceProblem: null,
+      model: null,
+    };
+  }
   const prompt = askPrompt(question, shelf);
   const schema = askSchema(shelf);
   const t0 = now();

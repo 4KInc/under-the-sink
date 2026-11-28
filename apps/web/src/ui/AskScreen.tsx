@@ -1,6 +1,7 @@
-import type { AskAnswer, LabelRecord } from "@sink/core";
+import type { AskAnswer } from "@sink/core";
 import { useState } from "preact/hooks";
 import type { DeviceAiState } from "../ai/availability";
+import type { ShelfItem } from "../shelf/store";
 import { suggestions } from "../shelf/suggest";
 import { AnswerCard } from "./AnswerCard";
 
@@ -32,13 +33,13 @@ function DeviceLine({ state, onDownload }: { state: DeviceAiState; onDownload: (
 }
 
 export function AskScreen({
-  shelf,
+  items,
   ask,
   device,
   onDownload,
   speak,
 }: {
-  shelf: readonly LabelRecord[];
+  items: readonly ShelfItem[];
   ask: (q: string) => Promise<AskAnswer>;
   device: DeviceAiState;
   onDownload: () => void;
@@ -47,7 +48,9 @@ export function AskScreen({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [answers, setAnswers] = useState<AskAnswer[]>([]);
+  const shelf = items.map((i) => i.record);
   const names = new Map(shelf.map((r) => [r.id, r.name]));
+  const photos = new Map(items.map((i) => [i.record.id, i.backs]));
 
   async function send(q: string) {
     const question = q.trim();
@@ -88,6 +91,7 @@ export function AskScreen({
             key={answers.length - i}
             answer={a}
             names={names}
+            photos={photos}
             speak={speak}
             onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
           />

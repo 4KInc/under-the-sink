@@ -4,7 +4,7 @@ import "./styles.css";
 import { render } from "preact";
 import { App } from "./app";
 import { createServices } from "./ask/env";
-import { thumbnail } from "./scan/scan";
+import { labelPhoto, thumbnail } from "./scan/scan";
 
 function speaker(): ((text: string) => void) | null {
   if (!("speechSynthesis" in window)) return null;
@@ -15,4 +15,16 @@ function speaker(): ((text: string) => void) | null {
 }
 
 const root = document.getElementById("app");
-if (root) render(<App services={{ ...createServices(), thumbnail, speak: speaker() }} />, root);
+if (root)
+  render(
+    <App
+      services={{
+        ...createServices(),
+        thumbnail,
+        labelPhoto,
+        speak: speaker(),
+        base: import.meta.env.BASE_URL,
+      }}
+    />,
+    root,
+  );

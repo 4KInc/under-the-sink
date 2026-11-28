@@ -56,7 +56,6 @@ const GOOD = JSON.stringify({
   products: ["us-bleach", "us-toilet"],
   chemicals: [],
   exposure: "unknown",
-  language: "en",
 });
 
 function env(over: Partial<AskEnv> = {}): AskEnv {
@@ -177,6 +176,15 @@ describe("askSink", () => {
       properties: { products: { items: { enum: string[] } } };
     };
     expect(schema.properties.products.items.enum).toEqual(["us-bleach", "us-toilet", "us-dish"]);
+  });
+
+  it("first aid never waits for a model: answered at once from plain code", async () => {
+    const e = env({ call: hang });
+    const r = await askSink("My kid got bleach on their hand, what do I do?", SHELF, e);
+    expect(r.path).toBe("first-aid");
+    expect(e.call).not.toHaveBeenCalled();
+    expect(r.answer.sections[0]).toMatchObject({ kind: "exposure" });
+    expect(r.answer.source).toBe("Instant · offline-ready");
   });
 
   it("measures latency with the given clock", async () => {

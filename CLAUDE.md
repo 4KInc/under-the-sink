@@ -48,8 +48,11 @@ any language, offline."** A second #BuildHybridAI 2026 entry, built alongside Pa
 - **No analytics or telemetry, anywhere** (ESLint rule + `apps/web/test/noAnalytics.test.ts`).
 - **No secrets in git.** Secrets only in `apps/web/.env.local` (git-ignored); never print them.
 - **Photos, answer keys and anything transcribed from them are git-ignored** (`photos/`).
-- **No third-party logos or trademarks** in committed files, screenshots or the video. Use generic
-  names ("bleach gel", "toilet descaler") in code, tests, fixtures and docs.
+- **No third-party logos or trademarks in committed files.** Code, tests, fixtures and docs use
+  generic names ("bleach gel", "toilet descaler"). Owner decision (2026-11-27): the app and the
+  demo video may show the real product photos (fronts on the shelf cards, back labels as proof
+  next to quoted lines), logos included; those photos stay git-ignored (`photos/`,
+  `apps/web/public/samples/`).
 - **No deploys, no repo visibility changes** without the owner's explicit OK. Repo stays private.
 - No force-push. Don't rewrite history.
 - Pause after each checkpoint (S0–S6) with a short report.

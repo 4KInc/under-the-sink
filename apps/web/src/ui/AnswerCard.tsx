@@ -10,7 +10,8 @@ import {
   type ExposureAnswer,
   type MixAnswer,
 } from "@sink/core";
-import { Quotes } from "./Quote";
+import { useState } from "preact/hooks";
+import { PhotoContext, PhotoViewer, Quotes } from "./Quote";
 
 const TONE: Record<MixAnswer["verdict"], "danger" | "caution" | "calm"> = {
   dont_use_together: "danger",
@@ -230,28 +231,34 @@ export function spokenText(a: AskAnswer): string {
 export function AnswerCard({
   answer,
   names,
+  photos = new Map(),
   onChoose,
   speak,
 }: {
   answer: AskAnswer;
   names: ReadonlyMap<string, string>;
+  photos?: ReadonlyMap<string, readonly string[]>;
   onChoose: (name: string) => void;
   speak: ((text: string) => void) | null;
 }) {
+  const [viewing, setViewing] = useState<{ urls: readonly string[]; title: string } | null>(null);
   return (
-    <article class="answer" aria-live="polite">
-      <p class="asked">{answer.question}</p>
-      {answer.sections.map((s, i) => (
-        <Section key={i} s={s} names={names} onChoose={onChoose} />
-      ))}
-      <footer class="answer-foot">
-        <span class="source">{answer.source}</span>
-        {speak ? (
-          <button type="button" class="ghost" onClick={() => speak(spokenText(answer))}>
-            Read aloud
-          </button>
-        ) : null}
-      </footer>
-    </article>
+    <PhotoContext.Provider value={{ photos, open: (urls, title) => setViewing({ urls, title }) }}>
+      {viewing ? <PhotoViewer {...viewing} onClose={() => setViewing(null)} /> : null}
+      <article class="answer" aria-live="polite">
+        <p class="asked">{answer.question}</p>
+        {answer.sections.map((s, i) => (
+          <Section key={i} s={s} names={names} onChoose={onChoose} />
+        ))}
+        <footer class="answer-foot">
+          <span class="source">{answer.source}</span>
+          {speak ? (
+            <button type="button" class="ghost" onClick={() => speak(spokenText(answer))}>
+              Read aloud
+            </button>
+          ) : null}
+        </footer>
+      </article>
+    </PhotoContext.Provider>
   );
 }

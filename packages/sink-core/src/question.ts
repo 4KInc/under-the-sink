@@ -20,13 +20,35 @@ const MIX =
 const STRONG_MIX =
   /\b(mix\w*|combin\w*|meng\w*|m[ée]lang\w*|mischen|mezcla\w*|use\w*\b.*\btogether|samen gebruik\w*)\b/i;
 
+const STORAGE_VERB = /\b(stor(e|ed|ing|age)|bewar\w*|opberg\w*|lagern|ranger|guardar)\b/i;
+
+/** Plainly about storing ("shouldn't be stored together"): storage, whatever the model says. */
+export function isStorageQuestion(text: string): boolean {
+  return STORAGE_VERB.test(text) && !STRONG_MIX.test(text) && !isFirstAid(text);
+}
+
+// A person plus something that happened to them ("my kid got it on…", "the baby drank…"): first
+// aid even without a body word. "I have kids at home" is not.
+const PERSON =
+  /\b(kids?|child(ren)?|baby|babies|toddler|son|daughter|someone|somebody|he|she|they|kind(je|eren)?|peuter|zoon|dochter|iemand)\b/i;
+const INCIDENT =
+  /\b(got|gets|getting|has|had|touched|ate|drank|swallowed|licked|spilled|splashed|sprayed|put|chewed|is (coughing|crying|sick|vomiting)|kreeg|heeft|had|gedronken|gegeten|ingeslikt|gemorst|gespoten|gelikt)\b/i;
+const HAVE_AT_HOME =
+  /\b(have|hebben|heb)\b[^.?!]*\b(kids?|children|kinderen|a baby)\b(?![^.?!]*\b(got|touched|drank|ate|swallowed)\b)/i;
+
+/** Someone may be hurt: first aid comes first, from plain code, with no model wait. */
+export function isFirstAid(text: string): boolean {
+  if (EXPOSURE.test(text)) return true;
+  return PERSON.test(text) && INCIDENT.test(text) && !HAVE_AT_HOME.test(text);
+}
+
 /**
  * Every kind of question the text could be, most urgent first. A question can be several at once
  * ("I mixed these and now I'm coughing"); the caller answers each, exposure first.
  */
 export function classifyQuestion(text: string): QuestionKind[] {
   const kinds: QuestionKind[] = [];
-  if (EXPOSURE.test(text)) kinds.push("exposure");
+  if (isFirstAid(text)) kinds.push("exposure");
   const storage = STORAGE.test(text);
   if (storage) kinds.push("storage");
   // "stored together" / "keep it next to" is storage, not mixing, unless a real mixing word is used.

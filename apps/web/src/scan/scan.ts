@@ -31,7 +31,12 @@ async function base64(blob: Blob): Promise<string> {
 
 /** A small front photo for the shelf list (kept on this device). */
 export async function thumbnail(file: Blob): Promise<string> {
-  return `data:image/jpeg;base64,${await base64(await jpeg(file, 240, 0.8))}`;
+  return `data:image/jpeg;base64,${await base64(await jpeg(file, 360, 0.75))}`;
+}
+
+/** The back label, big enough to read next to a quoted line (kept on this device). */
+export async function labelPhoto(file: Blob): Promise<string> {
+  return `data:image/jpeg;base64,${await base64(await jpeg(file, 1400, 0.7))}`;
 }
 
 export function createScanner(fb: FirebaseServices, remote: RemoteSettings) {

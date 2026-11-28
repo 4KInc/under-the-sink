@@ -2,7 +2,13 @@ import type { LabelRecord, ScannedLabel } from "@sink/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { DeviceAiState } from "./ai/availability";
 import type { AskResult } from "./ask/pipeline";
-import { loadShelf, samplesFrom, saveShelf, type ShelfItem } from "./shelf/store";
+import {
+  loadShelf,
+  sampleShelves,
+  saveShelf,
+  type SampleShelf,
+  type ShelfItem,
+} from "./shelf/store";
 import { AddScreen } from "./ui/AddScreen";
 import { AskScreen } from "./ui/AskScreen";
 import { ShelfScreen } from "./ui/ShelfScreen";
@@ -20,8 +26,10 @@ export interface Services {
   device: DeviceLike;
   loadSamples(): Promise<unknown>;
   thumbnail?(photo: Blob): Promise<string>;
+  labelPhoto?(photo: Blob): Promise<string>;
   storage?: Pick<Storage, "getItem" | "setItem">;
   speak?: ((text: string) => void) | null;
+  base?: string;
 }
 
 type Screen = "shelf" | "add" | "ask";
@@ -31,26 +39,32 @@ export function App({ services }: { services: Services }) {
   const [items, setItems] = useState<ShelfItem[]>(() => loadShelf(storage));
   const [screen, setScreen] = useState<Screen>("shelf");
   const [device, setDevice] = useState<DeviceAiState>({ kind: "checking" });
+  const [samples, setSamples] = useState<SampleShelf[] | null>(null);
   const [samplesError, setSamplesError] = useState<string | null>(null);
+  const [saveProblem, setSaveProblem] = useState(false);
   const shelf = useMemo(() => items.map((i) => i.record), [items]);
 
   useEffect(() => services.device.subscribe(setDevice), [services.device]);
-  useEffect(() => saveShelf(items, storage), [items, storage]);
+  useEffect(() => setSaveProblem(!saveShelf(items, storage)), [items, storage]);
   useEffect(() => {
-    if (screen === "ask" && device.kind === "ready") void services.device.warmUp?.();
-  }, [screen, device.kind, services.device]);
+    // Load the on-device model as soon as the app opens, so the first question is quick.
+    if (device.kind === "ready") void services.device.warmUp?.();
+  }, [device.kind, services.device]);
+  useEffect(() => {
+    services
+      .loadSamples()
+      .then((json) => setSamples(sampleShelves(json, services.base ?? "/")))
+      .catch(() => setSamples([]));
+  }, [services]);
 
-  const update = (next: ShelfItem[]) => setItems(next);
-
-  async function samples() {
-    try {
-      const s = samplesFrom(await services.loadSamples());
-      if (s.length === 0) throw new Error("empty");
-      update(s);
-      setSamplesError(null);
-    } catch {
-      setSamplesError("The sample shelf isn't included in this copy of the app.");
+  function useSample(id: string) {
+    const s = samples?.find((x) => x.id === id);
+    if (!s) {
+      setSamplesError("The sample shelves aren't included in this copy of the app.");
+      return;
     }
+    setItems(s.items);
+    setSamplesError(null);
   }
 
   return (
@@ -82,27 +96,32 @@ export function App({ services }: { services: Services }) {
         {screen === "shelf" ? (
           <ShelfScreen
             items={items}
+            samples={samples === null ? null : samples.map((s) => ({ id: s.id, name: s.name }))}
             onAdd={() => setScreen("add")}
             onAsk={() => setScreen("ask")}
-            onSamples={() => void samples()}
-            onRemove={(id) => update(items.filter((i) => i.record.id !== id))}
+            onSample={useSample}
+            onRemove={(id) => setItems(items.filter((i) => i.record.id !== id))}
             samplesError={samplesError}
+            saveProblem={saveProblem}
           />
         ) : null}
         {screen === "add" ? (
           <AddScreen
             scan={(p, id) => services.scan(p, id)}
-            makeThumb={(p) => (services.thumbnail ? services.thumbnail(p) : Promise.resolve(null))}
+            photos={async (front, back) => ({
+              front: services.thumbnail ? await services.thumbnail(front).catch(() => null) : null,
+              back: services.labelPhoto ? await services.labelPhoto(back).catch(() => null) : null,
+            })}
             onCancel={() => setScreen("shelf")}
-            onAdded={(r, thumb) => {
-              update([...items, { record: r, thumb, sample: false }]);
+            onAdded={(r, front, back) => {
+              setItems([...items, { record: r, front, backs: back ? [back] : [], sample: false }]);
               setScreen("shelf");
             }}
           />
         ) : null}
         {screen === "ask" ? (
           <AskScreen
-            shelf={shelf}
+            items={items}
             device={device}
             onDownload={() => void services.device.download()}
             speak={services.speak ?? null}

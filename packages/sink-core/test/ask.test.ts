@@ -43,12 +43,12 @@ describe("prompt and schema", () => {
 
   it("the schema has no free-text field: every string is an enum, ids limited to the shelf", () => {
     const s = askSchema(US_SHELF);
-    expect(s.required).toEqual(["intent", "products", "chemicals", "exposure", "language"]);
+    expect(s.required).toEqual(["intent", "products", "chemicals", "exposure"]);
+    expect(JSON.stringify(s)).not.toContain("language");
     expect(s.properties.products.items.enum).toEqual(US_SHELF.map((r) => r.id));
     const strings = [
       s.properties.intent,
       s.properties.exposure,
-      s.properties.language,
       s.properties.products.items,
       s.properties.chemicals.items,
     ];
@@ -62,13 +62,17 @@ describe("parseUnderstanding", () => {
     products: ["us-bleach", "nope", "us-bleach"],
     chemicals: ["acid"],
     exposure: "unknown",
-    language: "en",
   };
 
   it("accepts valid JSON, drops unknown ids, dedupes", () => {
     expect(parseUnderstanding(good, US_SHELF)).toEqual({
       ok: true,
-      value: u({ intent: "mixing", products: ["us-bleach"], chemicals: ["acid"] }),
+      value: {
+        intent: "mixing",
+        products: ["us-bleach"],
+        chemicals: ["acid"],
+        exposure: "unknown",
+      },
     });
   });
 
@@ -77,7 +81,6 @@ describe("parseUnderstanding", () => {
     [[1], "not an object"],
     [{ ...good, intent: "chat" }, "bad intent"],
     [{ ...good, exposure: "ears" }, "bad exposure"],
-    [{ ...good, language: "English" }, "bad language"],
     [{ ...good, products: "us-bleach" }, "bad products"],
     [{ ...good, products: [3] }, "bad products"],
     [{ ...good, chemicals: ["soap"] }, "bad chemicals"],

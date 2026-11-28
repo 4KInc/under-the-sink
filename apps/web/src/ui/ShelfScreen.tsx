@@ -24,20 +24,51 @@ function Shape({ name }: { name: string }) {
   );
 }
 
+function SampleButtons({
+  samples,
+  onSample,
+  label,
+}: {
+  samples: readonly { id: string; name: string }[] | null;
+  onSample: (id: string) => void;
+  label: (name: string) => string;
+}) {
+  const list =
+    samples && samples.length > 0
+      ? samples
+      : [
+          { id: "us", name: "US sample shelf" },
+          { id: "nl", name: "Dutch sample shelf" },
+        ];
+  return (
+    <>
+      {list.map((s) => (
+        <button key={s.id} type="button" class="secondary" onClick={() => onSample(s.id)}>
+          {label(s.name)}
+        </button>
+      ))}
+    </>
+  );
+}
+
 export function ShelfScreen({
   items,
+  samples,
   onAdd,
   onAsk,
-  onSamples,
+  onSample,
   onRemove,
   samplesError,
+  saveProblem,
 }: {
   items: readonly ShelfItem[];
+  samples: readonly { id: string; name: string }[] | null;
   onAdd: () => void;
   onAsk: () => void;
-  onSamples: () => void;
+  onSample: (id: string) => void;
   onRemove: (id: string) => void;
   samplesError: string | null;
+  saveProblem: boolean;
 }) {
   if (items.length === 0) {
     return (
@@ -51,9 +82,7 @@ export function ShelfScreen({
           <button type="button" class="primary" onClick={onAdd}>
             Add a product
           </button>
-          <button type="button" class="secondary" onClick={onSamples}>
-            Try a sample shelf
-          </button>
+          <SampleButtons samples={samples} onSample={onSample} label={(n) => `Try the ${n}`} />
         </div>
         {samplesError ? <p class="note">{samplesError}</p> : null}
       </section>
@@ -68,10 +97,10 @@ export function ShelfScreen({
         </p>
       </div>
       <ul class="shelf">
-        {items.map(({ record: r, thumb }) => (
+        {items.map(({ record: r, front }) => (
           <li key={r.id} class="shelf-item">
-            {thumb ? (
-              <img class="thumb" src={thumb} alt="" />
+            {front ? (
+              <img class="thumb" src={front} alt={`Front of the ${r.name}`} />
             ) : (
               <span class="thumb thumb-glyph" aria-hidden="true">
                 <Shape name={`${r.name} ${r.productType.value}`} />
@@ -99,7 +128,21 @@ export function ShelfScreen({
         <button type="button" class="secondary" onClick={onAdd}>
           Add a product
         </button>
+        {items.every((i) => i.sample) ? (
+          <SampleButtons
+            samples={samples}
+            onSample={onSample}
+            label={(n) => `Switch to the ${n}`}
+          />
+        ) : null}
       </div>
+      {saveProblem ? (
+        <p class="note note-error" role="alert">
+          This browser's storage is full, so the shelf may not be saved. Remove a product to make
+          room.
+        </p>
+      ) : null}
+      {samplesError ? <p class="note">{samplesError}</p> : null}
     </section>
   );
 }
