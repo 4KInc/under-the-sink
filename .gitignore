@@ -25,7 +25,8 @@ tools/**/out/
 **/expected.json
 **/answer-key*.json
 *.sink.json
-# Bundled sample shelf (blurred crops), made by a script at build time; deployed, never committed.
+# The two sample shelves (real photos + label records), made by tools/pairs/samples.mjs before the
+# build; deployed, never committed.
 apps/web/public/samples/
 
 # OS / editors

@@ -19,7 +19,8 @@ language, offline.
 A #BuildHybridAI 2026 entry.
 
 Test set: **27 real products** (16 US, 11 Dutch), photographed front and back (59 photos). The
-photos and everything read from them stay on the developer's machine.
+photos and the label text read from them are never committed to this repo; the live site serves the
+ten sample-shelf products (photos and label records), copied in at deploy time.
 
 Docs: [EVAL.md](docs/EVAL.md) · [DEVPOST.md](docs/DEVPOST.md) · [SHOT-LIST.md](docs/SHOT-LIST.md)
 
