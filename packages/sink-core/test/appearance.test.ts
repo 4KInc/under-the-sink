@@ -119,3 +119,98 @@ describe("appearance from the scan", () => {
     expect(fromRawLabel({ name: "x" }, "x").appearance).toBeUndefined();
   });
 });
+
+describe("S5 regressions on a bigger shelf", () => {
+  const cleanerBleach: LabelRecord = {
+    ...bleach,
+    id: "cleaner-bleach",
+    name: "multipurpose cleaner with bleach",
+    appearance: { colors: ["green"], container: "spray", scent: "", sizeMl: 946 },
+  };
+  const big = [bleach, cleanerBleach, sprayGlass, blueDish, orangeDish];
+
+  it("'spray' as a verb in a safety question never drops a bleach", () => {
+    const a = composeAnswer("Can I spray the glass cleaner right after the bleach?", big, null);
+    expect(a.productIds).toEqual(
+      expect.arrayContaining(["us-bleach", "cleaner-bleach", "us-glass"]),
+    );
+  });
+
+  it("the model calling a plain question 'general care' still gets 'Which one?'", () => {
+    const a = composeAnswer("How much dish soap should I use?", big, {
+      intent: "general_care",
+      products: [],
+      chemicals: [],
+      exposure: "unknown",
+    });
+    expect(a.sections.map((s) => s.kind)).toEqual(["choose"]);
+  });
+
+  it("the chip's re-ask is answered as the original question, about that one product", () => {
+    const named = { ...orangeDish, name: "dish liquid and hand soap" };
+    const a = composeAnswer(
+      "How much dish soap should I use? It was the dish liquid and hand soap.",
+      [bleach, blueDish, named],
+      null,
+    );
+    expect(a.sections.map((s) => s.kind)).toEqual(["info"]);
+    expect(a.productIds).toEqual(["dish-orange"]);
+  });
+
+  it("two look-alike products count as one thing named (the model's other pick is kept)", () => {
+    const w1 = { ...dishUS, id: "wipes-1", name: "disinfecting wipes" };
+    const w2 = { ...dishUS, id: "wipes-2", name: "disinfecting wipes" };
+    const a = composeAnswer(
+      "Can I use the spray after the disinfecting wipes?",
+      [w1, w2, sprayGlass],
+      {
+        intent: "mixing",
+        products: ["us-glass", "wipes-1"],
+        chemicals: [],
+        exposure: "unknown",
+      },
+    );
+    expect(a.productIds).toEqual(expect.arrayContaining(["us-glass", "wipes-1", "wipes-2"]));
+  });
+
+  it("a plain question about a named product ignores the model's extra picks", () => {
+    const a = composeAnswer("What is the orange dish soap good for?", big, {
+      intent: "other",
+      products: ["dish-orange", "dish-blue"],
+      chemicals: [],
+      exposure: "unknown",
+    });
+    expect(a.productIds).toEqual(["dish-orange"]);
+  });
+
+  it("a named chemical plus one product is a pair, even when the model picks the whole shelf", () => {
+    const a = composeAnswer("Can I use rubbing alcohol with the bleach?", big, {
+      intent: "mixing",
+      products: big.map((r) => r.id),
+      chemicals: ["hypochlorite", "alcohol"],
+      exposure: "unknown",
+    });
+    expect(a.productIds).toEqual(expect.arrayContaining(["virtual:alcohol", "us-bleach"]));
+    expect(a.productIds).not.toContain("dish-blue");
+  });
+
+  it("the model's 'mixing' on a one-product plain question gives the product's info, not 'name two'", () => {
+    const a = composeAnswer("How much dish soap should I use?", [bleach, blueDish], {
+      intent: "mixing",
+      products: ["dish-blue"],
+      chemicals: [],
+      exposure: "unknown",
+    });
+    expect(a.sections.map((s) => s.kind)).toEqual(["info"]);
+  });
+
+  it("the model's 'general care' on a plain question about one named product stays on that product", () => {
+    const a = composeAnswer("What is the orange dish soap good for?", big, {
+      intent: "general_care",
+      products: ["dish-orange"],
+      chemicals: ["drain_cleaner"],
+      exposure: "unknown",
+    });
+    expect(a.productIds).toEqual(["dish-orange"]);
+  });
+});

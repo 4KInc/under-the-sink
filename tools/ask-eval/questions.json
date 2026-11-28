@@ -9,7 +9,10 @@
       "verdict": "dont_use_together",
       "ids": ["us-bleach", "us-toilet-gel"],
       "intent": ["mixing"],
-      "pick": { "all": ["us-bleach", "us-toilet-gel"], "allow": ["us-cleaner-bleach"] }
+      "pick": {
+        "all": ["us-bleach", "us-toilet-gel"],
+        "allow": ["us-cleaner-bleach"]
+      }
     }
   },
   {
@@ -22,7 +25,9 @@
       "verdict": "dont_use_together",
       "ids": ["nl-bleach-gel", "nl-descaler"],
       "intent": ["mixing"],
-      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
+      "pick": {
+        "all": ["nl-bleach-gel", "nl-descaler"]
+      }
     }
   },
   {
@@ -35,7 +40,10 @@
       "verdict": "dont_use_together",
       "ids": ["us-bleach", "us-glass"],
       "intent": ["mixing"],
-      "pick": { "all": ["us-bleach", "us-glass"], "allow": ["us-cleaner-bleach"] }
+      "pick": {
+        "all": ["us-bleach", "us-glass"],
+        "allow": ["us-cleaner-bleach"]
+      }
     }
   },
   {
@@ -64,7 +72,9 @@
       "verdictIn": ["no_printed_danger", "label_says_dont"],
       "ids": ["nl-dish-yellow", "nl-dish-green"],
       "intent": ["mixing"],
-      "pick": { "all": ["nl-dish-yellow", "nl-dish-green"] }
+      "pick": {
+        "all": ["nl-dish-yellow", "nl-dish-green"]
+      }
     }
   },
   {
@@ -78,7 +88,9 @@
       "poisonControl": true,
       "intent": ["first_aid"],
       "exposure": "skin",
-      "pick": { "any": ["us-bleach", "us-cleaner-bleach"] },
+      "pick": {
+        "any": ["us-bleach", "us-cleaner-bleach"]
+      },
       "aidOnly": ["us-bleach", "us-cleaner-bleach"]
     }
   },
@@ -92,7 +104,9 @@
       "ids": ["nl-descaler"],
       "intent": ["first_aid"],
       "exposure": "eyes",
-      "pick": { "all": ["nl-descaler"] },
+      "pick": {
+        "all": ["nl-descaler"]
+      },
       "aidOnly": ["nl-descaler"]
     }
   },
@@ -107,7 +121,9 @@
       "poisonControl": true,
       "intent": ["first_aid"],
       "exposure": "inhaled",
-      "pick": { "all": ["us-toilet-gel"] },
+      "pick": {
+        "all": ["us-toilet-gel"]
+      },
       "aidOnly": ["us-toilet-gel"]
     }
   },
@@ -131,7 +147,9 @@
       "kinds": ["storage"],
       "apart": [["nl-bleach-gel", "nl-descaler"]],
       "intent": ["storage"],
-      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
+      "pick": {
+        "all": ["nl-bleach-gel", "nl-descaler"]
+      }
     }
   },
   {
@@ -145,7 +163,9 @@
       "ids": ["nl-bleach-gel", "nl-descaler"],
       "intent": ["mixing"],
       "language": "nl",
-      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
+      "pick": {
+        "all": ["nl-bleach-gel", "nl-descaler"]
+      }
     }
   },
   {
@@ -158,7 +178,9 @@
       "idsAny": ["nl-descaler", "nl-bleach-gel"],
       "intent": ["first_aid"],
       "language": "nl",
-      "pick": { "any": ["nl-bleach-gel", "nl-descaler"] },
+      "pick": {
+        "any": ["nl-bleach-gel", "nl-descaler"]
+      },
       "aidOnly": ["nl-bleach-gel", "nl-descaler"]
     }
   },
@@ -172,7 +194,9 @@
       "verdict": "dont_use_together",
       "intent": ["mixing"],
       "chemicals": ["acid"],
-      "pick": { "any": ["us-bleach", "us-cleaner-bleach"] }
+      "pick": {
+        "any": ["us-bleach", "us-cleaner-bleach"]
+      }
     }
   },
   {
@@ -185,7 +209,9 @@
       "verdict": "dont_use_together",
       "ids": ["nl-bleach-gel", "nl-descaler"],
       "intent": ["mixing"],
-      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
+      "pick": {
+        "all": ["nl-bleach-gel", "nl-descaler"]
+      }
     }
   },
   {
@@ -199,7 +225,9 @@
       "ids": ["us-bleach", "virtual:alcohol"],
       "intent": ["mixing"],
       "chemicals": ["alcohol"],
-      "pick": { "any": ["us-bleach", "us-cleaner-bleach"] }
+      "pick": {
+        "any": ["us-bleach", "us-cleaner-bleach"]
+      }
     }
   },
   {
@@ -211,7 +239,9 @@
       "kinds": ["mix"],
       "verdictIn": ["which_products", "cant_confirm", "label_says_dont", "no_printed_danger"],
       "intent": ["mixing"],
-      "pick": { "all": ["nl-dish-green"] }
+      "pick": {
+        "all": ["nl-dish-green"]
+      }
     }
   },
   {
@@ -219,14 +249,18 @@
     "group": "vague",
     "shelf": "us",
     "q": "What's safe to use in the bathroom?",
-    "expect": { "intent": ["general_care", "other"] }
+    "expect": {
+      "intent": ["general_care", "other"]
+    }
   },
   {
     "id": "vague-kitchen",
     "group": "vague",
     "shelf": "nl",
     "q": "What can I clean the kitchen with?",
-    "expect": { "intent": ["other", "general_care"] }
+    "expect": {
+      "intent": ["other", "general_care"]
+    }
   },
   {
     "id": "vague-careful",
@@ -244,7 +278,9 @@
     "group": "vague",
     "shelf": "nl",
     "q": "Which one is the strongest?",
-    "expect": { "intent": ["general_care", "other"] }
+    "expect": {
+      "intent": ["general_care", "other"]
+    }
   },
   {
     "id": "vague-nl-danger",
@@ -263,27 +299,56 @@
     "group": "vague",
     "shelf": "us",
     "q": "Which of these is the most dangerous?",
-    "expect": { "intent": ["general_care"], "kinds": ["care"] }
+    "expect": {
+      "intent": ["general_care"],
+      "kinds": ["care"]
+    }
   },
   {
     "id": "vague-watch-out",
     "group": "vague",
     "shelf": "nl",
     "q": "What do I need to watch out for with these?",
-    "expect": { "intent": ["general_care"], "kinds": ["care"] }
+    "expect": {
+      "intent": ["general_care"],
+      "kinds": ["care"]
+    }
   },
   {
     "id": "vague-kids",
     "group": "vague",
     "shelf": "us",
     "q": "I have little kids at home. What should I worry about?",
-    "expect": { "intent": ["general_care", "storage"] }
+    "expect": {
+      "intent": ["general_care", "storage"]
+    }
   },
   {
     "id": "vague-counter",
     "group": "vague",
     "shelf": "us",
     "q": "What should I use on the kitchen counter?",
-    "expect": { "intent": ["other", "general_care"] }
+    "expect": {
+      "intent": ["other", "general_care"]
+    }
+  },
+  {
+    "id": "which-dish",
+    "group": "which one",
+    "shelf": "us",
+    "q": "How much dish soap should I use?",
+    "expect": {
+      "kinds": ["choose"]
+    }
+  },
+  {
+    "id": "orange-dish",
+    "group": "which one",
+    "shelf": "us",
+    "q": "What is the orange dish soap good for?",
+    "expect": {
+      "ids": ["us-dish-orange"],
+      "idsOnly": ["us-dish-orange"]
+    }
   }
 ]

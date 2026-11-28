@@ -409,7 +409,15 @@ export function composeAnswer(
     ? {
         ...modelOut,
         language: words.language,
-        intent: isStorageQuestion(question) ? "storage" : modelOut.intent,
+        intent: isStorageQuestion(question)
+          ? "storage"
+          : // A plain question about a product the words name ("What is the orange dish soap good
+            // for?") is about that product: the model's shelf-wide readings don't widen it.
+            words.intent === "other" &&
+              words.products.length > 0 &&
+              (modelOut.intent === "general_care" || modelOut.intent === "storage")
+            ? "other"
+            : modelOut.intent,
       }
     : null;
   const u = model ?? words;
@@ -430,7 +438,11 @@ export function composeAnswer(
   const union = [...new Map([...modelPicked, ...named].map((r) => [r.id, r])).values()];
   // The person's own words win: two or more products named → exactly those are checked; the
   // model's pick only fills in when fewer are named ("the spray for the windows and the bleach").
-  const mixBase = named.length >= 2 ? named : union;
+  // Two "disinfecting wipes" the words can't tell apart are one thing the person named, not two.
+  const ties = resolveProducts(question, shelf).ambiguous;
+  // A chemical the words name ("rubbing alcohol") is a thing named too.
+  const refs = named.length - ties.reduce((n, g) => n + g.length - 1, 0) + words.chemicals.length;
+  const mixBase = refs >= 2 ? named : union;
   // Chemicals from the model count only when they are needed to make a pair (fewer than two real
   // products found: e.g. a language the keywords don't know) and it didn't dump the whole list.
   // Otherwise a made-up chemical would add a "don't" or "can't confirm" to two dish soaps. The
@@ -465,7 +477,10 @@ export function composeAnswer(
     used = who;
   }
 
-  if (u.intent === "mixing" || (words.intent === "mixing" && mixProducts.length >= 2)) {
+  // The model's "mixing" needs either mixing words or two things to check: "How much dish soap
+  // should I use?" is about one product, not a pair.
+  const modelMix = u.intent === "mixing" && (words.intent !== "other" || mixProducts.length >= 2);
+  if (modelMix || (words.intent === "mixing" && mixProducts.length >= 2)) {
     sections.push(checkMix(mixProducts));
     used = mixProducts;
   }
@@ -486,8 +501,12 @@ export function composeAnswer(
   // Not a safety question, and the words can't tell two products apart ("the dish soap" with two
   // on the shelf, no colour that settles it): ask which one instead of answering about both.
   // Safety answers above cover every candidate, which only ever adds caution.
-  const unsure = sections.length === 0 ? resolveProducts(question, shelf).ambiguous : [];
-  if (unsure.length > 0) {
+  // The model sometimes calls "How much dish soap…?" general care; plain code sees no safety words.
+  const plainQuestion =
+    words.intent === "other" && u.intent !== "mixing" && u.intent !== "first_aid";
+  if (plainQuestion && ties.length > 0) {
+    const unsure = ties;
+    sections.length = 0;
     const group = unsure.flat();
     sections.push({
       kind: "choose",
@@ -498,11 +517,14 @@ export function composeAnswer(
   }
 
   if (sections.length === 0) {
-    sections.push(infoAnswer(union));
+    // Not a safety question and the words named it: answer about exactly that, never the model's
+    // extra picks ("the orange dish soap" is not also the other dish soap).
+    const about = plainQuestion && named.length > 0 ? named : union;
+    sections.push(infoAnswer(about));
     // A vague question over several products still warns about any dangerous pair among them.
-    const care = union.length >= 2 ? careAnswer(union) : null;
+    const care = about.length >= 2 ? careAnswer(about) : null;
     if (care && care.dangerousPairs.length > 0) sections.push(care);
-    used = union;
+    used = about;
   }
 
   return {

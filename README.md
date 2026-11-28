@@ -5,8 +5,10 @@ language, offline.
 
 - **Scan once (cloud):** a front and back photo of each product. Gemini, through Firebase AI Logic,
   reads the label: what it is, the printed warnings, first aid and storage text.
-- **Ask anytime (on your device):** Gemini Nano answers from the saved labels, so answers are
-  instant and work offline.
+- **Ask anytime (on your device):** Gemini Nano works out what you asked (which products, mixing or
+  first aid…), so it's fast and works offline. It never writes the answer.
+- **Every word of the answer comes from plain code and the printed label**, quoted with the label
+  photo beside it. First aid appears instantly, with no model wait.
 - **Safety rules in plain code always win.** Known dangerous pairs (like bleach and an acidic toilet
   cleaner) always get "Don't use these together". The app never says a combination is safe.
 
@@ -16,6 +18,8 @@ Status: in development (#BuildHybridAI 2026).
 
 Test set: **27 real products** (16 US, 11 Dutch), photographed front and back (59 photos). The
 photos and everything read from them stay on the developer's machine.
+
+Docs: [EVAL.md](docs/EVAL.md) · [DEVPOST.md](docs/DEVPOST.md) · [SHOT-LIST.md](docs/SHOT-LIST.md)
 
 ## Develop
 

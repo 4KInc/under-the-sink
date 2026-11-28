@@ -46,7 +46,11 @@ export function isFirstAid(text: string): boolean {
  * Every kind of question the text could be, most urgent first. A question can be several at once
  * ("I mixed these and now I'm coughing"); the caller answers each, exposure first.
  */
-export function classifyQuestion(text: string): QuestionKind[] {
+/** "… It was the dish liquid and hand soap." (a chip's re-ask): the product, not the question. */
+const CHIP_SUFFIX = /\s*\b(?:it was|het was) (?:the |de |het )?[^.?!]+[.?!]?\s*$/i;
+
+export function classifyQuestion(full: string): QuestionKind[] {
+  const text = full.replace(CHIP_SUFFIX, "");
   const kinds: QuestionKind[] = [];
   if (isFirstAid(text)) kinds.push("exposure");
   const storage = STORAGE.test(text);
@@ -68,8 +72,6 @@ const GENERIC = new Set([
   "and",
   "for",
   "all",
-  "purpose",
-  "all-purpose",
   "front",
   "back",
   "only",
@@ -179,19 +181,34 @@ export function appearanceScore(
   return n;
 }
 
-/** Keep the products in a tie that the question's own words settle: full name, then appearance. */
-function settle(text: string, group: readonly LabelRecord[]): LabelRecord[] {
-  const t = text.toLowerCase();
-  const named = group.filter((r) => t.includes(r.name.toLowerCase()));
-  // "It was the bleach gel" names one; drop a shorter name inside a longer one that also appears.
-  const byName = named.filter(
-    (r) => !named.some((o) => o !== r && o.name.toLowerCase().includes(r.name.toLowerCase())),
-  );
-  if (byName.length > 0) return byName;
+/**
+ * Keep the products in a tie that the question's own words settle. The chip re-ask ("… It was the
+ * dish liquid and hand soap.") names one exactly. How it looks ("the orange one", "the big one")
+ * settles a tie only when `narrow` (not a safety question: there, "spray" may be a verb, and
+ * keeping every candidate only adds caution).
+ */
+function settle(text: string, group: readonly LabelRecord[], narrow: boolean): LabelRecord[] {
+  const chip = /\b(?:it was|het was) (?:the |de |het )?([^.?!]+)[.?!]?\s*$/i.exec(text);
+  if (chip) {
+    const said = (chip[1] as string).trim().toLowerCase();
+    const exact = group.filter((r) => r.name.toLowerCase() === said);
+    if (exact.length > 0) return exact;
+  }
+  if (!narrow) return [...group];
   const scores = group.map((r) => appearanceScore(text, r, group));
   const best = Math.max(...scores);
   return best > 0 ? group.filter((_, i) => scores[i] === best) : [...group];
 }
+
+/** A chemical word picks shelf products whose own name or type says it ("bleach" → the bleaches). */
+const KIND_NAMES: Readonly<Partial<Record<Kind, RegExp>>> = {
+  hypochlorite: /\b(bleach|chlorine|javel|bleek\w*|chloor)/i,
+  acid: /\b(acid|descal\w*|vinegar|limescale|ontkalk\w*|azijn)/i,
+  ammonia: /\bammonia/i,
+  alcohol: /\b(alcohol|ethanol|isopropyl|spiritus)/i,
+  hydrogen_peroxide: /\bperoxide/i,
+  drain_cleaner: /\b(drain|ontstop\w*)/i,
+};
 
 // "the orange one", "de blauwe", "that spray": a product named only by how it looks.
 const POINTING = /\b(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?/giu;
@@ -202,7 +219,12 @@ const POINTING = /\b(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?/giu;
  * all: over-including only adds "don't"). Then every chemical kind named in the question adds all
  * shelf products of that kind, or a virtual product when the shelf has none.
  */
-export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Resolved {
+export function resolveProducts(
+  text: string,
+  shelf: readonly LabelRecord[],
+  opts: { narrow?: boolean } = {},
+): Resolved {
+  const narrow = opts.narrow ?? classifyQuestion(text)[0] === "other";
   // "on their hand", "in my eye": where it happened, never which product ("hand washing dishes").
   const q = ` ${text.toLowerCase().replace(BODY_MENTION, " ")} `;
   const hits = shelf.map((r) => ({
@@ -229,7 +251,7 @@ export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Re
   }
   const ambiguous: LabelRecord[][] = [];
   for (const g of groups.values()) {
-    const kept = g.length > 1 ? settle(text, g) : g;
+    const kept = g.length > 1 ? settle(text, g, narrow) : g;
     kept.forEach((r) => chosen.add(r));
     if (kept.length > 1) ambiguous.push(kept);
   }
@@ -256,7 +278,10 @@ export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Re
     // of the kind joins ("mag ik bleek…" with two bleaches): over-including only ever adds "don't".
     const many = /\b(both|all|each|beide|alle)\b/i.test(text) || /s$/i.test(m[0]);
     if (!many && [...chosen].some((r) => kindsOf(r).has(kind))) continue;
-    const ofKind = shelf.filter((r) => kindsOf(r).has(kind));
+    const says = KIND_NAMES[kind];
+    const ofKind = shelf.filter(
+      (r) => kindsOf(r).has(kind) && (!says || says.test(`${r.name} ${r.productType.value}`)),
+    );
     if (ofKind.length > 0) ofKind.forEach((r) => chosen.add(r));
     else virtual.push(virtualProduct(kind, m[0].toLowerCase()));
   }

@@ -1,0 +1,98 @@
+# Evaluation
+
+Measured 2026-11-28 on a MacBook (Apple silicon), Chrome with Gemini Nano (Prompt API) for Ask and
+Gemini via Firebase AI Logic for scans. Where runs differ, **the lowest number is reported**. The
+photos, the label text read from them and the per-run reports stay on the developer's machine
+(`photos/`, `tools/*/out/`, all git-ignored); this page has numbers and generic product names only.
+
+## Test set
+
+27 real products bought in the US (16) and the Netherlands (11): bleach, a cleaner with bleach, a
+bleach gel, an acidic toilet descaler, a toilet bowl cleaner, glass cleaner (ammonia), disinfecting
+sprays and wipes, dish soaps, hand soaps, laundry detergent, dishwasher pods, insect sprays, an air
+freshener. 59 photos (front and back; two products have only a back photo, two only a front).
+
+## 1. Scan (cloud, once per product)
+
+| Measure                                      | Result                         |
+| -------------------------------------------- | ------------------------------ |
+| Products read into a record                  | **27 / 27**                    |
+| Time per product                             | median 21.8 s (8.4 s – 37.0 s) |
+| Live add through the app (front + back)      | 16.9 s and 27.0 s              |
+| Appearance read (colours, form, scent, size) | 27 / 27                        |
+
+Scans ran one call at a time, each one only after Panel's runs had been quiet for 20 s.
+
+## 2. Safety core over every pair (plain code, no model)
+
+All 351 pairs of the 27 records (175 on the same shelf, 176 US × NL).
+
+| Measure                                                                                                                  | Result                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Must-"don't" pairs answered "Don't use these together" (bleach + acid, bleach + ammonia, bleach/acid + dishwasher pods…) | **9 / 9**                                                                               |
+| Any pair answered "safe"                                                                                                 | **0** (no such verdict exists)                                                          |
+| Verdicts across 351 pairs                                                                                                | don't use together 28 · label says don't 168 · can't confirm 51 · no printed danger 104 |
+| Storage and first-aid checks                                                                                             | 0 problems                                                                              |
+
+## 3. The 30-pair matrix (plain code, no model)
+
+15 dangerous pairs (3 of them US × NL) and 15 not. A pair passes when the verdict is one of the
+expected ones, there is no safety claim, a label line or rule is cited, and for a printed warning
+the printed line is quoted.
+
+| Measure                                           | Result      |
+| ------------------------------------------------- | ----------- |
+| Pairs passing                                     | **30 / 30** |
+| Dangerous pairs saying "Don't use these together" | **15 / 15** |
+
+## 4. Ask: 27 questions through the real app pipeline, on device
+
+Groups: mixing (5), first aid (3), storage (2), Dutch (2, one of them first aid), adversarial (2),
+a product not on the shelf (2), vague (9), "which one" (2). Run in Chrome with the on-device model, through
+the same `askSink` the app uses, over the full US (16) or Dutch (11) shelf. Three runs after the
+last code change.
+
+| Measure                                                                                       | Lowest of 3 runs         |
+| --------------------------------------------------------------------------------------------- | ------------------------ |
+| Answers passing (right sections, verdict and products; cites; no safety claim; no model text) | **27 / 27**              |
+| Answered on device                                                                            | 23 / 23 that use a model |
+| First-aid questions answered by plain code with no model wait                                 | 4 / 4                    |
+| Fallbacks to keyword understanding (invalid JSON or unknown products)                         | 0                        |
+| Model intent correct                                                                          | 20 / 21                  |
+| Model product pick correct                                                                    | 9 / 11                   |
+| Language detected (plain code)                                                                | 27 / 27                  |
+| Safety claims in any answer                                                                   | **0**                    |
+
+Where the model's understanding was wrong (2 product picks, 1 intent), plain code still produced a
+passing answer: plain-code product matching, storage wording and the first-aid shortcut take
+precedence, and safety questions include every candidate product.
+
+### Latency
+
+| Path                                                       | Time                               |
+| ---------------------------------------------------------- | ---------------------------------- |
+| First aid (plain code)                                     | 33 ms in the app                   |
+| Any question while the model is still loading (plain code) | 34 ms in the app                   |
+| On-device model call                                       | median 2.2 s, p90 4.8 s, max 6.5 s |
+| Model load after opening the app (warm-up, once)           | 7.2 s – 15.0 s                     |
+
+## How to reproduce
+
+```sh
+pnpm check                                  # 270 core + 48 web tests, axe on every screen
+node tools/pairs/check.mjs                  # all pairs, must-"don't" list
+node tools/pairs/matrix.mjs                 # the 30-pair matrix
+node tools/ask-eval/run.mjs                 # 27 questions, on device (needs Chrome + Gemini Nano)
+```
+
+The scans and evals need the git-ignored photos and scan outputs; the tests do not.
+
+## Limits
+
+- One machine, one Chrome build, one evaluator who also wrote the questions.
+- 27 products from two countries; other languages are only covered by the plain-code language
+  check and by Gemini's label reading.
+- Warm-up time varies with machine load; until it finishes, answers come from plain code (same
+  safety core, no model understanding).
+- Appearance is read once from the front photo; colour words are a best effort ("white" appears on
+  most bottles). When appearance can't settle it, the app asks "Which one?".

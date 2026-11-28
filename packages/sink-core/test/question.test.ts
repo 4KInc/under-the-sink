@@ -53,15 +53,19 @@ describe("resolveProducts", () => {
     expect(r.virtual.map((p) => p.id)).toEqual(["virtual:acid"]);
   });
 
-  it("a named kind with no named product pulls in the shelf products of that kind", () => {
+  it("a chemical word joins products whose name says it; otherwise it stays a chemical", () => {
+    // The glass cleaner contains ammonia but isn't called that: "the ammonia" is the chemical.
     const r = resolveProducts("can the dish soap go with the ammonia?", US_SHELF);
-    expect(r.shelf.map((p) => p.id).sort()).toEqual(["us-dish", "us-glass"]);
+    expect(r.shelf.map((p) => p.id)).toEqual(["us-dish"]);
+    expect(r.virtual.map((p) => p.id)).toEqual(["virtual:ammonia"]);
+    expect(resolveProducts("can I use bleach with it?", US_SHELF).shelf.map((p) => p.id)).toEqual([
+      "us-bleach",
+    ]);
   });
 
   it("Dutch words find Dutch products by kind", () => {
     const r = resolveProducts("Bleek en ontkalker samen?", NL_SHELF);
-    // Every acid on the shelf joins: over-including only adds "don't".
-    expect(r.shelf.map((p) => p.id).sort()).toEqual(["nl-bleach-gel", "nl-descaler", "nl-lactic"]);
+    expect(r.shelf.map((p) => p.id).sort()).toEqual(["nl-bleach-gel", "nl-descaler"]);
   });
 });
 

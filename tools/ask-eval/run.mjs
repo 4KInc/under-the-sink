@@ -52,6 +52,10 @@ function grade(q, res) {
   if (e.verdictIn && !e.verdictIn.includes(mix?.verdict))
     fails.push(`verdict ${mix?.verdict} ∉ ${e.verdictIn}`);
   for (const id of e.ids ?? []) if (!a.productIds.includes(id)) fails.push(`missing ${id}`);
+  if (e.idsOnly) {
+    const extra = a.productIds.filter((id) => !e.idsOnly.includes(id));
+    if (extra.length) fails.push(`also answered about ${extra}`);
+  }
   if (e.idsAny && !e.idsAny.some((id) => a.productIds.includes(id)))
     fails.push(`none of ${e.idsAny}`);
   const ex = a.sections.filter((s) => s.kind === "exposure");
