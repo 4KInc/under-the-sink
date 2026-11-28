@@ -5,14 +5,12 @@
  */
 import {
   detectLanguage,
-  preferLanguage,
   shownText,
   WORDS,
   type AskAnswer,
   type AskSection,
   type Citation,
   type ExposureAnswer,
-  type LabelRecord,
   type MixAnswer,
 } from "@sink/core";
 import { createContext } from "preact";
@@ -177,45 +175,8 @@ function Emergency({ lines }: { lines: readonly string[] }) {
   );
 }
 
-/**
- * Multilingual labels print the same first aid in several languages; show each quoted line in the
- * question's language when the same product prints it in that language too (same meaning, by the
- * core's own grouping). Display only: the line shown is still printed on that label.
- */
-function inLanguage(
-  list: readonly Citation[],
-  lang: string,
-  records: readonly LabelRecord[],
-): Citation[] {
-  return list.map((c) => {
-    if (c.field !== "firstAid" || c.language.startsWith(lang)) return c;
-    const r = records.find((x) => x.id === c.productId);
-    const local = (r?.firstAid.value ?? [])
-      .filter((l) => l.language.startsWith(lang))
-      .map((l): Citation => ({
-        ...c,
-        original: l.original,
-        language: l.language,
-        english: l.english,
-      }));
-    const twin = local.find(
-      (l) =>
-        preferLanguage([c, l], lang as Parameters<typeof preferLanguage>[1], records).length === 1,
-    );
-    return twin ?? c;
-  });
-}
-
-function ExposureView({
-  s,
-  lang,
-  records,
-}: {
-  s: ExposureAnswer;
-  lang: string;
-  records: readonly LabelRecord[];
-}) {
-  const lines = inLanguage(s.firstAid, lang, records);
+function ExposureView({ s, lang }: { s: ExposureAnswer; lang: string }) {
+  const lines = s.firstAid;
   return (
     <section class="part">
       <Emergency lines={s.emergency} />
@@ -240,18 +201,16 @@ function ExposureView({
 function Section({
   s,
   lang,
-  records,
   onChoose,
 }: {
   s: AskSection;
   lang: string;
-  records: readonly LabelRecord[];
   onChoose: (name: string) => void;
 }) {
   const { front } = useContext(Products);
   switch (s.kind) {
     case "exposure":
-      return <ExposureView s={s} lang={lang} records={records} />;
+      return <ExposureView s={s} lang={lang} />;
     case "choose":
       return (
         <section class="part">
@@ -382,7 +341,6 @@ export function AnswerCard({
   names,
   photos = new Map(),
   fronts = new Map(),
-  records = [],
   onChoose,
   speak,
 }: {
@@ -390,7 +348,6 @@ export function AnswerCard({
   names: ReadonlyMap<string, string>;
   photos?: ReadonlyMap<string, readonly string[]>;
   fronts?: ReadonlyMap<string, string | null>;
-  records?: readonly LabelRecord[];
   onChoose: (name: string) => void;
   speak: ((text: string) => void) | null;
 }) {
@@ -407,7 +364,7 @@ export function AnswerCard({
         <article class="answer" aria-live="polite">
           <p class="asked">{answer.question}</p>
           {answer.sections.map((s, i) => (
-            <Section key={i} s={s} lang={lang} records={records} onChoose={onChoose} />
+            <Section key={i} s={s} lang={lang} onChoose={onChoose} />
           ))}
           <footer class="answer-foot">
             <span class="source">{answer.source}</span>

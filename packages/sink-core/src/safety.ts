@@ -10,6 +10,7 @@
  * There is no "safe" verdict. Every printed mixing warning of every product in the question is
  * quoted. Rules only ever add a "don't"; nothing removes one.
  */
+import { detectLanguage } from "./language.js";
 import type { LabelRecord, PrintedLine } from "./record.js";
 import {
   isUncertain,
@@ -319,17 +320,23 @@ export function exposureAnswer(
   const routes = opts.routes ?? routesIn(question);
   const matches = (l: PrintedLine) =>
     routes.some((r) => ROUTE_WORDS[r].test(`${l.original} ${l.english}`));
-  // Multilingual labels print the same first aid several times: one line per English meaning.
+  // Multilingual labels print the same first aid several times: one line per English meaning,
+  // kept in the question's language if printed, else English, else the first printed.
   const norm = (t: string) =>
     t
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
   const seen = new Set<string>();
-  const all = product.firstAid.value.filter((l) => {
-    const k = norm(l.english);
-    return seen.has(k) ? false : (seen.add(k), true);
-  });
+  const lang = detectLanguage(question);
+  const rank = (l: PrintedLine) =>
+    l.language.startsWith(lang) ? 0 : l.language.startsWith("en") ? 1 : 2;
+  const all = [...product.firstAid.value]
+    .sort((a, b) => rank(a) - rank(b))
+    .filter((l) => {
+      const k = norm(l.english);
+      return seen.has(k) ? false : (seen.add(k), true);
+    });
   const matching = routes.length > 0 ? all.filter(matches) : all;
   const firstAid = (matching.length > 0 ? matching : all).map((l) => cite(product, "firstAid", l));
   const notes: string[] = [];

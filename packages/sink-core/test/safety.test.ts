@@ -405,6 +405,38 @@ describe("exposure", () => {
     expect(r.emergency).toEqual([WORDS.emergency]);
   });
 
+  it("multilingual label: first aid in the question's language, else English, else as printed", () => {
+    const line = (language: string, original: string) => ({
+      original,
+      language,
+      english: "IF IN EYES: rinse with water.",
+    });
+    const multi = product({
+      id: "x-multi",
+      name: "multi",
+      classes: ["hypochlorite"],
+      firstAid: [
+        line("fr", "EN CAS DE CONTACT AVEC LES YEUX : rincer à l'eau."),
+        line("en", "IF IN EYES: rinse with water."),
+        line("nl", "BIJ CONTACT MET DE OGEN: spoelen met water."),
+      ],
+    });
+    const nl = exposureAnswer(multi, "mijn kind heeft het in de ogen gekregen, wat moet ik doen?");
+    expect(nl.firstAid.map((c) => c.language)).toEqual(["nl"]);
+    const en = exposureAnswer(multi, "my kid got it in the eyes, what do I do?");
+    expect(en.firstAid.map((c) => c.language)).toEqual(["en"]);
+    const [fr, , nlLine] = multi.firstAid.value;
+    const noEnglish = {
+      ...multi,
+      firstAid: { value: [fr, nlLine].filter((l) => l !== undefined), confidence: 0.9 },
+    };
+    const de = exposureAnswer(
+      noEnglish,
+      "mein Kind hat es in die Augen bekommen, was soll ich tun?",
+    );
+    expect(de.firstAid.map((c) => c.language)).toEqual(["fr"]);
+  });
+
   it("no first aid printed: says so, still the emergency line, cites it", () => {
     const r = exposureAnswer(insect, "my dog licked it");
     expect(r.notes).toEqual([WORDS.noFirstAidPrinted]);

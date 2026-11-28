@@ -116,7 +116,6 @@ export function AskScreen({
             names={names}
             photos={photos}
             fronts={fronts}
-            records={shelf}
             speak={speak}
             onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
           />
