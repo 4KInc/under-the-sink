@@ -215,6 +215,19 @@ main {
   gap: var(--s1);
 }
 
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
+}
+
+.head-add {
+  flex: none;
+  padding: 0 var(--s4);
+}
+
 .screen-title {
   font-size: var(--step-2);
   line-height: 1.2;
@@ -444,19 +457,35 @@ button {
   margin-top: auto;
 }
 
+/* 48 px tap area in the photo's corner; the visible dot is 32 px and lets the bottle show. */
 .tile-more {
   position: absolute;
-  top: var(--s3);
-  right: var(--s3);
+  top: var(--s1);
+  right: var(--s1);
   display: grid;
   place-items: center;
   width: var(--target);
   height: var(--target);
+  padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.92);
+  background: none;
   color: var(--ink);
-  box-shadow: var(--shadow);
+}
+
+.tile-more-dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 1px 3px rgb(27 42 51 / 0.25);
+}
+
+.tile-more:hover .tile-more-dot,
+.tile-more[aria-expanded="true"] .tile-more-dot {
+  background: rgb(255 255 255 / 0.95);
 }
 
 .tile .menu {
@@ -500,12 +529,28 @@ button {
 /* ---- Hazard badge: one per product ------------------------------------------------------ */
 .badge {
   display: inline-block;
-  padding: 0.05rem 0.55rem;
+  padding: 0.1rem 0.6rem;
   border-radius: 0.4rem;
   font-size: var(--step-s);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.5;
+}
+
+.badge-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.badge-icon {
+  flex: none;
+  fill: currentColor;
+}
+
+.badge-icon-mark {
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .badge-printed {
@@ -514,21 +559,46 @@ button {
   letter-spacing: 0;
 }
 
+/* DANGER: filled red, white diamond with a dark-red "!" */
 .badge-danger {
   background: var(--danger);
   color: #fff;
 }
 
-.badge-warning,
+.badge-danger .badge-icon-mark {
+  stroke: var(--danger);
+}
+
+.badge-danger .badge-icon-dot {
+  fill: var(--danger);
+}
+
+/* WARNING: filled amber, dark triangle with an amber "!" */
+.badge-warning {
+  background: var(--amber-line);
+  color: var(--ink);
+}
+
+.badge-warning .badge-icon-mark {
+  stroke: var(--amber-line);
+}
+
+.badge-warning .badge-icon-dot {
+  fill: var(--amber-line);
+}
+
+/* CAUTION: outlined grey, no icon */
+.badge-plain {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+
+/* Can't confirm: the amber "don't mix them" state, outlined */
 .badge-caution {
   background: var(--amber-wash);
   color: var(--amber);
   box-shadow: inset 0 0 0 1.5px var(--amber-line);
-}
-
-.badge-plain {
-  background: var(--sunk);
-  color: var(--ink);
 }
 
 /* ---- Pinned bars: the shelf's ask button and the question bar -------------------------- */

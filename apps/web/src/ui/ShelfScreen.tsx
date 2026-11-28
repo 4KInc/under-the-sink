@@ -78,11 +78,13 @@ function Tile({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="5" cy="12" r="2.2" fill="currentColor" />
-          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-          <circle cx="19" cy="12" r="2.2" fill="currentColor" />
-        </svg>
+        <span class="tile-more-dot">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="5" cy="12" r="2.2" fill="currentColor" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+            <circle cx="19" cy="12" r="2.2" fill="currentColor" />
+          </svg>
+        </span>
       </button>
       {open ? (
         <div class="menu" role="menu">
@@ -210,12 +212,19 @@ function Grid({
   const n = selected.length;
   return (
     <section class="screen shelf-screen">
-      <div class="screen-head">
-        <h2 class="screen-title">Your cleaning shelf</h2>
-        <p class="count">
-          {items.length} {items.length === 1 ? "product" : "products"}
-          {n > 0 ? `, ${n} selected` : ", saved on this device"}
-        </p>
+      <div class="screen-head shelf-head">
+        <div>
+          <h2 class="screen-title">Your cleaning shelf</h2>
+          <p class="count">
+            {items.length} {items.length === 1 ? "product" : "products"}
+            {n > 0 ? `, ${n} selected` : ", saved on this device"}
+          </p>
+        </div>
+        {wide ? (
+          <button type="button" class="secondary head-add" onClick={onAdd}>
+            <span aria-hidden="true">+</span> Add a product
+          </button>
+        ) : null}
       </div>
       <p class="hint">
         {wide

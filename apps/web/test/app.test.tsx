@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 import { App, type Services } from "../src/app";
+import { HazardBadge } from "../src/ui/Badges";
 import type { DeviceAiState } from "../src/ai/availability";
 import { STORAGE_KEY } from "../src/shelf/store";
 import { NL_SHELF, US_SHELF } from "../../../packages/sink-core/test/fixtures";
@@ -360,8 +361,32 @@ describe("App", () => {
         "chlorine bleach",
       );
       await noViolations(container);
+      // "+ Add a product" in the shelf header (the tile stays too).
+      expect(container.querySelector(".shelf-head .head-add")).toBeTruthy();
+      expect(container.querySelector(".tile-add")).toBeTruthy();
+      fireEvent.click(container.querySelector(".shelf-head .head-add") as HTMLButtonElement);
+      expect(screen.getByRole("heading", { name: "Add a product" })).toBeTruthy();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("hazard badge", () => {
+  const withSignal = (value: "DANGER" | "WARNING" | "CAUTION", printed: string | null = null) => ({
+    ...(US_SHELF[0] as LabelRecord),
+    signalWord: { value, printed, confidence: 0.95 },
+  });
+
+  it("shape as well as colour: diamond for DANGER, triangle for WARNING, none for CAUTION", () => {
+    const danger = render(<HazardBadge r={withSignal("DANGER", "Gevaar")} />).container;
+    expect(danger.querySelector(".badge-danger .badge-icon rect")).toBeTruthy();
+    expect(danger.textContent).toBe("DANGERGevaar");
+    const warning = render(<HazardBadge r={withSignal("WARNING")} />).container;
+    expect(warning.querySelector(".badge-warning .badge-icon path")).toBeTruthy();
+    expect(warning.querySelector(".badge-icon rect")).toBeNull();
+    const caution = render(<HazardBadge r={withSignal("CAUTION")} />).container;
+    expect(caution.querySelector(".badge-plain")).toBeTruthy();
+    expect(caution.querySelector(".badge-icon")).toBeNull();
   });
 });
