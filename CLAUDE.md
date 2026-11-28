@@ -81,3 +81,18 @@ pnpm --filter web dev            # http://localhost:5180
 pnpm --filter @sink/core test    # safety rules
 pnpm check                       # format, lint, typecheck, coverage
 ```
+
+Hosting deploy (only with the owner's OK; site `under-the-sink` only, never Remote Config or
+rules; `GOOGLE_APPLICATION_CREDENTIALS` must be unset, it belongs to an unrelated project).
+Firebase deploys only folders inside `firebase/`, so the build is copied to the git-ignored
+`firebase/public`. The two sample shelves ("US sample shelf", "Dutch sample shelf": real photos
+and the label records read from them) are git-ignored and must be written to
+`apps/web/public/samples/` before the build, from the newest scans in `tools/label-spike/out/`
+and `photos/`; never commit them.
+
+```sh
+node tools/pairs/samples.mjs     # -> apps/web/public/samples/ (shelves.json + photos)
+pnpm --filter web build && rm -rf firebase/public && cp -R apps/web/dist firebase/public
+test -f firebase/public/samples/shelves.json   # samples made it into the build
+cd firebase && env -u GOOGLE_APPLICATION_CREDENTIALS npx firebase-tools deploy --only hosting:under-the-sink --project second-look-3ed8c
+```
