@@ -67,7 +67,7 @@ export default tseslint.config(
   {
     // Playwright runners: code inside page.evaluate() runs in the browser.
     files: ["tools/**/*.mjs"],
-    languageOptions: { globals: { window: "readonly" } },
+    languageOptions: { globals: { window: "readonly", document: "readonly" } },
   },
   {
     files: ["**/*.ts", "**/*.tsx"],

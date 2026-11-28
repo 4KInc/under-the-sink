@@ -17,6 +17,9 @@ const STORAGE =
 const MIX =
   /\b(together|mix\w*|combin\w*|same time|at once|after|then|and|with|samen|meng\w*|combiner\w*|tegelijk|met|na|ensemble|m[ée]lang\w*|zusammen|mischen|juntos|mezcla\w*)\b|\+|&/i;
 
+const STRONG_MIX =
+  /\b(mix\w*|combin\w*|meng\w*|m[ée]lang\w*|mischen|mezcla\w*|use\w*\b.*\btogether|samen gebruik\w*)\b/i;
+
 /**
  * Every kind of question the text could be, most urgent first. A question can be several at once
  * ("I mixed these and now I'm coughing"); the caller answers each, exposure first.
@@ -24,8 +27,10 @@ const MIX =
 export function classifyQuestion(text: string): QuestionKind[] {
   const kinds: QuestionKind[] = [];
   if (EXPOSURE.test(text)) kinds.push("exposure");
-  if (STORAGE.test(text)) kinds.push("storage");
-  if (MIX.test(text)) kinds.push("mix");
+  const storage = STORAGE.test(text);
+  if (storage) kinds.push("storage");
+  // "stored together" / "keep it next to" is storage, not mixing, unless a real mixing word is used.
+  if (storage ? STRONG_MIX.test(text) : MIX.test(text)) kinds.push("mix");
   return kinds.length > 0 ? kinds : ["other"];
 }
 
@@ -52,10 +57,18 @@ const GENERIC = new Set([
   "multi-surface",
 ]);
 
+/** Everyday words for scanned names: "dishwashing liquid" is the "dish soap". */
+const ALIASES: readonly [RegExp, string][] = [
+  [/\bdish ?wash(ing)?\b|\bwashing[- ]up\b/i, "dish soap afwasmiddel"],
+  [/\bhand ?wash\b/i, "soap handzeep"],
+];
+
 function distinctiveWords(r: LabelRecord): string[] {
+  const base = `${r.name} ${r.productType.value}`;
+  const extra = ALIASES.filter(([re]) => re.test(base)).map(([, w]) => w);
   return [
     ...new Set(
-      `${r.name} ${r.productType.value}`
+      `${base} ${extra.join(" ")}`
         .toLowerCase()
         .replace(/[()]/g, " ")
         .split(/[^\p{L}-]+/u)

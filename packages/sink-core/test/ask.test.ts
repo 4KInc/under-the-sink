@@ -193,3 +193,15 @@ describe("composeAnswer", () => {
     }
   });
 });
+
+describe("storage scope (S3)", () => {
+  it("the model's pick never narrows a whole-shelf storage question", () => {
+    const a = composeAnswer("Which of these shouldn't be stored together?", US_SHELF, {
+      productIds: ["us-insect"],
+      sentence: "",
+    });
+    expect(a.sections.map((s) => s.kind)).toEqual(["storage"]);
+    const st = find(a, "storage");
+    expect(st?.apart.some((p) => [p.a, p.b].includes("us-bleach"))).toBe(true);
+  });
+});

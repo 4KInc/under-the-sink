@@ -81,15 +81,42 @@ const { containsSafetyClaim, shownText } = await server.ssrLoadModule(
 );
 const profile = join(homedir(), ".cache/under-the-sink/chrome-profile");
 mkdirSync(profile, { recursive: true });
-const ctx = await chromium.launchPersistentContext(profile, {
-  channel: "chrome",
-  headless: false,
-  viewport: { width: 900, height: 700 },
-  args: [
-    "--enable-features=OptimizationGuideOnDeviceModel:BypassPerfRequirement/true,PromptAPIForGeminiNano",
-    "--no-first-run",
-    "--no-default-browser-check",
-  ],
+// Playwright's default flags stop Chrome fetching the on-device model: --disable-component-update
+// and "OptimizationHints" in its --disable-features list. Read that list once, then relaunch
+// without those two (the rest of Playwright's defaults stay).
+const chromeArgs = [
+  "--enable-features=OptimizationGuideOnDeviceModel:BypassPerfRequirement/true,PromptAPIForGeminiNano",
+  "--no-first-run",
+  "--no-default-browser-check",
+];
+const launch = (extra = {}) =>
+  chromium.launchPersistentContext(profile, {
+    channel: "chrome",
+    headless: false,
+    viewport: { width: 900, height: 700 },
+    ...extra,
+    args: [...chromeArgs, ...(extra.args ?? [])],
+  });
+let ctx = await launch();
+const probe = ctx.pages()[0] ?? (await ctx.newPage());
+await probe.goto("chrome://version");
+const cmdLine = await probe.evaluate(
+  () => document.querySelector("#command_line")?.textContent ?? "",
+);
+await ctx.close();
+const defaultDisable = cmdLine.match(/--disable-features=\S+/)?.[0];
+ctx = await launch({
+  ignoreDefaultArgs: ["--disable-component-update", ...(defaultDisable ? [defaultDisable] : [])],
+  args: defaultDisable
+    ? [
+        "--disable-features=" +
+          defaultDisable
+            .slice("--disable-features=".length)
+            .split(",")
+            .filter((f) => f !== "OptimizationHints")
+            .join(","),
+      ]
+    : [],
 });
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 page.on("console", (m) => {

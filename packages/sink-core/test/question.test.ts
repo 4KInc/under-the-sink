@@ -21,7 +21,7 @@ describe("classifyQuestion", () => {
   it.each([
     ["Can I use the bleach and the toilet cleaner together?", ["mix"]],
     ["My kid touched this — what do I do?", ["exposure"]],
-    ["Which of these shouldn't be stored together?", ["storage", "mix"]],
+    ["Which of these shouldn't be stored together?", ["storage"]],
     ["What's safe to use in the bathroom?", ["other"]],
     ["I mixed bleach and vinegar and now I'm coughing", ["exposure", "mix"]],
     ["Mijn kind heeft het ingeslikt, wat moet ik doen?", ["exposure"]],
@@ -143,5 +143,43 @@ describe("no answer anywhere claims safety (automated check)", () => {
     expect(all.length).toBeGreaterThan(1000);
     const bad = [...new Set(all)].filter(containsSafetyClaim);
     expect(bad).toEqual([]);
+  });
+});
+
+describe("eval fixes (S3)", () => {
+  it("a storage question with 'together' is storage only", () => {
+    expect(classifyQuestion("Which of these shouldn't be stored together?")).toEqual(["storage"]);
+    expect(classifyQuestion("Can I keep the bleach next to the descaler?")).toEqual(["storage"]);
+    expect(classifyQuestion("Can I store them together or mix them?")).toEqual(["storage", "mix"]);
+  });
+
+  it("'dish soap' finds dishwashing liquids, not hand soap", () => {
+    const base = US_SHELF[0] as (typeof US_SHELF)[number];
+    const shelf = [
+      {
+        ...base,
+        id: "a",
+        name: "dishwashing liquid",
+        productType: { value: "dishwashing liquid", confidence: 1 },
+      },
+      {
+        ...base,
+        id: "b",
+        name: "dishwashing liquid",
+        productType: { value: "dishwashing liquid", confidence: 1 },
+      },
+      {
+        ...base,
+        id: "c",
+        name: "liquid hand soap",
+        productType: { value: "hand soap", confidence: 1 },
+      },
+    ];
+    const r = resolveProducts(
+      "Can I use the yellow dish soap and the green dish soap together?",
+      shelf,
+    );
+    expect(r.shelf.map((x) => x.id).sort()).toEqual(["a", "b"]);
+    expect(resolveProducts("the hand soap", shelf).shelf.map((x) => x.id)).toEqual(["c"]);
   });
 });

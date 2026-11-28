@@ -171,8 +171,10 @@ export function composeAnswer(
   }
   const wantsMix = kinds.includes("mix") || kinds.includes("other");
   if (wantsMix && products.length >= 2) sections.push(checkMix(products));
-  if (kinds.includes("storage"))
-    sections.push(storageAnswer(products.length >= 2 ? products : shelf));
+  // Storage about the whole shelf unless the question itself names products (the model's pick
+  // never narrows "which of these shouldn't be stored together?").
+  const named = [...resolved.shelf, ...resolved.virtual];
+  if (kinds.includes("storage")) sections.push(storageAnswer(named.length >= 2 ? products : shelf));
   if (sections.length === 0) {
     sections.push(
       kinds.includes("mix") && products.length < 2 ? checkMix(products) : infoAnswer(products),
