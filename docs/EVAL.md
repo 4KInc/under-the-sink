@@ -76,6 +76,20 @@ precedence, and safety questions include every candidate product.
 | On-device model call                                       | median 2.2 s, p90 4.8 s, max 6.5 s |
 | Model load after opening the app (warm-up, once)           | 7.2 s – 15.0 s                     |
 
+## 5. Live site (https://under-the-sink.web.app), 2026-11-28
+
+Three questions after a fresh deploy, in a brand-new Chrome profile (no on-device model yet) and in
+a profile that already has Gemini Nano. Both sample shelves loaded with all 10 front photos.
+
+| Question                                                          | Fresh profile                                                   | With Gemini Nano                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| Dutch shelf: "Mag ik bleek en ontkalker samen gebruiken?"         | Don't use these together · 6.9 s · Answered online              | Don't use these together · 2.9 s · Instant · offline-ready      |
+| US shelf: "can I use the bleach and the toilet cleaner together?" | Don't use these together · 6.7 s · Answered online              | Don't use these together · 1.9 s · Instant · offline-ready      |
+| "my kid got bleach on their hand"                                 | Skin first aid + call buttons · 27 ms · Instant · offline-ready | Skin first aid + call buttons · 23 ms · Instant · offline-ready |
+
+Every answer quoted the printed line with the back-label photo beside it. The fresh profile showed
+"Get on-device answers" (model downloadable). No console errors with the model present.
+
 ## How to reproduce
 
 ```sh

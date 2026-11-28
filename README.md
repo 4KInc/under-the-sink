@@ -14,7 +14,9 @@ language, offline.
 
 > Not a substitute for the label or Poison Control. In an emergency call 911 / 112.
 
-Status: in development (#BuildHybridAI 2026).
+**Live:** https://under-the-sink.web.app (try the US or Dutch sample shelf; no sign-in).
+
+A #BuildHybridAI 2026 entry.
 
 Test set: **27 real products** (16 US, 11 Dutch), photographed front and back (59 photos). The
 photos and everything read from them stay on the developer's machine.
