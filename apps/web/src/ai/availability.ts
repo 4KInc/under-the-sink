@@ -98,8 +98,10 @@ export class DeviceAi {
    * user gesture is needed). Best effort: a failure leaves the state ready.
    */
   warmUp(now: () => number = () => performance.now()): Promise<void> {
-    if (!this.lm || this.state.kind !== "ready" || this.warmSession) return Promise.resolve();
+    // A warm-up already running is returned first: a question asked while "warming" waits for it
+    // instead of seeing "not ready" and going to the cloud.
     if (this.warmUpInFlight) return this.warmUpInFlight;
+    if (!this.lm || this.state.kind !== "ready" || this.warmSession) return Promise.resolve();
     const lm = this.lm;
     this.warmUpInFlight = (async () => {
       const t0 = now();

@@ -124,6 +124,15 @@ describe("composeAnswer", () => {
     expect(a.source).toBe("Instant · offline-ready");
   });
 
+  it("products the person names win over extra ones the model picks", () => {
+    const a = composeAnswer(
+      "Can I use the bleach gel and the toilet descaler together?",
+      NL_SHELF,
+      u({ intent: "mixing", products: ["nl-bleach-gel", "nl-descaler", "nl-lactic"] }),
+    );
+    expect(a.productIds.sort()).toEqual(["nl-bleach-gel", "nl-descaler"]);
+  });
+
   it("no model → keyword path gives the same verdict", () => {
     const a = composeAnswer("Mag ik bleek en ontkalker samen gebruiken?", NL_SHELF, null);
     expect(find(a, "mix")?.verdict).toBe("dont_use_together");
@@ -200,7 +209,7 @@ describe("composeAnswer", () => {
     expect(a.productIds).toEqual(["us-bleach"]);
   });
 
-  it("first aid: the model's product when the words name none (any language)", () => {
+  it("first aid: a product named in Dutch ('WC-reiniger') is found by the words", () => {
     const a = composeAnswer(
       "Mijn kind heeft aan de WC-reiniger gezeten",
       NL_SHELF,
@@ -209,9 +218,20 @@ describe("composeAnswer", () => {
     expect(all(a, "exposure").map((s) => s.firstAid[0]?.productId)).toEqual(["nl-descaler"]);
   });
 
+  it("first aid: the model's guess when nothing is named → emergency, then chips, guess first", () => {
+    const a = composeAnswer(
+      "Someone breathed the fumes, what do I do?",
+      NL_SHELF,
+      u({ intent: "first_aid", products: ["nl-descaler"], exposure: "inhaled" }),
+    );
+    expect(a.sections.map((s) => s.kind)).toEqual(["exposure", "choose"]);
+    expect(find(a, "choose")?.choices[0]?.id).toBe("nl-descaler");
+    expect(find(a, "choose")?.choices).toHaveLength(NL_SHELF.length);
+  });
+
   it("first aid with no line for the route: all lines, with a note", () => {
     const a = composeAnswer(
-      "I splashed it in my eye",
+      "I splashed the descaler in my eye",
       NL_SHELF,
       u({ intent: "first_aid", products: ["nl-descaler"], exposure: "eyes" }),
     );

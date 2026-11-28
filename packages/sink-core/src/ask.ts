@@ -330,32 +330,37 @@ export function composeAnswer(
     return [...real, ...v];
   };
   const union = [...new Map([...modelPicked, ...named].map((r) => [r.id, r])).values()];
+  // The person's own words win: two or more products named → exactly those are checked; the
+  // model's pick only fills in when fewer are named ("the spray for the windows and the bleach").
+  const mixBase = named.length >= 2 ? named : union;
   // Chemicals from the model count only when they are needed to make a pair (fewer than two real
   // products found: e.g. a language the keywords don't know) and it didn't dump the whole list.
   // Otherwise a made-up chemical would add a "don't" or "can't confirm" to two dish soaps. The
   // chemicals the words name always count.
   const modelChems =
-    union.length < 2 && (model?.chemicals.length ?? 0) <= MAX_MODEL_CHEMICALS
+    mixBase.length < 2 && (model?.chemicals.length ?? 0) <= MAX_MODEL_CHEMICALS
       ? (model?.chemicals ?? [])
       : [];
-  const mixProducts = withVirtual(union, [...modelChems, ...words.chemicals]);
+  const mixProducts = withVirtual(mixBase, [...modelChems, ...words.chemicals]);
   const region = union[0]?.region ?? shelf[0]?.region ?? "other";
 
   const sections: AskSection[] = [];
   let used: LabelRecord[] = [];
 
-  // First aid: only the products actually named. Named in the words and picked by the model →
-  // those; else the named ones; else the model's (e.g. "WC-reiniger" with no keyword match).
+  // First aid: only the products the person actually named (their words, in any language the
+  // keywords know). If they named none, the model's pick is only a guess: show the emergency line
+  // first, then "Which product was it?" with the model's guesses as the first chips.
   if (u.intent === "first_aid" || words.intent === "first_aid") {
     const both = modelPicked.filter((r) => named.includes(r));
-    const who = both.length > 0 ? both : named.length > 0 ? named : modelPicked;
+    const who = both.length > 0 ? both : named;
     const exposure = u.exposure !== "unknown" ? u.exposure : words.exposure;
     if (who.length === 0) {
       sections.push(exposureAnswer(null, question, { region, routes: routeOf(exposure) }));
+      const order = [...modelPicked, ...shelf.filter((r) => !modelPicked.includes(r))];
       sections.push({
         kind: "choose",
         headline: WORDS.whichProductWasIt,
-        choices: shelf.map((r) => ({ id: r.id, name: r.name })),
+        choices: order.map((r) => ({ id: r.id, name: r.name })),
       });
     }
     for (const p of who) sections.push(exposureAnswer(p, question, { routes: routeOf(exposure) }));

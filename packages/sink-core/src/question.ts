@@ -61,6 +61,7 @@ const GENERIC = new Set([
 const ALIASES: readonly [RegExp, string][] = [
   [/\bdish ?wash(ing)?\b|\bwashing[- ]up\b/i, "dish soap afwasmiddel"],
   [/\bhand ?wash\b/i, "soap handzeep"],
+  [/\btoilet\b/i, "wc wc-reiniger"],
 ];
 
 function distinctiveWords(r: LabelRecord): string[] {
@@ -112,20 +113,34 @@ export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Re
     r,
     words: distinctiveWords(r).filter((w) => new RegExp(`(^|[^\\p{L}])${w}`, "u").test(q)),
   }));
+  // Best match first (most words, then the largest share of the product's own words). A product
+  // joins only if it covers a question word no chosen product covers, or matches exactly the same
+  // words as one (two "dishwashing liquids"): "the chlorine bleach and the toilet bowl cleaner"
+  // is not also the "bleach toilet cleaner gel".
+  const ranked = hits
+    .filter((h) => h.words.length > 0)
+    .map((h) => ({ ...h, share: h.words.length / Math.max(1, distinctiveWords(h.r).length) }))
+    .sort((x, y) => y.words.length - x.words.length || y.share - x.share);
   const chosen = new Set<LabelRecord>();
-  const allWords = new Set(hits.flatMap((h) => h.words));
-  for (const w of allWords) {
-    const withW = hits.filter((h) => h.words.includes(w));
-    const best = Math.max(...withW.map((h) => h.words.length));
-    for (const h of withW) if (h.words.length === best) chosen.add(h.r);
+  const covered = new Set<string>();
+  const sets: string[] = [];
+  for (const h of ranked) {
+    const key = [...h.words].sort().join(" ");
+    if (h.words.some((w) => !covered.has(w)) || sets.includes(key)) {
+      chosen.add(h.r);
+      h.words.forEach((w) => covered.add(w));
+      sets.push(key);
+    }
   }
 
   const virtual: LabelRecord[] = [];
   for (const [kind, re] of KIND_KEYWORD_WORDS) {
     const m = re.exec(text);
     if (!m) continue;
-    // Every shelf product of a named kind joins ("both drain openers", "the bleach" with two
-    // bleaches on the shelf): over-including only ever adds "don't".
+    // A product named by its own words already stands for this kind; otherwise every shelf product
+    // of the kind joins ("mag ik bleek…" with two bleaches): over-including only ever adds "don't".
+    const many = /\b(both|all|each|beide|alle)\b/i.test(text) || /s$/i.test(m[0]);
+    if (!many && [...chosen].some((r) => kindsOf(r).has(kind))) continue;
     const ofKind = shelf.filter((r) => kindsOf(r).has(kind));
     if (ofKind.length > 0) ofKind.forEach((r) => chosen.add(r));
     else virtual.push(virtualProduct(kind, m[0].toLowerCase()));

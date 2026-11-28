@@ -121,8 +121,9 @@ describe("warm-up (first Ask latency)", () => {
     let t = 0;
     const warming = ai.warmUp(() => (t += 400));
     expect(ai.current.kind).toBe("warming");
-    // Not ready while the model loads: Ask goes online meanwhile (5f), no stall wait.
+    // Not ready while the model loads; a question asked now waits for this same warm-up.
     expect(ai.isReady).toBe(false);
+    expect(ai.warmUp()).toBe(warming);
     expect(ai.isLoading).toBe(true);
     await warming;
     await ai.warmUp(); // second call: no new session

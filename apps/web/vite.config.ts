@@ -40,6 +40,8 @@ export default defineConfig({
         "src/ai/hybrid.ts",
         "src/ai/remote.ts",
         "src/ask/services.ts",
+        "src/ask/env.ts",
+        "src/scan/scan.ts",
       ],
       reporter: ["text", "json-summary"],
       thresholds: { lines: 85, functions: 80, branches: 75, statements: 85 },

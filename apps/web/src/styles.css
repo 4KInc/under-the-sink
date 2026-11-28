@@ -1,0 +1,566 @@
+/* Under the Sink. Tile-grey ground, label-paper surfaces, ink text. Red is reserved for
+   "Don't use these together"; amber for "don't mix / can't confirm"; never green (green reads as
+   "safe", and the app never says safe). Every colour is paired with words and a shape. */
+
+:root {
+  --tile: #e6ecee;
+  --paper: #ffffff;
+  --ink: #142430;
+  --muted: #45555f;
+  --rule: #b9c5cb;
+  --danger: #b3121f;
+  --danger-wash: #fbe9ea;
+  --caution: #7a4f00;
+  --caution-wash: #fff3d6;
+  --calm: #1d5c73;
+  --calm-wash: #e3f0f4;
+  --focus: #1d5c73;
+
+  --font: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --step-0: 1.1875rem; /* 19px body */
+  --step-1: 1.375rem;
+  --step-2: 1.75rem;
+  --step-3: 2.25rem;
+  --space: 1rem;
+  --target: 3rem; /* 48px */
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font);
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--tile);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: var(--step-0);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+figure,
+blockquote {
+  margin: 0;
+}
+
+.app {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: var(--space) var(--space) 7rem;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 1.5);
+  min-height: 100dvh;
+}
+
+/* ---- Header: the name set like a cupboard label, the one piece of type with character */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  flex-wrap: wrap;
+  padding-block: 0.5rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+.top h1 {
+  font-size: var(--step-2);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tab {
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 0 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tab[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---- Screens */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.screen-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.screen-title {
+  font-size: var(--step-3);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  max-width: 18ch;
+}
+
+.count,
+.device,
+.note,
+.asked,
+.source,
+.quote figcaption {
+  color: var(--muted);
+}
+
+.empty p {
+  max-width: 34ch;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* ---- Buttons */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.secondary {
+  min-height: var(--target);
+  padding: 0.6rem 1.25rem;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  border: 2px solid var(--ink);
+}
+
+.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.secondary {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ghost,
+.link {
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  background: transparent;
+  border: 0;
+  color: var(--calm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.link {
+  padding: 0;
+  min-height: auto;
+  display: inline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---- Shelf list: label strips, not a grid of cards */
+.shelf {
+  list-style: none;
+  padding: 0;
+  background: var(--paper);
+  border-radius: 1rem;
+  border: 1px solid var(--rule);
+}
+
+.shelf-item {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr auto;
+  align-items: center;
+  gap: var(--space);
+  padding: 0.85rem var(--space);
+}
+
+.shelf-item + .shelf-item {
+  border-top: 1px solid var(--rule);
+}
+
+.shelf-item h3 {
+  font-size: var(--step-0);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.thumb {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.6rem;
+  object-fit: cover;
+  background: var(--tile);
+}
+
+.thumb-glyph {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.shape {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.remove {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+.badge {
+  font-size: 1rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 0.4rem;
+  background: var(--tile);
+  color: var(--ink);
+}
+
+.badge-signal {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.badge-unknown {
+  background: var(--caution-wash);
+  color: var(--caution);
+  font-weight: 700;
+}
+
+/* ---- Add product */
+.photo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: var(--space);
+  background: var(--paper);
+  border: 2px dashed var(--rule);
+  border-radius: 1rem;
+  font-weight: 700;
+}
+
+.photo input {
+  font: inherit;
+  font-size: 1rem;
+  min-height: var(--target);
+}
+
+.note-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* ---- Ask */
+.shelf-strip {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.strip-item {
+  flex: none;
+  font-size: 1rem;
+  padding: 0.3rem 0.7rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-height: var(--target);
+  padding: 0.6rem 1rem;
+  text-align: left;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+}
+
+.ask-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  gap: 0.5rem;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 0.75rem var(--space) calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--tile);
+  border-top: 1px solid var(--rule);
+}
+
+.ask-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 0.9rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+}
+
+.ask-bar input::placeholder {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- The answer card */
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 1.5);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border-radius: 1rem;
+  border: 1px solid var(--rule);
+}
+
+.asked {
+  font-style: italic;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.part-title {
+  font-size: var(--step-1);
+  line-height: 1.25;
+}
+
+/* The verdict: the memorable thing. Words + a hazard-diamond shape, never colour alone. */
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  font-size: var(--step-2);
+  line-height: 1.15;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  border-left: 0.5rem solid currentColor;
+}
+
+.verdict-danger {
+  color: var(--danger);
+  background: var(--danger-wash);
+}
+
+.verdict-caution {
+  color: var(--caution);
+  background: var(--caution-wash);
+}
+
+.verdict-calm {
+  color: var(--calm);
+  background: var(--calm-wash);
+  font-size: var(--step-1);
+}
+
+.diamond {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0.35rem;
+  transform: rotate(45deg);
+  border: 0.22rem solid currentColor;
+  background: var(--paper);
+}
+
+.diamond span {
+  transform: rotate(-45deg);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.reason {
+  font-size: var(--step-1);
+  line-height: 1.4;
+}
+
+.pairs {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pairs li {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Label lines, set like print on a label: a ruled box, the original language first. */
+.quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.quote {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ink);
+  border-radius: 0.25rem;
+  background: var(--paper);
+}
+
+.quote figcaption {
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.quote blockquote {
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.quote-english {
+  margin-top: 0.35rem;
+}
+
+.quote-rule {
+  border-style: dashed;
+}
+
+details summary {
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--calm);
+  font-weight: 700;
+}
+
+.emergency {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--danger-wash);
+  border: 2px solid var(--danger);
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.call-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.call {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  background: var(--danger);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.answer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.bottom {
+  margin-top: auto;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

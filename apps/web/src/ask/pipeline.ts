@@ -62,6 +62,8 @@ export interface AskResult {
   readonly modelProblem: "timeout" | "error" | "invalid" | "unresolved" | "no-model" | null;
   /** Detail for "invalid" (which field), for the log. */
   readonly problemDetail: string | null;
+  /** Why the on-device call failed, when it did (even if the cloud then answered). */
+  readonly deviceProblem: string | null;
   /** The model's understanding as validated (null if none). */
   readonly model: Understanding | null;
 }
@@ -118,6 +120,7 @@ export async function askSink(
   let problem: AskResult["modelProblem"] = null;
   let result: CallResult | null = null;
   let path: AskPath = "core-only";
+  let deviceProblem: string | null = null;
 
   if (env.deviceReady()) {
     try {
@@ -125,6 +128,7 @@ export async function askSink(
       path = "device";
     } catch (e) {
       problem = e instanceof Timeout ? "timeout" : "error";
+      deviceProblem = e instanceof Timeout ? "timeout" : e instanceof Error ? e.message : String(e);
       if (env.cloudCall && (await cloudAllowed())) {
         try {
           result = await withTimeout(
@@ -176,6 +180,7 @@ export async function askSink(
     ranOn: model && result ? result.ranOn : "none",
     modelProblem: problem,
     problemDetail: detail,
+    deviceProblem,
     model,
   };
 }

@@ -193,3 +193,31 @@ describe("eval fixes (S3)", () => {
     expect(resolveProducts("dish soap in my eye", [dish]).shelf.map((x) => x.id)).toEqual(["d"]);
   });
 });
+
+describe("greedy product matching (mixed shelf)", () => {
+  it("'the chlorine bleach and the toilet bowl cleaner' is not also the bleach toilet gel", () => {
+    const base = US_SHELF[0] as (typeof US_SHELF)[number];
+    const mk = (id: string, name: string, cls: "hypochlorite" | "quaternary_ammonium") => ({
+      ...base,
+      id,
+      name,
+      productType: { value: name, confidence: 1 },
+      hazardClasses: { value: [cls], confidence: 1 },
+    });
+    const shelf = [
+      mk("a", "chlorine bleach", "hypochlorite"),
+      mk("b", "toilet bowl cleaner", "quaternary_ammonium"),
+      mk("c", "bleach toilet cleaner gel", "hypochlorite"),
+    ];
+    const ids = (q: string) =>
+      resolveProducts(q, shelf)
+        .shelf.map((x) => x.id)
+        .sort();
+    expect(ids("Can I use the chlorine bleach and the toilet bowl cleaner together?")).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(ids("the bleach gel and the toilet bowl cleaner")).toEqual(["b", "c"]);
+    expect(ids("Mag ik bleek gebruiken?")).toEqual(["a", "c"]);
+  });
+});
