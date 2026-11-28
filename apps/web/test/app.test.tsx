@@ -186,6 +186,53 @@ describe("App", () => {
     await screen.findByText(/Getting the on-device model \(50%\)/);
   });
 
+  it("while the model loads: 'Getting ready… (first time only)' under the question box", async () => {
+    const s = services(
+      {
+        device: {
+          subscribe: (l) => {
+            l({ kind: "warming" });
+            return () => undefined;
+          },
+          download: vi.fn(async () => undefined),
+        },
+      },
+      US_SHELF,
+    );
+    render(<App services={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(screen.getByRole("status").textContent).toBe("Getting ready… (first time only)");
+  });
+
+  it("'Which one?' chips show each product's front photo", async () => {
+    const two = [
+      { ...(US_SHELF[3] as LabelRecord), id: "d1" },
+      { ...(US_SHELF[3] as LabelRecord), id: "d2" },
+    ];
+    const st = memoryStorage();
+    st.m.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        v: 2,
+        items: two.map((record) => ({
+          record,
+          front: `${record.id}.jpg`,
+          backs: [],
+          sample: false,
+        })),
+      }),
+    );
+    const { container } = render(<App services={services({ storage: st })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    fireEvent.input(screen.getByLabelText("Your question"), {
+      target: { value: "How much dish soap do I use?" },
+    });
+    fireEvent.submit(screen.getByLabelText("Your question").closest("form") as HTMLFormElement);
+    await screen.findByRole("heading", { name: "Which one?" });
+    expect(container.querySelectorAll(".chip-photo img")).toHaveLength(2);
+    await noViolations(container);
+  });
+
   it("add a product: needs both photos, then reads the label and returns to the shelf", async () => {
     const s = services({
       thumbnail: async () => "data:image/jpeg;base64,AA==",

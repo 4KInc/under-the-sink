@@ -79,10 +79,12 @@ function ExposureView({ s }: { s: ExposureAnswer }) {
 function Section({
   s,
   names,
+  fronts,
   onChoose,
 }: {
   s: AskSection;
   names: ReadonlyMap<string, string>;
+  fronts: ReadonlyMap<string, string | null>;
   onChoose: (name: string) => void;
 }) {
   const name = (id: string) => names.get(id) ?? id.replace(/^virtual:/, "");
@@ -95,7 +97,13 @@ function Section({
           <h2 class="part-title">{s.headline}</h2>
           <div class="chips">
             {s.choices.map((c) => (
-              <button key={c.id} type="button" class="chip" onClick={() => onChoose(c.name)}>
+              <button
+                key={c.id}
+                type="button"
+                class={fronts.get(c.id) ? "chip chip-photo" : "chip"}
+                onClick={() => onChoose(c.name)}
+              >
+                {fronts.get(c.id) ? <img src={fronts.get(c.id) ?? ""} alt="" /> : null}
                 {c.name}
               </button>
             ))}
@@ -232,12 +240,14 @@ export function AnswerCard({
   answer,
   names,
   photos = new Map(),
+  fronts = new Map(),
   onChoose,
   speak,
 }: {
   answer: AskAnswer;
   names: ReadonlyMap<string, string>;
   photos?: ReadonlyMap<string, readonly string[]>;
+  fronts?: ReadonlyMap<string, string | null>;
   onChoose: (name: string) => void;
   speak: ((text: string) => void) | null;
 }) {
@@ -248,7 +258,7 @@ export function AnswerCard({
       <article class="answer" aria-live="polite">
         <p class="asked">{answer.question}</p>
         {answer.sections.map((s, i) => (
-          <Section key={i} s={s} names={names} onChoose={onChoose} />
+          <Section key={i} s={s} names={names} fronts={fronts} onChoose={onChoose} />
         ))}
         <footer class="answer-foot">
           <span class="source">{answer.source}</span>

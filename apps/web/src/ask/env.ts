@@ -5,7 +5,7 @@ import { createRemoteSettings } from "../ai/remote";
 import { bootstrapFirebase } from "../firebase/app";
 import { createScanner } from "../scan/scan";
 import type { Services } from "../app";
-import { askSink } from "./pipeline";
+import { askSink, plainAnswer } from "./pipeline";
 import { createAskCall } from "./services";
 
 export function createServices(): Services {
@@ -26,10 +26,12 @@ export function createServices(): Services {
     ask: async (q: string, shelf: readonly LabelRecord[]) => {
       if (isFirstAid(q)) return askSink(q, shelf, env);
       if (device.current.kind === "checking") await device.refresh().catch(() => undefined);
-      await device.warmUp().catch(() => undefined);
+      // Still loading the on-device model (first time only): answer now from plain code, the same
+      // safety core, instead of making the person wait ~10 s.
+      if (device.current.kind === "warming") return plainAnswer(q, shelf, "warming");
       const r = await askSink(q, shelf, env);
       // Local console only (no analytics): say why an answer didn't come from the device.
-      if (r.path !== "device" && r.path !== "first-aid")
+      if (r.path !== "device")
         console.warn(
           `[sink] ask: ${r.path}${r.modelProblem ? `, ${r.modelProblem}` : ""}${r.deviceProblem ? `, device: ${r.deviceProblem}` : ""} (device ${device.current.kind})`,
         );

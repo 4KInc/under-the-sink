@@ -4,7 +4,7 @@
  * added, and chemicals named but not on the shelf ("vinegar") join as virtual products, so
  * "is it fine to mix bleach and vinegar?" is checked even with no vinegar scanned.
  */
-import type { LabelRecord } from "./record.js";
+import type { Color, Container, LabelRecord } from "./record.js";
 import { kindsOf, type Kind } from "./rules.js";
 import { virtualProduct } from "./safety.js";
 
@@ -120,7 +120,81 @@ export interface Resolved {
   shelf: LabelRecord[];
   /** Chemicals named in the question that no named shelf product has. */
   virtual: LabelRecord[];
+  /**
+   * Products the question can't tell apart (two dish soaps, no colour that settles it). All of them
+   * are in `shelf` too: a safety answer covers both; any other answer asks "Which one?".
+   */
+  ambiguous: LabelRecord[][];
 }
+
+const COLOR_WORDS: Readonly<Record<Color, string>> = {
+  red: "red|rood|rode",
+  orange: "orange|oranje",
+  yellow: "yellow|geel|gele",
+  green: "green|groen|groene",
+  blue: "blue|blauw|blauwe",
+  purple: "purple|paars|paarse",
+  pink: "pink|roze",
+  white: "white|wit|witte",
+  clear: "clear|see-through|transparent|transparant|doorzichtig\\w*",
+  black: "black|zwart|zwarte",
+  brown: "brown|bruin|bruine",
+  silver: "silver|zilver\\w*",
+  gray: "gr[ae]y|grijs|grijze",
+};
+const CONTAINER_WORDS: Readonly<Partial<Record<Container, string>>> = {
+  spray: "spray|sprayer|spray bottle|spuit|spuitfles",
+  aerosol: "aerosol|spray can|spuitbus",
+  wipes: "wipes?|doekjes",
+  pods: "pods?|tabs?|tablets?|capsules?|tabletten",
+  pump: "pump|pomp|pompje",
+  gel_bottle: "gel",
+  jug: "jug|big bottle",
+  refill_pouch: "refill|navulling|navulzak",
+};
+const word = (alts: string) => new RegExp(`(^|[^\\p{L}])(${alts})(?![\\p{L}])`, "iu");
+const BIG = /\b(big|bigger|biggest|large|larger|largest|groot|grote|grootste)\b/i;
+const SMALL = /\b(small|smaller|smallest|little|klein|kleine|kleinste)\b/i;
+
+/** How many of the visible things the question says ("the orange one", "the spray") fit this product. */
+export function appearanceScore(
+  text: string,
+  r: LabelRecord,
+  among: readonly LabelRecord[] = [r],
+): number {
+  const a = r.appearance;
+  if (!a) return 0;
+  let n = 0;
+  for (const c of a.colors) if (word(COLOR_WORDS[c]).test(text)) n++;
+  const cw = CONTAINER_WORDS[a.container];
+  if (cw && word(cw).test(text)) n++;
+  if (a.scent && word(a.scent.replace(/[^\p{L} ]/gu, "")).test(text)) n++;
+  const sizes = among
+    .map((x) => x.appearance?.sizeMl ?? null)
+    .filter((x): x is number => x !== null);
+  if (a.sizeMl !== null && sizes.length > 1) {
+    if (BIG.test(text) && a.sizeMl === Math.max(...sizes)) n++;
+    if (SMALL.test(text) && a.sizeMl === Math.min(...sizes)) n++;
+  }
+  return n;
+}
+
+/** Keep the products in a tie that the question's own words settle: full name, then appearance. */
+function settle(text: string, group: readonly LabelRecord[]): LabelRecord[] {
+  const t = text.toLowerCase();
+  const named = group.filter((r) => t.includes(r.name.toLowerCase()));
+  // "It was the bleach gel" names one; drop a shorter name inside a longer one that also appears.
+  const byName = named.filter(
+    (r) => !named.some((o) => o !== r && o.name.toLowerCase().includes(r.name.toLowerCase())),
+  );
+  if (byName.length > 0) return byName;
+  const scores = group.map((r) => appearanceScore(text, r, group));
+  const best = Math.max(...scores);
+  return best > 0 ? group.filter((_, i) => scores[i] === best) : [...group];
+}
+
+// "the orange one", "de blauwe", "that spray": a product named only by how it looks.
+const POINTING = /\b(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?/giu;
 
 /**
  * Products a question mentions. A shelf product counts when one of its distinctive name words is in
@@ -145,14 +219,33 @@ export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Re
     .sort((x, y) => y.words.length - x.words.length || y.share - x.share);
   const chosen = new Set<LabelRecord>();
   const covered = new Set<string>();
-  const sets: string[] = [];
+  const groups = new Map<string, LabelRecord[]>();
   for (const h of ranked) {
     const key = [...h.words].sort().join(" ");
-    if (h.words.some((w) => !covered.has(w)) || sets.includes(key)) {
-      chosen.add(h.r);
+    if (h.words.some((w) => !covered.has(w)) || groups.has(key)) {
+      groups.set(key, [...(groups.get(key) ?? []), h.r]);
       h.words.forEach((w) => covered.add(w));
-      sets.push(key);
     }
+  }
+  const ambiguous: LabelRecord[][] = [];
+  for (const g of groups.values()) {
+    const kept = g.length > 1 ? settle(text, g) : g;
+    kept.forEach((r) => chosen.add(r));
+    if (kept.length > 1) ambiguous.push(kept);
+  }
+  // No product named by its words, but pointed at by how it looks ("the orange one").
+  if (chosen.size === 0) {
+    const pointed = [...text.matchAll(POINTING)].map((m) => text.slice(m.index ?? 0));
+    const looks = shelf
+      .map((r) => ({
+        r,
+        n: Math.max(0, ...pointed.map((p) => appearanceScore(p.slice(0, 40), r, shelf))),
+      }))
+      .filter((x) => x.n > 0);
+    const best = Math.max(0, ...looks.map((x) => x.n));
+    const fit = looks.filter((x) => x.n === best).map((x) => x.r);
+    fit.forEach((r) => chosen.add(r));
+    if (fit.length > 1) ambiguous.push(fit);
   }
 
   const virtual: LabelRecord[] = [];
@@ -167,7 +260,7 @@ export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Re
     if (ofKind.length > 0) ofKind.forEach((r) => chosen.add(r));
     else virtual.push(virtualProduct(kind, m[0].toLowerCase()));
   }
-  return { shelf: [...chosen], virtual };
+  return { shelf: [...chosen], virtual, ambiguous };
 }
 
 /**

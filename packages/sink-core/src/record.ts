@@ -34,6 +34,52 @@ export interface PrintedLine {
   english: string;
 }
 
+/** Plain colour words the front of a product is read as (bottle, liquid or main print). */
+export const COLORS = [
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "blue",
+  "purple",
+  "pink",
+  "white",
+  "clear",
+  "black",
+  "brown",
+  "silver",
+  "gray",
+] as const;
+export type Color = (typeof COLORS)[number];
+
+/** The form you'd call it by ("the spray", "the wipes"). */
+export const CONTAINERS = [
+  "spray",
+  "squeeze_bottle",
+  "bottle",
+  "jug",
+  "gel_bottle",
+  "aerosol",
+  "pump",
+  "wipes",
+  "pods",
+  "tub",
+  "box",
+  "refill_pouch",
+  "other",
+] as const;
+export type Container = (typeof CONTAINERS)[number];
+
+/** What the front looks like: how people tell two dish soaps apart ("the orange one"). */
+export interface Appearance {
+  colors: Color[];
+  container: Container;
+  /** Printed scent or flavour ("lemon", "lavender"), lower case; "" if none. */
+  scent: string;
+  /** Printed size in millilitres (fl oz and litres converted); null if not printed. */
+  sizeMl: number | null;
+}
+
 export interface LabelRecord {
   id: string;
   /** Generic working name ("bleach gel", "toilet descaler"), never a brand. */
@@ -57,4 +103,6 @@ export interface LabelRecord {
   language: string;
   /** Where the label was bought, which decides the emergency numbers shown. */
   region: "US" | "EU" | "other";
+  /** From the front photo (scans before 2026-11-28 don't have it). Never used for safety. */
+  appearance?: Appearance;
 }

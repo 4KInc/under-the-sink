@@ -83,7 +83,11 @@ export function askPrompt(question: string, shelf: readonly LabelRecord[]): stri
   const lines = shelf.map((r) => {
     const kinds = [...kindsOf(r)].filter((k) => k !== "unknown").map((k) => KIND_WORDS[k]);
     const what = kinds.length > 0 ? ` (contains: ${kinds.join(", ")})` : "";
-    return `- ${r.id}: ${r.name}, ${r.productType.value || "unknown type"}${what}`;
+    const a = r.appearance;
+    const looks = a
+      ? `; looks: ${[...a.colors, a.container.replace("_", " "), a.scent].filter(Boolean).join(", ")}`
+      : "";
+    return `- ${r.id}: ${r.name}, ${r.productType.value || "unknown type"}${what}${looks}`;
   });
   return `Shelf:\n${lines.join("\n")}\n\nQuestion: ${question}`;
 }
@@ -477,6 +481,20 @@ export function composeAnswer(
     const scope = named.length >= 2 ? union : shelf;
     sections.push(careAnswer(scope));
     used = [...scope];
+  }
+
+  // Not a safety question, and the words can't tell two products apart ("the dish soap" with two
+  // on the shelf, no colour that settles it): ask which one instead of answering about both.
+  // Safety answers above cover every candidate, which only ever adds caution.
+  const unsure = sections.length === 0 ? resolveProducts(question, shelf).ambiguous : [];
+  if (unsure.length > 0) {
+    const group = unsure.flat();
+    sections.push({
+      kind: "choose",
+      headline: WORDS.whichOne,
+      choices: group.map((r) => ({ id: r.id, name: r.name })),
+    });
+    used = group;
   }
 
   if (sections.length === 0) {

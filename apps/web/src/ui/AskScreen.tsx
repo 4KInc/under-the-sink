@@ -24,7 +24,8 @@ function DeviceLine({ state, onDownload }: { state: DeviceAiState; onDownload: (
         </p>
       );
     case "warming":
-      return <p class="device">Getting ready…</p>;
+      // Shown under the question box instead.
+      return null;
     case "ready":
       return <p class="device">Answers stay on this device.</p>;
     default:
@@ -51,6 +52,7 @@ export function AskScreen({
   const shelf = items.map((i) => i.record);
   const names = new Map(shelf.map((r) => [r.id, r.name]));
   const photos = new Map(items.map((i) => [i.record.id, i.backs]));
+  const fronts = new Map(items.map((i) => [i.record.id, i.front]));
 
   async function send(q: string) {
     const question = q.trim();
@@ -92,6 +94,7 @@ export function AskScreen({
             answer={a}
             names={names}
             photos={photos}
+            fronts={fronts}
             speak={speak}
             onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
           />
@@ -118,6 +121,11 @@ export function AskScreen({
         <button type="submit" class="primary" disabled={busy || !text.trim()}>
           {busy ? "Checking…" : "Ask"}
         </button>
+        {device.kind === "warming" ? (
+          <p class="ask-status" role="status">
+            Getting ready… (first time only)
+          </p>
+        ) : null}
       </form>
     </section>
   );

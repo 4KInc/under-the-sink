@@ -343,6 +343,7 @@ button {
   position: fixed;
   inset: auto 0 0 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   max-width: 38rem;
   margin: 0 auto;
@@ -638,4 +639,24 @@ details summary {
   .app {
     padding-top: calc(var(--space) * 2);
   }
+}
+
+.ask-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+}
+
+.chip-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-left: 0.35rem;
+}
+
+.chip-photo img {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: cover;
+  border-radius: 0.4rem;
 }

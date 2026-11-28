@@ -5,7 +5,12 @@
  * never a guess, so the safety layer sees the gap and says "I can't confirm what's in it".
  */
 import {
+  COLORS,
+  CONTAINERS,
   HAZARD_CLASSES,
+  type Appearance,
+  type Color,
+  type Container,
   type Confidence,
   type HazardClass,
   type LabelRecord,
@@ -41,6 +46,7 @@ Return JSON with:
 - storage: printed storage and keep-away text ("Keep out of reach of children", "Buiten bereik van kinderen houden", "Store in a cool place"…). original, language, english.
 - language: the main language of the label (BCP 47).
 - region: "US" if the label shows US-style signal words/EPA/Poison Control or US units; "EU" if it shows EU pictograms, H-statements or an EU address; else "other".
+- appearance: what the FRONT of the product looks like, so a person can say "the orange one" or "the spray": colors (1–3 main colours of the bottle, liquid or main print, from: ${COLORS.join(", ")}; "clear" for see-through), container (${CONTAINERS.join(", ")}), scent (a printed scent or flavour word in English, lower case, e.g. "lemon", "lavender"; "" if none), size (the printed net amount exactly as printed, e.g. "750 ml", "32 FL OZ", "1 L"; "" if none).
 - confidence: for each field above, 0 to 1: how sure you are that you read it fully and correctly. Use below 0.5 if the text is blurred, cut off, curved out of view or too small to read.
 - unreadable: describe any part of the label you could not read (blurred, cut off, glare), or "".
 
@@ -94,6 +100,16 @@ export const LABEL_SCHEMA = {
     storage: { type: "array", items: LINE },
     language: { type: "string" },
     region: { type: "string", enum: ["US", "EU", "other"] },
+    appearance: {
+      type: "object",
+      properties: {
+        colors: { type: "array", items: { type: "string", enum: [...COLORS] } },
+        container: { type: "string", enum: [...CONTAINERS] },
+        scent: { type: "string" },
+        size: { type: "string" },
+      },
+      required: ["colors", "container", "scent", "size"],
+    },
     confidence: {
       type: "object",
       properties: Object.fromEntries(CONF_FIELDS.map((f) => [f, { type: "number" }])),
@@ -116,6 +132,7 @@ export const LABEL_SCHEMA = {
     "storage",
     "language",
     "region",
+    "appearance",
     "confidence",
     "unreadable",
   ],
@@ -191,6 +208,33 @@ export function signalWordFor(printed: string | null): SignalWord | null {
   return SIGNAL_MAP[key] ?? null;
 }
 
+/** "750 ml", "32 FL OZ", "1,5 L" → millilitres; null if there is no amount. */
+export function sizeToMl(printed: string): number | null {
+  const m = /(\d+(?:[.,]\d+)?)\s*(ml|l|liter|litre|fl\.?\s*oz|oz)\b/i.exec(printed);
+  if (!m) return null;
+  const n = Number((m[1] as string).replace(",", "."));
+  const unit = (m[2] as string).toLowerCase().replace(/[.\s]/g, "");
+  const ml = unit === "ml" ? n : unit.startsWith("l") ? n * 1000 : n * 29.5735;
+  return Math.round(ml);
+}
+
+function appearance(v: unknown): Appearance | undefined {
+  if (!isObj(v)) return undefined;
+  const colors = [...new Set(strs(v["colors"]).map((c) => c.toLowerCase()))].filter(
+    (c): c is Color => (COLORS as readonly string[]).includes(c),
+  );
+  const ct = str(v["container"]);
+  const container: Container = (CONTAINERS as readonly string[]).includes(ct)
+    ? (ct as Container)
+    : "other";
+  return {
+    colors,
+    container,
+    scent: str(v["scent"]).toLowerCase(),
+    sizeMl: sizeToMl(str(v["size"])),
+  };
+}
+
 /** Validate and normalise the model's JSON. Never throws on bad content; only on a non-object. */
 export function fromRawLabel(raw: unknown, id: string): ScannedLabel {
   if (!isObj(raw)) throw new Error("The label reader returned no record.");
@@ -250,5 +294,8 @@ export function fromRawLabel(raw: unknown, id: string): ScannedLabel {
     region: region === "US" || region === "EU" ? region : "other",
     hazardEvidence: str(raw["hazardEvidence"]),
     unreadable: str(raw["unreadable"]),
+    ...(appearance(raw["appearance"])
+      ? { appearance: appearance(raw["appearance"]) as Appearance }
+      : {}),
   };
 }

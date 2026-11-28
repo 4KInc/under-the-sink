@@ -55,7 +55,26 @@ export const CLOUD_CALL_MS = 20_000;
  * device | cloud | cloud-after-stall | core-only (plain-code answer: no model) | first-aid (someone
  * may be hurt: answered at once from plain code, the model never waited for).
  */
-export type AskPath = "device" | "cloud" | "cloud-after-stall" | "core-only" | "first-aid";
+export type AskPath =
+  "device" | "cloud" | "cloud-after-stall" | "core-only" | "first-aid" | "warming";
+
+/** An answer from plain code alone (the same safety core), with no model call. */
+export function plainAnswer(
+  question: string,
+  shelf: readonly LabelRecord[],
+  path: "first-aid" | "warming",
+): AskResult {
+  return {
+    answer: composeAnswer(question, shelf, null, "on_device"),
+    path,
+    latencyMs: 0,
+    ranOn: "none",
+    modelProblem: null,
+    problemDetail: null,
+    deviceProblem: null,
+    model: null,
+  };
+}
 
 export interface AskResult {
   readonly answer: AskAnswer;
@@ -118,18 +137,7 @@ export async function askSink(
   const now = limits.now ?? (() => performance.now());
   // First aid never waits for a model: the emergency line, the named products' printed first aid
   // (or "Which product was it?") all come from plain code.
-  if (isFirstAid(question)) {
-    return {
-      answer: composeAnswer(question, shelf, null, "on_device"),
-      path: "first-aid",
-      latencyMs: 0,
-      ranOn: "none",
-      modelProblem: null,
-      problemDetail: null,
-      deviceProblem: null,
-      model: null,
-    };
-  }
+  if (isFirstAid(question)) return plainAnswer(question, shelf, "first-aid");
   const prompt = askPrompt(question, shelf);
   const schema = askSchema(shelf);
   const t0 = now();
