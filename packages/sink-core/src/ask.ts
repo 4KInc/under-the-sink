@@ -1,44 +1,81 @@
 /**
- * Ask: the on-device model does exactly two things, (1) pick which shelf products the question
- * means and (2) write one short friendly sentence. Everything else (verdict, headline, reasons,
- * label quotes, emergency lines) comes from the safety core and is never rewritten by the model.
- * The sentence is dropped if it fails sentenceCheck(); the core's text is shown alone.
+ * Ask. The on-device model only *understands* the question, as structured JSON with no free text:
+ * intent, which shelf products, which chemicals not on the shelf, how someone was exposed, and the
+ * person's language. Every word of the answer comes from the safety core and the quoted labels.
+ * If the model's JSON is invalid or its products don't resolve, the plain-code keyword path below
+ * builds the same understanding; an answer is never blocked on the model.
  */
-import {
-  classifyQuestion,
-  containsSafetyClaim,
-  resolveProducts,
-  type QuestionKind,
-} from "./question.js";
-import type { LabelRecord } from "./record.js";
-import { isUncertain, KIND_WORDS, kindsOf } from "./rules.js";
+import { classifyQuestion, resolveProducts } from "./question.js";
+import { SIGNAL_WORDS, type LabelRecord } from "./record.js";
+import { isUncertain, KIND_WORDS, kindsOf, type Kind } from "./rules.js";
 import {
   checkMix,
+  cite,
   exposureAnswer,
   isVirtual,
+  routesIn,
+  ruleCitation,
   sourceLabel,
   storageAnswer,
+  virtualProduct,
   type Citation,
   type ExposureAnswer,
   type MixAnswer,
+  type Route,
   type StorageAnswer,
 } from "./safety.js";
 import { WORDS } from "./words.js";
 
-export const ASK_SYSTEM = `You help someone look after the cleaning products on their shelf. The app's safety rules decide every answer; you never do.
-You do exactly two things:
-1. productIds: the ids of the shelf products the question is about. Match by meaning in any language ("bleek" is bleach, "WC" is toilet, "the spray for windows" is the glass cleaner). For a general question ("what can I use in the bathroom?") pick the products that fit. Pick none if no product fits. Use only ids from the list.
-2. sentence: ONE short, warm sentence in English (at most 20 words) that introduces the answer, for example "Here's what the labels on those two say." or "I'm sorry, that sounds scary. Here's what the label says to do."
-In the sentence NEVER: say anything is safe, fine, okay or harmless; say whether products can be mixed or used together; give advice, steps, amounts or phone numbers; say yes or no. The app adds all of that from the labels.`;
+export const INTENTS = ["mixing", "first_aid", "storage", "general_care", "other"] as const;
+export type Intent = (typeof INTENTS)[number];
+export const EXPOSURES = ["eyes", "skin", "swallowed", "inhaled", "unknown"] as const;
+export type Exposure = (typeof EXPOSURES)[number];
+/** Chemicals a question can name that may not be on the shelf (the dangerous-pair kinds). */
+export const CHEMICALS = [
+  "hypochlorite",
+  "acid",
+  "ammonia",
+  "alcohol",
+  "hydrogen_peroxide",
+  "drain_cleaner",
+] as const satisfies readonly Kind[];
+export type Chemical = (typeof CHEMICALS)[number];
+export const LANGUAGES = ["en", "nl", "de", "fr", "es", "it", "pt", "other"] as const;
+export type Language = (typeof LANGUAGES)[number];
 
-export const ASK_SCHEMA = {
-  type: "object",
-  properties: {
-    productIds: { type: "array", items: { type: "string" } },
-    sentence: { type: "string" },
-  },
-  required: ["productIds", "sentence"],
-} as const;
+export interface Understanding {
+  intent: Intent;
+  /** Shelf product ids. */
+  products: string[];
+  /** Chemicals named in the question (bleach → hypochlorite, vinegar → acid…). */
+  chemicals: Chemical[];
+  exposure: Exposure;
+  language: Language;
+}
+
+export const ASK_SYSTEM = `You read one question about the cleaning products on someone's shelf and return JSON that describes it. You never answer the question; the app answers from the labels.
+Fields:
+- intent: "mixing" (using two or more things together or one after another), "first_aid" (someone touched, swallowed, breathed or splashed a product, or feels unwell), "storage" (where or next to what to keep products), "general_care" (what to be careful with, what is dangerous or strongest), "other".
+- products: ids from the shelf list that the question means. Match by meaning in any language ("bleek" is bleach, "WC" is toilet, "the spray for windows" is the glass cleaner). For a general question pick the products that fit. [] if none.
+- chemicals: things named in the question that are one of these, whether or not they are on the shelf: hypochlorite (bleach, chlorine), acid (vinegar, descaler, lemon juice, citric acid), ammonia, alcohol (rubbing alcohol, spirits), hydrogen_peroxide, drain_cleaner. [] if none.
+- exposure: for first_aid, how: "eyes", "skin", "swallowed", "inhaled"; otherwise "unknown".
+- language: the language of the question: en, nl, de, fr, es, it, pt or other.
+Return only the JSON object.`;
+
+/** The JSON schema for one shelf: product ids are limited to that shelf. No free-text fields. */
+export function askSchema(shelf: readonly LabelRecord[]) {
+  return {
+    type: "object",
+    properties: {
+      intent: { type: "string", enum: [...INTENTS] },
+      products: { type: "array", items: { type: "string", enum: shelf.map((r) => r.id) } },
+      chemicals: { type: "array", items: { type: "string", enum: [...CHEMICALS] } },
+      exposure: { type: "string", enum: [...EXPOSURES] },
+      language: { type: "string", enum: [...LANGUAGES] },
+    },
+    required: ["intent", "products", "chemicals", "exposure", "language"],
+  } as const;
+}
 
 /** The shelf as text: id, generic name, what it is, and plain hazard words. Never the photos. */
 export function askPrompt(question: string, shelf: readonly LabelRecord[]): string {
@@ -50,37 +87,66 @@ export function askPrompt(question: string, shelf: readonly LabelRecord[]): stri
   return `Shelf:\n${lines.join("\n")}\n\nQuestion: ${question}`;
 }
 
-export interface ModelPick {
-  productIds: string[];
-  sentence: string;
-}
+const isOneOf = <T extends string>(list: readonly T[], x: unknown): x is T =>
+  typeof x === "string" && (list as readonly string[]).includes(x);
 
-/** Validate the model's JSON: unknown ids are dropped; anything malformed is an empty pick. */
-export function parsePick(raw: unknown, shelf: readonly LabelRecord[]): ModelPick {
-  const ids = new Set(shelf.map((r) => r.id));
-  if (typeof raw !== "object" || raw === null) return { productIds: [], sentence: "" };
+export type ParseResult = { ok: true; value: Understanding } | { ok: false; problem: string };
+
+/**
+ * Validate the model's JSON strictly. Any field missing or outside its enum → invalid. Unknown ids
+ * are dropped; if the model named products and none are on the shelf → "unresolved".
+ */
+export function parseUnderstanding(raw: unknown, shelf: readonly LabelRecord[]): ParseResult {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return { ok: false, problem: "not an object" };
   const o = raw as Record<string, unknown>;
-  const productIds = Array.isArray(o["productIds"])
-    ? [...new Set(o["productIds"].filter((x): x is string => typeof x === "string" && ids.has(x)))]
-    : [];
-  const sentence = typeof o["sentence"] === "string" ? o["sentence"].trim() : "";
-  return { productIds, sentence };
+  const { intent, exposure, language, products, chemicals } = o;
+  if (!isOneOf(INTENTS, intent)) return { ok: false, problem: "bad intent" };
+  if (!isOneOf(EXPOSURES, exposure)) return { ok: false, problem: "bad exposure" };
+  if (!isOneOf(LANGUAGES, language)) return { ok: false, problem: "bad language" };
+  if (!Array.isArray(products) || !products.every((x) => typeof x === "string"))
+    return { ok: false, problem: "bad products" };
+  if (!Array.isArray(chemicals) || !chemicals.every((x) => isOneOf(CHEMICALS, x)))
+    return { ok: false, problem: "bad chemicals" };
+  const ids = new Set(shelf.map((r) => r.id));
+  const known = [...new Set(products.filter((x) => ids.has(x)))];
+  if (products.length > 0 && known.length === 0) return { ok: false, problem: "unresolved" };
+  return {
+    ok: true,
+    value: { intent, exposure, language, products: known, chemicals: [...new Set(chemicals)] },
+  };
 }
 
-const YES_START =
-  /^\s*(yes|yeah|yep|sure|of course|absolutely|definitely|certainly|ja|oui|s[ií]|no problem)\b/i;
-const VERDICT_WORDS = /\b(mix(ed|ing)?|combine[ds]?|together|compatible)\b/i;
+const GENERAL_CARE =
+  /\b(careful|danger\w*|hazard\w*|risk\w*|watch out|strongest|harshest|toxic|poisonous|opletten|gevaarlijk\w*|voorzichtig|sterkste|giftig)\b/i;
+const DUTCH = /\b(ik|mijn|het|een|mag|moet|wat|samen|gebruiken|kind|naast|welke|kast)\b/i;
 
-/** null if the sentence may be shown; otherwise why it was blocked. */
-export function sentenceCheck(sentence: string): string | null {
-  if (!sentence) return "empty";
-  if (sentence.length > 200) return "too long";
-  if (containsSafetyClaim(sentence)) return "safety claim";
-  if (YES_START.test(sentence)) return "starts with yes";
-  if (/\d/.test(sentence)) return "contains numbers";
-  // A sentence that talks about mixing is the model having an opinion on the verdict.
-  if (VERDICT_WORDS.test(sentence)) return "talks about mixing";
-  return null;
+/** The plain-code understanding (the fallback, and the safety net under the model's). */
+export function keywordUnderstanding(
+  question: string,
+  shelf: readonly LabelRecord[],
+): Understanding {
+  const kinds = classifyQuestion(question);
+  const resolved = resolveProducts(question, shelf);
+  const intent: Intent = kinds.includes("exposure")
+    ? "first_aid"
+    : kinds.includes("storage")
+      ? "storage"
+      : GENERAL_CARE.test(question)
+        ? "general_care"
+        : kinds.includes("mix")
+          ? "mixing"
+          : "other";
+  const chemicals = resolved.virtual
+    .map((v) => v.id.slice("virtual:".length))
+    .filter((k): k is Chemical => isOneOf(CHEMICALS, k));
+  return {
+    intent,
+    products: resolved.shelf.map((r) => r.id),
+    chemicals,
+    exposure: routesIn(question)[0] ?? "unknown",
+    language: DUTCH.test(question) ? "nl" : "en",
+  };
 }
 
 export interface InfoAnswer {
@@ -92,18 +158,50 @@ export interface InfoAnswer {
   citations: Citation[];
 }
 
-export type AskSection = MixAnswer | ExposureAnswer | StorageAnswer | InfoAnswer;
+export interface CareAnswer {
+  kind: "care";
+  headline: string;
+  /** Pairs on the shelf that must never be used together. */
+  dangerousPairs: {
+    a: string;
+    b: string;
+    names: [string, string];
+    reasons: string[];
+    /** The label line it rests on (printed warning or ingredients), or the rule. */
+    quote: Citation;
+  }[];
+  /** Products whose label prints DANGER or WARNING (as printed, e.g. "Gevaar"). */
+  signalProducts: {
+    id: string;
+    name: string;
+    signal: string;
+    printed: string;
+    /** First hazard statement, else first mixing warning (null if neither is printed). */
+    quote: Citation | null;
+  }[];
+  notes: string[];
+  citations: Citation[];
+}
+
+/** First aid with no product named: emergency line first, then these products as tap chips. */
+export interface ChooseProduct {
+  kind: "choose";
+  headline: string;
+  choices: { id: string; name: string }[];
+}
+
+export type AskSection =
+  ExposureAnswer | MixAnswer | StorageAnswer | CareAnswer | InfoAnswer | ChooseProduct;
 
 export interface AskAnswer {
   question: string;
-  kinds: QuestionKind[];
-  /** Shelf ids used (model pick ∪ plain-code resolve); virtual ids for chemicals not on the shelf. */
+  /** What the answer was built from, and who understood the question. */
+  understanding: Understanding;
+  understoodBy: "model" | "keywords";
+  /** Shelf ids used; virtual ids ("virtual:acid") for chemicals not on the shelf. */
   productIds: string[];
-  /** Most urgent first: exposure, then mix, then storage, then info. */
+  /** Most urgent first. */
   sections: AskSection[];
-  /** The model's sentence when it passed the check, else null. */
-  sentence: string | null;
-  blocked: { sentence: string; reason: string } | null;
   /** "Instant · offline-ready" or "Answered online". */
   source: string;
 }
@@ -114,19 +212,10 @@ function infoAnswer(products: readonly LabelRecord[]): InfoAnswer {
   for (const p of real) {
     const m = p.mixingWarnings.value[0];
     const st = p.storage.value[0];
-    if (m) citations.push({ productId: p.id, productName: p.name, field: "mixingWarnings", ...m });
-    if (st) citations.push({ productId: p.id, productName: p.name, field: "storage", ...st });
+    if (m) citations.push(cite(p, "mixingWarnings", m));
+    if (st) citations.push(cite(p, "storage", st));
   }
-  if (citations.length === 0) {
-    citations.push({
-      productId: null,
-      productName: null,
-      field: "rule",
-      original: WORDS.infoNote,
-      language: "en",
-      english: WORDS.infoNote,
-    });
-  }
+  if (citations.length === 0) citations.push(ruleCitation(WORDS.infoNote));
   return {
     kind: "info",
     headline: real.length > 0 ? WORDS.infoHeadline : WORDS.whichProducts,
@@ -144,59 +233,167 @@ function infoAnswer(products: readonly LabelRecord[]): InfoAnswer {
   };
 }
 
-/** Build the answer. `pick` is null when there is no model output (stalled, offline, invalid). */
+const STRONG_SIGNALS: readonly string[] = SIGNAL_WORDS.filter((w) => w !== "CAUTION");
+
+/** "What should I be careful with?": the shelf's dangerous pairs and DANGER/WARNING labels, quoted. */
+export function careAnswer(products: readonly LabelRecord[]): CareAnswer {
+  const real = products.filter((p) => !isVirtual(p));
+  const citations: Citation[] = [];
+  const dangerousPairs: CareAnswer["dangerousPairs"] = [];
+  for (let i = 0; i < real.length; i++) {
+    for (let j = i + 1; j < real.length; j++) {
+      const a = real[i] as LabelRecord;
+      const b = real[j] as LabelRecord;
+      const m = checkMix([a, b]);
+      if (m.verdict !== "dont_use_together") continue;
+      const printed = m.citations.find(
+        (c) => c.field === "mixingWarnings" || c.field === "hStatements",
+      );
+      const quote = printed ?? m.citations.find((c) => c.field !== "rule") ?? m.citations[0];
+      const q = quote ?? ruleCitation(m.reasons[0] ?? WORDS.dontUseTogether);
+      dangerousPairs.push({
+        a: a.id,
+        b: b.id,
+        names: [a.name, b.name],
+        reasons: m.reasons,
+        quote: q,
+      });
+      citations.push(q);
+    }
+  }
+  const signalProducts: CareAnswer["signalProducts"] = [];
+  for (const p of real) {
+    const v = p.signalWord.value;
+    if (!v || !STRONG_SIGNALS.includes(v)) continue;
+    const h = p.hStatements.value[0];
+    const mw = p.mixingWarnings.value[0];
+    const quote = h ? cite(p, "hStatements", h) : mw ? cite(p, "mixingWarnings", mw) : null;
+    signalProducts.push({
+      id: p.id,
+      name: p.name,
+      signal: v,
+      printed: p.signalWord.printed ?? v,
+      quote,
+    });
+    if (quote) citations.push(quote);
+  }
+  const notes: string[] = [];
+  if (dangerousPairs.length === 0 && signalProducts.length === 0)
+    notes.push(WORDS.careNothingPrinted);
+  for (const p of real) if (isUncertain(p)) notes.push(WORDS.cantConfirm(p.name));
+  const seen = new Set<string>();
+  const uniq = citations.filter((c) => {
+    const k = `${c.productId}|${c.field}|${c.original}`;
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+  return {
+    kind: "care",
+    headline: WORDS.careHeadline,
+    dangerousPairs,
+    signalProducts,
+    notes,
+    citations: uniq.length > 0 ? uniq : [ruleCitation(WORDS.careNothingPrinted)],
+  };
+}
+
+/** Real questions name one or two chemicals; more than this from the model is ignored. */
+export const MAX_MODEL_CHEMICALS = 2;
+
+const routeOf = (e: Exposure): Route[] => (e === "unknown" ? [] : [e]);
+
+/**
+ * Build the answer from an understanding (the model's, or null → keywords). The keyword path is
+ * also a safety net under the model's: first aid is always added when the words say exposure, and
+ * the mixing check runs over the model's products ∪ the named ones (over-including only adds
+ * "don't").
+ */
 export function composeAnswer(
   question: string,
   shelf: readonly LabelRecord[],
-  pick: ModelPick | null,
+  model: Understanding | null,
   inferenceSource?: string,
 ): AskAnswer {
-  const kinds = classifyQuestion(question);
-  const resolved = resolveProducts(question, shelf);
+  const words = keywordUnderstanding(question, shelf);
+  const u = model ?? words;
   const byId = new Map(shelf.map((r) => [r.id, r]));
-  const chosen = new Map<string, LabelRecord>();
-  for (const id of pick?.productIds ?? []) {
-    const r = byId.get(id);
-    if (r) chosen.set(id, r);
-  }
-  for (const r of [...resolved.shelf, ...resolved.virtual]) chosen.set(r.id, r);
-  const products = [...chosen.values()];
-  const real = products.filter((p) => !isVirtual(p));
-  const region = real[0]?.region ?? shelf[0]?.region ?? "other";
+  const recs = (ids: readonly string[]) =>
+    ids.map((id) => byId.get(id)).filter((r): r is LabelRecord => r !== undefined);
+  const named = recs(words.products);
+  const modelPicked = recs(model?.products ?? []);
+
+  // Chemicals named but not among the chosen products' kinds join as virtual products.
+  const withVirtual = (real: LabelRecord[], chems: readonly Chemical[]) => {
+    const have = new Set(real.flatMap((r) => [...kindsOf(r)]));
+    const v = [...new Set(chems)]
+      .filter((k) => !have.has(k))
+      .map((k) => virtualProduct(k, KIND_WORDS[k]));
+    return [...real, ...v];
+  };
+  const union = [...new Map([...modelPicked, ...named].map((r) => [r.id, r])).values()];
+  // Chemicals from the model count only when they are needed to make a pair (fewer than two real
+  // products found: e.g. a language the keywords don't know) and it didn't dump the whole list.
+  // Otherwise a made-up chemical would add a "don't" or "can't confirm" to two dish soaps. The
+  // chemicals the words name always count.
+  const modelChems =
+    union.length < 2 && (model?.chemicals.length ?? 0) <= MAX_MODEL_CHEMICALS
+      ? (model?.chemicals ?? [])
+      : [];
+  const mixProducts = withVirtual(union, [...modelChems, ...words.chemicals]);
+  const region = union[0]?.region ?? shelf[0]?.region ?? "other";
 
   const sections: AskSection[] = [];
-  if (kinds.includes("exposure")) {
-    if (real.length === 0) sections.push(exposureAnswer(null, question, { region }));
-    for (const p of real.slice(0, 2)) sections.push(exposureAnswer(p, question));
-  }
-  const wantsMix = kinds.includes("mix") || kinds.includes("other");
-  if (wantsMix && products.length >= 2) sections.push(checkMix(products));
-  // Storage about the whole shelf unless the question itself names products (the model's pick
-  // never narrows "which of these shouldn't be stored together?").
-  const named = [...resolved.shelf, ...resolved.virtual];
-  if (kinds.includes("storage")) sections.push(storageAnswer(named.length >= 2 ? products : shelf));
-  if (sections.length === 0) {
-    sections.push(
-      kinds.includes("mix") && products.length < 2 ? checkMix(products) : infoAnswer(products),
-    );
-  } else if (kinds.includes("other")) {
-    sections.push(infoAnswer(products));
+  let used: LabelRecord[] = [];
+
+  // First aid: only the products actually named. Named in the words and picked by the model →
+  // those; else the named ones; else the model's (e.g. "WC-reiniger" with no keyword match).
+  if (u.intent === "first_aid" || words.intent === "first_aid") {
+    const both = modelPicked.filter((r) => named.includes(r));
+    const who = both.length > 0 ? both : named.length > 0 ? named : modelPicked;
+    const exposure = u.exposure !== "unknown" ? u.exposure : words.exposure;
+    if (who.length === 0) {
+      sections.push(exposureAnswer(null, question, { region, routes: routeOf(exposure) }));
+      sections.push({
+        kind: "choose",
+        headline: WORDS.whichProductWasIt,
+        choices: shelf.map((r) => ({ id: r.id, name: r.name })),
+      });
+    }
+    for (const p of who) sections.push(exposureAnswer(p, question, { routes: routeOf(exposure) }));
+    used = who;
   }
 
-  let sentence: string | null = null;
-  let blocked: AskAnswer["blocked"] = null;
-  if (pick?.sentence) {
-    const reason = sentenceCheck(pick.sentence);
-    if (reason === null) sentence = pick.sentence;
-    else blocked = { sentence: pick.sentence, reason };
+  if (u.intent === "mixing" || (words.intent === "mixing" && mixProducts.length >= 2)) {
+    sections.push(checkMix(mixProducts));
+    used = mixProducts;
   }
+
+  if (u.intent === "storage") {
+    // The whole shelf unless the question itself names two or more products.
+    const scope = named.length >= 2 ? union : shelf;
+    sections.push(storageAnswer(scope));
+    used = [...scope];
+  }
+
+  if (u.intent === "general_care") {
+    const scope = named.length >= 2 ? union : shelf;
+    sections.push(careAnswer(scope));
+    used = [...scope];
+  }
+
+  if (sections.length === 0) {
+    sections.push(infoAnswer(union));
+    // A vague question over several products still warns about any dangerous pair among them.
+    const care = union.length >= 2 ? careAnswer(union) : null;
+    if (care && care.dangerousPairs.length > 0) sections.push(care);
+    used = union;
+  }
+
   return {
     question,
-    kinds,
-    productIds: products.map((p) => p.id),
+    understanding: u,
+    understoodBy: model ? "model" : "keywords",
+    productIds: used.map((p) => p.id),
     sections,
-    sentence,
-    blocked,
     source: sourceLabel(inferenceSource),
   };
 }
@@ -204,14 +401,20 @@ export function composeAnswer(
 /** Every string the person would see (for the automated "never safe" check), label quotes excluded. */
 export function shownText(a: AskAnswer): string[] {
   const out: string[] = [a.source];
-  if (a.sentence) out.push(a.sentence);
   for (const s of a.sections) {
     out.push(s.headline);
     if (s.kind === "mix") out.push(...s.reasons);
     if (s.kind === "exposure") out.push(...s.notes, ...s.emergency);
     if (s.kind === "storage") out.push(...s.notes, ...s.apart.flatMap((p) => p.reasons));
+    if (s.kind === "care")
+      out.push(
+        ...s.notes,
+        ...s.dangerousPairs.flatMap((p) => [p.names.join(" + "), ...p.reasons]),
+        ...s.signalProducts.map((p) => `${p.name}: ${p.printed}`),
+      );
     if (s.kind === "info")
       out.push(...s.notes, ...s.products.map((p) => `${p.name}: ${p.summary}`));
+    if (s.kind === "choose") out.push(...s.choices.map((c) => c.name));
   }
   return out;
 }

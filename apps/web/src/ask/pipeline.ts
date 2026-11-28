@@ -1,21 +1,24 @@
 /**
- * Ask: one model call (pick products + one sentence), then the safety core builds the answer.
+ * Ask: one model call that returns structured understanding only (intent, products, chemicals,
+ * exposure, language; no free text), then the safety core builds every word of the answer.
  * Where the model call runs (Panel's proven routing, copied):
  *   on-device AI ready      → on the device (works offline; the kill switch doesn't apply)
  *   on-device call hangs    → thrown away; online + kill switch on + not device-only: the same
  *                             question in the cloud, labelled "Answered online"
  *   no on-device AI, online → in the cloud behind the kill switch, labelled
  *   otherwise / any failure → no model at all: the safety core answers from plain code
+ * Invalid JSON or products that don't resolve → the plain-code keyword understanding (logged).
  * The verdict never depends on the model, so there is always an answer.
  */
 import {
-  ASK_SCHEMA,
   ASK_SYSTEM,
   askPrompt,
+  askSchema,
   composeAnswer,
-  parsePick,
+  parseUnderstanding,
   type AskAnswer,
   type LabelRecord,
+  type Understanding,
 } from "@sink/core";
 import type { RanOn } from "../ai/routing";
 
@@ -55,18 +58,27 @@ export interface AskResult {
   /** Model time, including a call that hung before the fallback. */
   readonly latencyMs: number;
   readonly ranOn: RanOn | "none";
-  /** Why the model's output wasn't used, if it wasn't. */
-  readonly modelProblem: "timeout" | "error" | "invalid" | "no-model" | null;
+  /** Why the model's output wasn't used, if it wasn't (the keyword path answered instead). */
+  readonly modelProblem: "timeout" | "error" | "invalid" | "unresolved" | "no-model" | null;
+  /** Detail for "invalid" (which field), for the log. */
+  readonly problemDetail: string | null;
+  /** The model's understanding as validated (null if none). */
+  readonly model: Understanding | null;
 }
 
 class Timeout extends Error {}
 
-async function withTimeout(call: AskCall, prompt: string, ms: number): Promise<CallResult> {
+async function withTimeout(
+  call: AskCall,
+  prompt: string,
+  schema: object,
+  ms: number,
+): Promise<CallResult> {
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      call(ASK_SYSTEM, prompt, ASK_SCHEMA, abort.signal),
+      call(ASK_SYSTEM, prompt, schema, abort.signal),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           // Settle as a timeout first, then abort: the aborted call's own rejection loses the race.
@@ -81,12 +93,13 @@ async function withTimeout(call: AskCall, prompt: string, ms: number): Promise<C
 }
 
 function parse(text: string, shelf: readonly LabelRecord[]) {
+  let raw: unknown;
   try {
-    const raw: unknown = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
-    return parsePick(raw, shelf);
+    raw = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
   } catch {
-    return null;
+    return { ok: false as const, problem: "not JSON" };
   }
+  return parseUnderstanding(raw, shelf);
 }
 
 export async function askSink(
@@ -97,6 +110,7 @@ export async function askSink(
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
   const prompt = askPrompt(question, shelf);
+  const schema = askSchema(shelf);
   const t0 = now();
   const cloudAllowed = async () =>
     !(env.deviceOnly?.() ?? false) && env.online() && (await env.cloudEnabled().catch(() => false));
@@ -107,13 +121,18 @@ export async function askSink(
 
   if (env.deviceReady()) {
     try {
-      result = await withTimeout(env.call, prompt, limits.deviceMs ?? DEVICE_CALL_MS);
+      result = await withTimeout(env.call, prompt, schema, limits.deviceMs ?? DEVICE_CALL_MS);
       path = "device";
     } catch (e) {
       problem = e instanceof Timeout ? "timeout" : "error";
       if (env.cloudCall && (await cloudAllowed())) {
         try {
-          result = await withTimeout(env.cloudCall, prompt, limits.cloudMs ?? CLOUD_CALL_MS);
+          result = await withTimeout(
+            env.cloudCall,
+            prompt,
+            schema,
+            limits.cloudMs ?? CLOUD_CALL_MS,
+          );
           path = "cloud-after-stall";
         } catch (e2) {
           problem = e2 instanceof Timeout ? "timeout" : "error";
@@ -125,6 +144,7 @@ export async function askSink(
       result = await withTimeout(
         env.cloudCall ?? env.call,
         prompt,
+        schema,
         limits.cloudMs ?? CLOUD_CALL_MS,
       );
       path = "cloud";
@@ -136,16 +156,26 @@ export async function askSink(
   }
 
   const latencyMs = Math.round(now() - t0);
-  const pick = result ? parse(result.text, shelf) : null;
-  if (result && !pick) problem = "invalid";
-  if (!pick) path = "core-only";
+  const parsed = result ? parse(result.text, shelf) : null;
+  const model = parsed?.ok ? parsed.value : null;
+  let detail: string | null = null;
+  if (parsed && !parsed.ok) {
+    problem = parsed.problem === "unresolved" ? "unresolved" : "invalid";
+    detail = parsed.problem;
+  }
+  if (!model) path = "core-only";
   else problem = null;
+  // Logged locally only (no analytics): the keyword path answered instead of the model.
+  if (problem)
+    console.warn(`[sink] ask: keyword fallback (${problem}${detail ? `: ${detail}` : ""})`);
   const source = path === "cloud" || path === "cloud-after-stall" ? "in_cloud" : "on_device";
   return {
-    answer: composeAnswer(question, shelf, pick, source),
+    answer: composeAnswer(question, shelf, model, source),
     path,
     latencyMs,
-    ranOn: pick && result ? result.ranOn : "none",
+    ranOn: model && result ? result.ranOn : "none",
     modelProblem: problem,
+    problemDetail: detail,
+    model,
   };
 }

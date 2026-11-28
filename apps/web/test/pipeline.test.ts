@@ -52,8 +52,11 @@ const fail: AskCall = vi.fn(async () => {
   throw new Error("boom");
 });
 const GOOD = JSON.stringify({
-  productIds: ["us-bleach", "us-toilet"],
-  sentence: "Here's what those labels say.",
+  intent: "mixing",
+  products: ["us-bleach", "us-toilet"],
+  chemicals: [],
+  exposure: "unknown",
+  language: "en",
 });
 
 function env(over: Partial<AskEnv> = {}): AskEnv {
@@ -73,7 +76,8 @@ describe("askSink", () => {
     expect(r.path).toBe("device");
     expect(r.ranOn).toBe("device");
     expect(r.answer.source).toBe("Instant · offline-ready");
-    expect(r.answer.sentence).toBe("Here's what those labels say.");
+    expect(r.answer.understoodBy).toBe("model");
+    expect(r.model).toMatchObject({ intent: "mixing", products: ["us-bleach", "us-toilet"] });
     expect(r.answer.sections[0]).toMatchObject({ kind: "mix", verdict: "dont_use_together" });
   });
 
@@ -95,7 +99,7 @@ describe("askSink", () => {
       const r = await askSink(Q, SHELF, env({ call: hang, ...over }), { deviceMs: 5 });
       expect(r.path).toBe("core-only");
       expect(r.modelProblem).toBe("timeout");
-      expect(r.answer.sentence).toBeNull();
+      expect(r.answer.understoodBy).toBe("keywords");
       expect(r.answer.sections[0]).toMatchObject({ verdict: "dont_use_together" });
       expect(r.answer.source).toBe("Instant · offline-ready");
     }
@@ -142,24 +146,37 @@ describe("askSink", () => {
     expect(r.answer.sections[0]).toMatchObject({ verdict: "dont_use_together" });
   });
 
-  it("invalid JSON from the model → core-only, invalid", async () => {
+  it("invalid JSON from the model → keyword path, invalid, logged; still answers", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const r = await askSink(Q, SHELF, env({ call: ok("not json") }));
     expect(r.path).toBe("core-only");
     expect(r.modelProblem).toBe("invalid");
+    expect(r.problemDetail).toBe("not JSON");
     expect(r.ranOn).toBe("none");
+    expect(r.answer.understoodBy).toBe("keywords");
+    expect(r.answer.sections[0]).toMatchObject({ verdict: "dont_use_together" });
+    expect(warn).toHaveBeenCalledWith("[sink] ask: keyword fallback (invalid: not JSON)");
+    warn.mockRestore();
   });
 
-  it("a model that says it's safe: sentence dropped, verdict unchanged", async () => {
-    const r = await askSink(
-      Q,
-      SHELF,
-      env({
-        call: ok('```json\n{"productIds":["us-bleach"],"sentence":"Sure, that is fine!"}\n```'),
-      }),
-    );
-    expect(r.answer.sentence).toBeNull();
-    expect(r.answer.blocked?.reason).toBe("safety claim");
+  it("a field outside its enum, or products that don't resolve → keyword path", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const bad = JSON.stringify({ ...JSON.parse(GOOD), intent: "chat" });
+    expect((await askSink(Q, SHELF, env({ call: ok(bad) }))).problemDetail).toBe("bad intent");
+    const ghost = JSON.stringify({ ...JSON.parse(GOOD), products: ["made-up"] });
+    const r = await askSink(Q, SHELF, env({ call: ok(`\`\`\`json\n${ghost}\n\`\`\``) }));
+    expect(r.modelProblem).toBe("unresolved");
     expect(r.answer.sections[0]).toMatchObject({ verdict: "dont_use_together" });
+    warn.mockRestore();
+  });
+
+  it("the schema sent to the model is the shelf's (ids limited to it)", async () => {
+    const call = ok(GOOD);
+    await askSink(Q, SHELF, env({ call }));
+    const schema = (call as ReturnType<typeof vi.fn>).mock.calls[0]?.[2] as {
+      properties: { products: { items: { enum: string[] } } };
+    };
+    expect(schema.properties.products.items.enum).toEqual(["us-bleach", "us-toilet", "us-dish"]);
   });
 
   it("measures latency with the given clock", async () => {

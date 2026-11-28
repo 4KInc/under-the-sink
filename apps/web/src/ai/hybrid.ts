@@ -2,7 +2,7 @@
  * ALL Firebase AI Logic model construction lives here (routing.ts is the table).
  *
  *   scanModel  Scan  ONLY_IN_CLOUD     photos → label record (JSON)
- *   askModel   Ask   PREFER_ON_DEVICE  question + records (text) → product ids + one sentence;
+ *   askModel   Ask   PREFER_ON_DEVICE  question + records (text) → intent, products, chemicals, exposure, language;
  *                                      cloud only when on-device AI is missing or hung, labelled
  *
  * ⚠️ SDK behaviour (copied from Panel, firebase 13.4.0): getGenerativeModel only attaches its

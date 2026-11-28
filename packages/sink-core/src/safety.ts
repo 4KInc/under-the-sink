@@ -94,11 +94,11 @@ export function virtualProduct(kind: Kind, word: string): LabelRecord {
 
 export const isVirtual = (r: LabelRecord) => r.id.startsWith("virtual:");
 
-function cite(r: LabelRecord, field: CitedField, line: PrintedLine): Citation {
+export function cite(r: LabelRecord, field: CitedField, line: PrintedLine): Citation {
   return { productId: r.id, productName: r.name, field, ...line };
 }
 
-function ruleCitation(text: string): Citation {
+export function ruleCitation(text: string): Citation {
   return {
     productId: null,
     productName: null,
@@ -297,7 +297,7 @@ export interface ExposureAnswer {
 export function exposureAnswer(
   product: LabelRecord | null,
   question = "",
-  opts: { region?: "US" | "EU" | "other" } = {},
+  opts: { region?: "US" | "EU" | "other"; routes?: readonly Route[] } = {},
 ): ExposureAnswer {
   const emergency: string[] = [WORDS.emergency];
   const region = product && !isVirtual(product) ? product.region : (opts.region ?? "other");
@@ -314,13 +314,27 @@ export function exposureAnswer(
     };
   }
 
-  const routes = routesIn(question);
+  // Only the printed lines for how it happened (eyes, skin…); all lines if the route is unknown or
+  // no line matches it (with a note), never none when the label has some.
+  const routes = opts.routes ?? routesIn(question);
   const matches = (l: PrintedLine) =>
     routes.some((r) => ROUTE_WORDS[r].test(`${l.original} ${l.english}`));
-  const lines = [...product.firstAid.value].sort((x, y) => Number(matches(y)) - Number(matches(x)));
-  const firstAid = lines.map((l) => cite(product, "firstAid", l));
+  // Multilingual labels print the same first aid several times: one line per English meaning.
+  const norm = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const seen = new Set<string>();
+  const all = product.firstAid.value.filter((l) => {
+    const k = norm(l.english);
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+  const matching = routes.length > 0 ? all.filter(matches) : all;
+  const firstAid = (matching.length > 0 ? matching : all).map((l) => cite(product, "firstAid", l));
   const notes: string[] = [];
   if (firstAid.length === 0) notes.push(WORDS.noFirstAidPrinted);
+  else if (matching.length === 0) notes.push(WORDS.firstAidNoRouteMatch);
   else if (product.firstAid.confidence < 0.7) notes.push(WORDS.firstAidUnsure);
   return {
     kind: "exposure",

@@ -376,11 +376,18 @@ describe("several products and edge cases", () => {
 });
 
 describe("exposure", () => {
-  it("quotes printed first aid, the matching route first, then the emergency lines (US)", () => {
+  it("quotes printed first aid, only the lines for that route, then the emergency lines (US)", () => {
     const r = exposureAnswer(bleach, "My kid got it in his eyes, what do I do?");
     expect(r.headline).toBe("What the label says to do");
     expect(r.firstAid[0]?.original).toBe("IF IN EYES: rinse gently with water for 15 minutes.");
-    expect(r.firstAid).toHaveLength(3);
+    expect(r.firstAid).toHaveLength(1);
+    expect(exposureAnswer(bleach, "my kid touched it and feels sick").firstAid).toHaveLength(1);
+    expect(exposureAnswer(bleach, "what do I do?").firstAid).toHaveLength(3);
+    const twice = {
+      ...bleach,
+      firstAid: { value: [...bleach.firstAid.value, ...bleach.firstAid.value], confidence: 0.9 },
+    };
+    expect(exposureAnswer(twice, "what do I do?").firstAid).toHaveLength(3);
     expect(r.emergency).toEqual([
       "If someone swallowed it, is having trouble breathing, or got it in their eyes: call emergency services now (911 / 112).",
       "Poison Control: 1-800-222-1222",

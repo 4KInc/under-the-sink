@@ -12,7 +12,7 @@ export const ROUTES: Readonly<
 > = {
   /** Scan: front + back photos → label record. Once per product. */
   scan: { mode: "ONLY_IN_CLOUD", cloud: true },
-  /** Ask: question + saved records (text) → product ids + one sentence. */
+  /** Ask: question + saved records (text) → structured understanding (no free text). */
   ask: { mode: "PREFER_ON_DEVICE", cloud: true },
   /** Ask again in the cloud after an on-device call hung (online, kill switch on). Labelled. */
   askFallback: { mode: "PREFER_IN_CLOUD", cloud: true },

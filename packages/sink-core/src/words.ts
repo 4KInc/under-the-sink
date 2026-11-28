@@ -19,6 +19,15 @@ export const WORDS = {
   emergency:
     "If someone swallowed it, is having trouble breathing, or got it in their eyes: call emergency services now (911 / 112).",
   poisonControlUS: "Poison Control: 1-800-222-1222",
+  whichProductWasIt: "Which product was it?",
+  firstAidNoRouteMatch:
+    "The label doesn't say what to do for this exactly. Here is all of its first-aid text.",
+
+  careHeadline: "Take care with these",
+  careDangerousPairs: "Never use these together:",
+  careSignalWords: "These labels carry a danger or warning word:",
+  careNothingPrinted:
+    "No danger or warning word is printed on these labels. Still, use one product at a time and rinse in between.",
 
   storeApart: "Keep these apart",
   storeNoReaction:

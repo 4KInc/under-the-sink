@@ -181,5 +181,15 @@ describe("eval fixes (S3)", () => {
     );
     expect(r.shelf.map((x) => x.id).sort()).toEqual(["a", "b"]);
     expect(resolveProducts("the hand soap", shelf).shelf.map((x) => x.id)).toEqual(["c"]);
+    // Where it happened never names a product: "hand washing dishes" is not "on their hand".
+    const dish = {
+      ...base,
+      id: "d",
+      name: "liquid dish soap",
+      productType: { value: "dish soap for hand washing dishes", confidence: 1 },
+      hazardClasses: { value: ["enzyme_or_surfactant" as const], confidence: 1 },
+    };
+    expect(resolveProducts("bleach on their hand", [dish]).shelf).toEqual([]);
+    expect(resolveProducts("dish soap in my eye", [dish]).shelf.map((x) => x.id)).toEqual(["d"]);
   });
 });

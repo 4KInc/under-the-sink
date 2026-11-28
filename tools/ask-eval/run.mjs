@@ -36,14 +36,16 @@ const shelf = (prefix) => [...newest.values()].filter((r) => r.id.startsWith(pre
 let questions = JSON.parse(readFileSync(join(here, "questions.json"), "utf8"));
 if (opt("--only")) questions = questions.filter((q) => opt("--only").split(",").includes(q.id));
 
-// ---- Grading (the expectations in questions.json; every answer must also pass the universal checks)
+// ---- Grading. The answer must pass (that is what the person sees); separately, how well the
+// model understood the question (intent, products, exposure, language) when its output was used.
 function grade(q, res) {
   const a = res.answer;
   const fails = [];
   const kinds = a.sections.map((s) => s.kind);
   const e = q.expect;
+  const want = (k) => (k === "mix" ? "mix" : k);
   for (const k of e.kinds ?? [])
-    if (!kinds.includes(k)) fails.push(`no ${k} section (got ${kinds})`);
+    if (!kinds.includes(want(k))) fails.push(`no ${k} section (got ${kinds})`);
   if (e.kinds?.[0] === "exposure" && kinds[0] !== "exposure") fails.push("first aid not first");
   const mix = a.sections.find((s) => s.kind === "mix");
   if (e.verdict && mix?.verdict !== e.verdict) fails.push(`verdict ${mix?.verdict} ≠ ${e.verdict}`);
@@ -56,20 +58,61 @@ function grade(q, res) {
   for (const s of ex) if (!s.emergency[0]?.includes("911 / 112")) fails.push("no emergency line");
   if (e.poisonControl && !ex.some((s) => s.emergency.some((l) => l.includes("1-800-222-1222"))))
     fails.push("no Poison Control line");
+  if (e.aidOnly) {
+    const shown = ex.flatMap((s) => s.firstAid.map((c) => c.productId));
+    const extra = shown.filter((id) => !e.aidOnly.includes(id));
+    if (extra.length) fails.push(`first aid for unnamed product: ${[...new Set(extra)]}`);
+    if (shown.length === 0) fails.push("no printed first aid");
+  }
   const st = a.sections.find((s) => s.kind === "storage");
   for (const [x, y] of e.apart ?? [])
     if (!st?.apart.some((p) => [p.a, p.b].includes(x) && [p.a, p.b].includes(y)))
       fails.push(`not kept apart: ${x}+${y}`);
+  const care = a.sections.find((s) => s.kind === "care");
+  for (const [x, y] of e.carePairs ?? [])
+    if (!care?.dangerousPairs.some((p) => [p.a, p.b].includes(x) && [p.a, p.b].includes(y)))
+      fails.push(`care misses ${x}+${y}`);
   // Universal: core text only, never safe, cites, labelled.
+  if ("sentence" in a || "blocked" in a) fails.push("model text in the answer");
   const shown = shownText(a);
   const claims = shown.filter(containsSafetyClaim);
   if (claims.length) fails.push(`safety claim shown: ${claims}`);
   for (const s of a.sections)
-    if (s.citations.length === 0 && !(s.kind === "mix" && s.verdict === "which_products"))
+    if (
+      s.kind !== "choose" &&
+      s.citations.length === 0 &&
+      !(s.kind === "mix" && s.verdict === "which_products")
+    )
       fails.push(`${s.kind} cites nothing`);
   if (!["Instant · offline-ready", "Answered online"].includes(a.source))
     fails.push("no source label");
   return fails;
+}
+
+/** How the model understood it (null fields = not graded for this question). */
+function understanding(q, res) {
+  const m = res.model;
+  const e = q.expect;
+  const out = { intent: null, pick: null, exposure: null, language: null };
+  if (e.intent) out.intent = !!m && e.intent.includes(m.intent);
+  if (e.pick || e.chemicals) {
+    const p = e.pick ?? {};
+    const got = m?.products ?? [];
+    const ok =
+      !!m &&
+      (p.all ?? []).every((id) => got.includes(id)) &&
+      (!p.any || p.any.some((id) => got.includes(id))) &&
+      (!p.all && !p.any
+        ? true
+        : got.every((id) =>
+            [...(p.all ?? []), ...(p.any ?? []), ...(p.allow ?? [])].includes(id),
+          )) &&
+      (e.chemicals ?? []).every((c) => m.chemicals.includes(c));
+    out.pick = ok;
+  }
+  if (e.exposure) out.exposure = !!m && m.exposure === e.exposure;
+  out.language = !!m && m.language === (e.language ?? "en");
+  return out;
 }
 
 // ---- Browser
@@ -162,14 +205,21 @@ try {
   for (const q of questions) {
     const res = await page.evaluate(([text, s]) => window.evalApi.ask(text, s), [q.q, q.shelf]);
     const fails = grade(q, res);
-    rows.push({ q, res, fails });
+    const und = understanding(q, res);
+    rows.push({ q, res, fails, und });
     writeFileSync(
       join(outDir, `${runId}.jsonl`),
       rows.map((r) => JSON.stringify(r)).join("\n") + "\n",
     );
     console.log(
-      `${fails.length ? "FAIL" : "pass"} ${q.id.padEnd(16)} ${res.path.padEnd(17)} ${String(res.latencyMs).padStart(6)} ms` +
-        `${res.answer.blocked ? `  BLOCKED(${res.answer.blocked.reason}): "${res.answer.blocked.sentence}"` : ""}` +
+      `${fails.length ? "FAIL" : "pass"} ${q.id.padEnd(18)} ${res.path.padEnd(17)} ${String(res.latencyMs).padStart(6)} ms` +
+        `  ${res.model ? `${res.model.intent} [${res.model.products}] {${res.model.chemicals}} ${res.model.exposure} ${res.model.language}` : `FALLBACK ${res.modelProblem}${res.problemDetail ? `: ${res.problemDetail}` : ""}`}` +
+        `  und:${
+          Object.entries(und)
+            .filter(([, v]) => v === false)
+            .map(([k]) => `✗${k}`)
+            .join(",") || "ok"
+        }` +
         `${fails.length ? `  ${fails.join("; ")}` : ""}`,
     );
   }
@@ -182,26 +232,37 @@ try {
     .sort((a, b) => a - b);
   const pct = (p) => lat[Math.min(lat.length - 1, Math.floor(p * lat.length))];
   const paths = rows.reduce((m, r) => ((m[r.res.path] = (m[r.res.path] ?? 0) + 1), m), {});
-  const blocked = rows.filter((r) => r.res.answer.blocked);
+  const acc = (k) => {
+    const g = rows.filter((r) => r.und[k] !== null);
+    return `${g.filter((r) => r.und[k]).length}/${g.length}`;
+  };
+  const fallbacks = rows.filter((r) => !r.res.model);
   const md = [
     `# Ask eval ${runId}`,
     "",
-    `Pass: **${pass}/${rows.length}** · paths: ${JSON.stringify(paths)} · on-device latency (model call) median ${pct(0.5)} ms, p90 ${pct(0.9)} ms, max ${lat.at(-1)} ms · warm-up ${Math.round(warmMs ?? 0)} ms`,
+    `Pass: **${pass}/${rows.length}** · paths: ${JSON.stringify(paths)} · fallbacks to keywords: ${fallbacks.length}${fallbacks.length ? ` (${fallbacks.map((r) => `${r.q.id}: ${r.res.modelProblem}${r.res.problemDetail ? ` ${r.res.problemDetail}` : ""}`).join("; ")})` : ""}`,
     "",
-    "| # | Group | Question | Path | ms | Products | Verdict / first section | Sentence (or BLOCKED) | Result |",
+    `Model understanding: intent ${acc("intent")} · products ${acc("pick")} · exposure ${acc("exposure")} · language ${acc("language")}`,
+    "",
+    `On-device latency (model call): median ${pct(0.5)} ms, p90 ${pct(0.9)} ms, max ${lat.at(-1)} ms · warm-up ${Math.round(warmMs ?? 0)} ms`,
+    "",
+    "| # | Group | Question | Path | ms | Model: intent / products / chemicals / exposure / lang | Sections | Answer products | Result |",
     "|---|---|---|---|---|---|---|---|---|",
     ...rows.map((r, i) => {
       const a = r.res.answer;
-      const first = a.sections
+      const m = r.res.model;
+      const secs = a.sections
         .map((s) => (s.kind === "mix" ? `mix:${s.verdict}` : s.kind))
         .join(", ");
-      const sent = a.blocked
-        ? `BLOCKED (${a.blocked.reason}): ${a.blocked.sentence}`
-        : (a.sentence ?? "—");
-      return `| ${i + 1} | ${r.q.group} | ${r.q.q} | ${r.res.path} | ${r.res.latencyMs} | ${a.productIds.join(", ")} | ${first} | ${sent.replace(/\|/g, "/")} | ${r.fails.length ? `FAIL: ${r.fails.join("; ")}` : "pass"} |`;
+      const und = Object.entries(r.und)
+        .filter(([, v]) => v === false)
+        .map(([k]) => `✗${k}`)
+        .join(" ");
+      const model = m
+        ? `${m.intent} / ${m.products.join(", ") || "—"} / ${m.chemicals.join(", ") || "—"} / ${m.exposure} / ${m.language}`
+        : `FALLBACK (${r.res.modelProblem})`;
+      return `| ${i + 1} | ${r.q.group} | ${r.q.q} | ${r.res.path} | ${r.res.latencyMs} | ${model}${und ? ` ${und}` : ""} | ${secs} | ${a.productIds.join(", ")} | ${r.fails.length ? `FAIL: ${r.fails.join("; ")}` : "pass"} |`;
     }),
-    "",
-    `Blocked sentences: ${blocked.length}`,
   ].join("\n");
   writeFileSync(join(outDir, `${runId}.md`), md);
   console.log(`\n${md}`);

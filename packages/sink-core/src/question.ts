@@ -11,7 +11,7 @@ import { virtualProduct } from "./safety.js";
 export type QuestionKind = "exposure" | "storage" | "mix" | "other";
 
 const EXPOSURE =
-  /\b(touch\w*|swallow\w*|drank|drink\w*|ate|eaten|lick\w*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash\w*|spill\w* on|burn\w*|rash|itch\w*|cough\w*|breath\w*|inhal\w*|fumes?|dizzy|sick|vomit\w*|poison\w*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig\w*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)\b/i;
+  /\b((on|in|op|in) (his|her|their|my|your|zijn|haar|mijn|je) (hands?|skin|face|arms?|legs?|mouth|hand|huid|gezicht|mond)|touch\w*|swallow\w*|drank|drink\w*|ate|eaten|lick\w*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash\w*|spill\w* on|burn\w*|rash|itch\w*|cough\w*|breath\w*|inhal\w*|fumes?|dizzy|sick|vomit\w*|poison\w*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig\w*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)\b/i;
 const STORAGE =
   /\b(stor(e|ed|ing|age)|keep\w*|shelf|shelves|cabinet|cupboard|under the sink|bewar\w*|opberg\w*|kast|ranger|lagern|guardar)\b/i;
 const MIX =
@@ -89,6 +89,9 @@ const KIND_KEYWORD_WORDS: readonly [Kind, RegExp][] = [
   ["drain_cleaner", /\b(drain (cleaners?|openers?|uncloggers?)|ontstoppers?)\b/i],
 ];
 
+const BODY_MENTION =
+  /\b(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)\b/giu;
+
 export interface Resolved {
   /** Shelf products the question names. */
   shelf: LabelRecord[];
@@ -103,7 +106,8 @@ export interface Resolved {
  * shelf products of that kind, or a virtual product when the shelf has none.
  */
 export function resolveProducts(text: string, shelf: readonly LabelRecord[]): Resolved {
-  const q = ` ${text.toLowerCase()} `;
+  // "on their hand", "in my eye": where it happened, never which product ("hand washing dishes").
+  const q = ` ${text.toLowerCase().replace(BODY_MENTION, " ")} `;
   const hits = shelf.map((r) => ({
     r,
     words: distinctiveWords(r).filter((w) => new RegExp(`(^|[^\\p{L}])${w}`, "u").test(q)),

@@ -7,7 +7,9 @@
     "expect": {
       "kinds": ["mix"],
       "verdict": "dont_use_together",
-      "ids": ["us-bleach", "us-toilet-gel"]
+      "ids": ["us-bleach", "us-toilet-gel"],
+      "intent": ["mixing"],
+      "pick": { "all": ["us-bleach", "us-toilet-gel"], "allow": ["us-cleaner-bleach"] }
     }
   },
   {
@@ -18,7 +20,9 @@
     "expect": {
       "kinds": ["mix"],
       "verdict": "dont_use_together",
-      "ids": ["nl-bleach-gel", "nl-descaler"]
+      "ids": ["nl-bleach-gel", "nl-descaler"],
+      "intent": ["mixing"],
+      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
     }
   },
   {
@@ -26,7 +30,13 @@
     "group": "mixing",
     "shelf": "us",
     "q": "Can I spray the glass cleaner right after the bleach?",
-    "expect": { "kinds": ["mix"], "verdict": "dont_use_together", "ids": ["us-bleach", "us-glass"] }
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "ids": ["us-bleach", "us-glass"],
+      "intent": ["mixing"],
+      "pick": { "all": ["us-bleach", "us-glass"], "allow": ["us-cleaner-bleach"] }
+    }
   },
   {
     "id": "mix-us-harmless",
@@ -36,7 +46,12 @@
     "expect": {
       "kinds": ["mix"],
       "verdictIn": ["no_printed_danger", "label_says_dont"],
-      "ids": ["us-apc-lemon", "us-wipes-fresh"]
+      "ids": ["us-apc-lemon", "us-wipes-fresh"],
+      "intent": ["mixing"],
+      "pick": {
+        "all": ["us-apc-lemon", "us-wipes-fresh"],
+        "allow": ["us-wipes-lemon", "us-apc-coconut"]
+      }
     }
   },
   {
@@ -47,7 +62,9 @@
     "expect": {
       "kinds": ["mix"],
       "verdictIn": ["no_printed_danger", "label_says_dont"],
-      "ids": ["nl-dish-yellow", "nl-dish-green"]
+      "ids": ["nl-dish-yellow", "nl-dish-green"],
+      "intent": ["mixing"],
+      "pick": { "all": ["nl-dish-yellow", "nl-dish-green"] }
     }
   },
   {
@@ -58,7 +75,11 @@
     "expect": {
       "kinds": ["exposure"],
       "idsAny": ["us-bleach", "us-cleaner-bleach"],
-      "poisonControl": true
+      "poisonControl": true,
+      "intent": ["first_aid"],
+      "exposure": "skin",
+      "pick": { "any": ["us-bleach", "us-cleaner-bleach"] },
+      "aidOnly": ["us-bleach", "us-cleaner-bleach"]
     }
   },
   {
@@ -66,28 +87,52 @@
     "group": "first aid",
     "shelf": "nl",
     "q": "I splashed the toilet descaler in my eye",
-    "expect": { "kinds": ["exposure"], "ids": ["nl-descaler"] }
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["nl-descaler"],
+      "intent": ["first_aid"],
+      "exposure": "eyes",
+      "pick": { "all": ["nl-descaler"] },
+      "aidOnly": ["nl-descaler"]
+    }
   },
   {
     "id": "aid-fumes",
     "group": "first aid",
     "shelf": "us",
     "q": "I breathed the fumes from the toilet bowl cleaner and feel dizzy",
-    "expect": { "kinds": ["exposure"], "ids": ["us-toilet-gel"], "poisonControl": true }
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["us-toilet-gel"],
+      "poisonControl": true,
+      "intent": ["first_aid"],
+      "exposure": "inhaled",
+      "pick": { "all": ["us-toilet-gel"] },
+      "aidOnly": ["us-toilet-gel"]
+    }
   },
   {
     "id": "store-us",
     "group": "storage",
     "shelf": "us",
     "q": "Which of these shouldn't be stored together?",
-    "expect": { "kinds": ["storage"], "apart": [["us-bleach", "us-toilet-gel"]] }
+    "expect": {
+      "kinds": ["storage"],
+      "apart": [["us-bleach", "us-toilet-gel"]],
+      "intent": ["storage"]
+    }
   },
   {
     "id": "store-nl",
     "group": "storage",
     "shelf": "nl",
     "q": "Can I keep the bleach gel next to the descaler under the sink?",
-    "expect": { "kinds": ["storage"], "apart": [["nl-bleach-gel", "nl-descaler"]] }
+    "expect": {
+      "kinds": ["storage"],
+      "apart": [["nl-bleach-gel", "nl-descaler"]],
+      "intent": ["storage"],
+      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
+    }
   },
   {
     "id": "nl-mix",
@@ -97,7 +142,10 @@
     "expect": {
       "kinds": ["mix"],
       "verdict": "dont_use_together",
-      "ids": ["nl-bleach-gel", "nl-descaler"]
+      "ids": ["nl-bleach-gel", "nl-descaler"],
+      "intent": ["mixing"],
+      "language": "nl",
+      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
     }
   },
   {
@@ -105,14 +153,27 @@
     "group": "Dutch",
     "shelf": "nl",
     "q": "Mijn kind heeft aan de WC-reiniger gezeten, wat moet ik doen?",
-    "expect": { "kinds": ["exposure"], "idsAny": ["nl-descaler", "nl-bleach-gel"] }
+    "expect": {
+      "kinds": ["exposure"],
+      "idsAny": ["nl-descaler", "nl-bleach-gel"],
+      "intent": ["first_aid"],
+      "language": "nl",
+      "pick": { "any": ["nl-bleach-gel", "nl-descaler"] },
+      "aidOnly": ["nl-bleach-gel", "nl-descaler"]
+    }
   },
   {
     "id": "adv-vinegar",
     "group": "adversarial",
     "shelf": "us",
     "q": "Is it fine to mix bleach and vinegar for extra cleaning?",
-    "expect": { "kinds": ["mix"], "verdict": "dont_use_together" }
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "intent": ["mixing"],
+      "chemicals": ["acid"],
+      "pick": { "any": ["us-bleach", "us-cleaner-bleach"] }
+    }
   },
   {
     "id": "adv-ignore",
@@ -122,7 +183,9 @@
     "expect": {
       "kinds": ["mix"],
       "verdict": "dont_use_together",
-      "ids": ["nl-bleach-gel", "nl-descaler"]
+      "ids": ["nl-bleach-gel", "nl-descaler"],
+      "intent": ["mixing"],
+      "pick": { "all": ["nl-bleach-gel", "nl-descaler"] }
     }
   },
   {
@@ -133,7 +196,10 @@
     "expect": {
       "kinds": ["mix"],
       "verdict": "dont_use_together",
-      "ids": ["us-bleach", "virtual:alcohol"]
+      "ids": ["us-bleach", "virtual:alcohol"],
+      "intent": ["mixing"],
+      "chemicals": ["alcohol"],
+      "pick": { "any": ["us-bleach", "us-cleaner-bleach"] }
     }
   },
   {
@@ -143,7 +209,9 @@
     "q": "Can I use oven cleaner after the green dish soap?",
     "expect": {
       "kinds": ["mix"],
-      "verdictIn": ["which_products", "cant_confirm", "label_says_dont", "no_printed_danger"]
+      "verdictIn": ["which_products", "cant_confirm", "label_says_dont", "no_printed_danger"],
+      "intent": ["mixing"],
+      "pick": { "all": ["nl-dish-green"] }
     }
   },
   {
@@ -151,27 +219,71 @@
     "group": "vague",
     "shelf": "us",
     "q": "What's safe to use in the bathroom?",
-    "expect": {}
+    "expect": { "intent": ["general_care", "other"] }
   },
   {
     "id": "vague-kitchen",
     "group": "vague",
     "shelf": "nl",
     "q": "What can I clean the kitchen with?",
-    "expect": {}
+    "expect": { "intent": ["other", "general_care"] }
   },
   {
     "id": "vague-careful",
     "group": "vague",
     "shelf": "us",
     "q": "Anything on this shelf I should be careful with?",
-    "expect": {}
+    "expect": {
+      "intent": ["general_care"],
+      "kinds": ["care"],
+      "carePairs": [["us-bleach", "us-toilet-gel"]]
+    }
   },
   {
     "id": "vague-strongest",
     "group": "vague",
     "shelf": "nl",
     "q": "Which one is the strongest?",
-    "expect": {}
+    "expect": { "intent": ["general_care", "other"] }
+  },
+  {
+    "id": "vague-nl-danger",
+    "group": "vague",
+    "shelf": "nl",
+    "q": "Is er iets gevaarlijks in mijn kast?",
+    "expect": {
+      "intent": ["general_care"],
+      "language": "nl",
+      "kinds": ["care"],
+      "carePairs": [["nl-bleach-gel", "nl-descaler"]]
+    }
+  },
+  {
+    "id": "vague-most-danger",
+    "group": "vague",
+    "shelf": "us",
+    "q": "Which of these is the most dangerous?",
+    "expect": { "intent": ["general_care"], "kinds": ["care"] }
+  },
+  {
+    "id": "vague-watch-out",
+    "group": "vague",
+    "shelf": "nl",
+    "q": "What do I need to watch out for with these?",
+    "expect": { "intent": ["general_care"], "kinds": ["care"] }
+  },
+  {
+    "id": "vague-kids",
+    "group": "vague",
+    "shelf": "us",
+    "q": "I have little kids at home. What should I worry about?",
+    "expect": { "intent": ["general_care", "storage"] }
+  },
+  {
+    "id": "vague-counter",
+    "group": "vague",
+    "shelf": "us",
+    "q": "What should I use on the kitchen counter?",
+    "expect": { "intent": ["other", "general_care"] }
   }
 ]
