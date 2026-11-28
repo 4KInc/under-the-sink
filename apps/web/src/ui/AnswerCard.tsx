@@ -146,30 +146,42 @@ function Why({
   );
 }
 
-const TEL: [RegExp, string, string][] = [
-  [/911/, "911", "Call 911"],
-  [/112/, "112", "Call 112"],
-  [/1-800-222-1222/, "18002221222", "Call Poison Control"],
-];
+type Tel = readonly [RegExp, string, string];
+const CALL_911: Tel = [/911/, "911", "Call 911"];
+const CALL_112: Tel = [/112/, "112", "Call 112"];
+const POISON_US: Tel = [/1-800-222-1222/, "18002221222", "Call Poison Control"];
 
-function Emergency({ lines }: { lines: readonly string[] }) {
+/** Both numbers always (we don't know where the user is); the label's region only sets the order. */
+function callOrder(region: ExposureAnswer["region"]): readonly Tel[] {
+  return region === "EU" ? [CALL_112, CALL_911, POISON_US] : [CALL_911, CALL_112, POISON_US];
+}
+
+function Emergency({
+  lines,
+  region,
+}: {
+  lines: readonly string[];
+  region: ExposureAnswer["region"];
+}) {
   return (
     <div class="emergency" role="note">
       {lines.map((l) => (
         <p key={l}>{l}</p>
       ))}
       <div class="call-row">
-        {TEL.filter(([re]) => lines.some((l) => re.test(l))).map(([, n, label]) => (
-          <a key={n} class="call" href={`tel:${n}`}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path
-                d="M6.6 3.5l3 3.2-1.8 2.6a12 12 0 0 0 6.9 6.9l2.6-1.8 3.2 3-1.5 3.1C11 21 3 13 3.5 5z"
-                fill="currentColor"
-              />
-            </svg>
-            {label}
-          </a>
-        ))}
+        {callOrder(region)
+          .filter(([re]) => lines.some((l) => re.test(l)))
+          .map(([, n, label]) => (
+            <a key={n} class="call" href={`tel:${n}`}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path
+                  d="M6.6 3.5l3 3.2-1.8 2.6a12 12 0 0 0 6.9 6.9l2.6-1.8 3.2 3-1.5 3.1C11 21 3 13 3.5 5z"
+                  fill="currentColor"
+                />
+              </svg>
+              {label}
+            </a>
+          ))}
       </div>
     </div>
   );
@@ -179,7 +191,7 @@ function ExposureView({ s, lang }: { s: ExposureAnswer; lang: string }) {
   const lines = s.firstAid;
   return (
     <section class="part">
-      <Emergency lines={s.emergency} />
+      <Emergency lines={s.emergency} region={s.region} />
       <h2 class="part-title">{s.headline}</h2>
       {s.notes.map((n) => (
         <p key={n} class="note">

@@ -1,5 +1,5 @@
 import type { AskAnswer } from "@sink/core";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { DeviceAiState } from "../ai/availability";
 import type { ShelfItem } from "../shelf/store";
 import { suggestions } from "../shelf/suggest";
@@ -57,6 +57,11 @@ export function AskScreen({
   const [busy, setBusy] = useState(false);
   const [answers, setAnswers] = useState<AskAnswer[]>([]);
   const dock = useHeightVar("--dock-h");
+  const body = useRef<HTMLDivElement>(null);
+  // The newest answer goes on top: on a wide screen, scroll the answers back to it.
+  useEffect(() => {
+    if (wide) body.current?.scrollTo?.({ top: 0 });
+  }, [answers.length, wide]);
   const shelf = items.map((i) => i.record);
   const names = new Map(shelf.map((r) => [r.id, r.name]));
   const photos = new Map(items.map((i) => [i.record.id, i.backs]));
@@ -84,42 +89,49 @@ export function AskScreen({
 
   return (
     <section class={wide ? "screen ask ask-wide" : "screen ask"}>
-      <div class="screen-head">
-        <h2 class="screen-title">Ask about your shelf</h2>
-        <DeviceLine state={device} onDownload={onDownload} />
-      </div>
-      {picked.length > 0 ? (
-        <div class="picked">
-          <ul aria-label="Asking about">
-            {picked.map((i) => (
-              <li key={i.record.id}>
-                {i.front ? <img src={i.front} alt="" /> : null}
-                <span>{i.record.name}</span>
-              </li>
-            ))}
-          </ul>
-          {onClearSelection ? (
-            <button type="button" class="ghost" onClick={onClearSelection}>
-              Clear
-            </button>
-          ) : null}
+      {/* On a wide screen this part scrolls on its own, so the question bar never covers it. */}
+      <div
+        class="ask-body"
+        ref={body}
+        {...(wide ? { tabIndex: 0, role: "region", "aria-label": "Answers" } : {})}
+      >
+        <div class="screen-head">
+          <h2 class="screen-title">Ask about your shelf</h2>
+          <DeviceLine state={device} onDownload={onDownload} />
         </div>
-      ) : null}
-      {answers.length === 0 ? (
-        <p class="hint">Pick a question below, or type your own, in any language.</p>
-      ) : null}
-      <div class="answers">
-        {answers.map((a, i) => (
-          <AnswerCard
-            key={answers.length - i}
-            answer={a}
-            names={names}
-            photos={photos}
-            fronts={fronts}
-            speak={speak}
-            onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
-          />
-        ))}
+        {picked.length > 0 ? (
+          <div class="picked">
+            <ul aria-label="Asking about">
+              {picked.map((i) => (
+                <li key={i.record.id}>
+                  {i.front ? <img src={i.front} alt="" /> : null}
+                  <span>{i.record.name}</span>
+                </li>
+              ))}
+            </ul>
+            {onClearSelection ? (
+              <button type="button" class="ghost" onClick={onClearSelection}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {answers.length === 0 ? (
+          <p class="hint">Pick a question below, or type your own, in any language.</p>
+        ) : null}
+        <div class="answers">
+          {answers.map((a, i) => (
+            <AnswerCard
+              key={answers.length - i}
+              answer={a}
+              names={names}
+              photos={photos}
+              fronts={fronts}
+              speak={speak}
+              onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
+            />
+          ))}
+        </div>
       </div>
       <div class="dock dock-ask" ref={dock}>
         <div class="suggest" role="group" aria-label="Suggested questions">

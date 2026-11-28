@@ -653,6 +653,10 @@ button {
   object-fit: cover;
 }
 
+.ask-body {
+  display: contents;
+}
+
 .answers {
   display: grid;
   gap: var(--s5);
@@ -1255,27 +1259,60 @@ details.more[open] summary {
     grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   }
 
+  /* The window is the frame: header, two columns that scroll on their own, then the footer.
+     The question bar sits under the answers in the right column, never on top of them. */
+  .app-wide {
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: var(--s4);
+    gap: var(--s4);
+  }
+
+  .app-wide .columns {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .col-shelf,
+  .ask-wide .ask-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room for card shadows and focus rings inside the scroll area. */
+    padding: var(--s1) var(--s2) var(--s4);
+    margin: calc(-1 * var(--s1)) calc(-1 * var(--s2)) 0;
+  }
+
   .col-ask {
-    min-height: calc(100dvh - 9rem);
+    min-height: 0;
     display: flex;
     flex-direction: column;
   }
 
   .ask-wide {
     flex: 1;
+    min-height: 0;
   }
 
-  /* The question bar sits at the bottom of the right column, not across the whole window. */
+  .ask-wide .ask-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+  }
+
+  /* Product photos in the verdict stay a comfortable size, so the reason line stays in view. */
+  .ask-wide .pair:not(.pair-small) {
+    grid-template-columns: minmax(0, 11rem) auto minmax(0, 11rem);
+    justify-content: center;
+  }
+
   .ask-wide .dock {
-    position: sticky;
-    bottom: 0;
-    margin-top: auto;
+    position: static;
+    flex: none;
     padding: var(--s3) var(--s4) var(--s4);
-    border-radius: var(--r-card) var(--r-card) 0 0;
-  }
-
-  .app-wide {
-    padding-bottom: var(--s5);
+    border-radius: var(--r-card);
   }
 }
 

@@ -63,6 +63,13 @@ const noViolations = async (el: Element) => {
   expect(r.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 };
 
+/** The call buttons, in the order shown. */
+const callLinks = () =>
+  screen
+    .getAllByRole("link")
+    .filter((a) => a.getAttribute("href")?.startsWith("tel:"))
+    .map((a) => a.textContent?.trim());
+
 describe("App", () => {
   it("empty shelf: title, add and sample buttons, no axe violations", async () => {
     const { container } = render(<App services={services()} />);
@@ -181,6 +188,18 @@ describe("App", () => {
     expect(s.speak).toHaveBeenCalledWith(expect.stringContaining("Don't use these together"));
   });
 
+  it("first aid on a US label: 911 first, then 112 and Poison Control", async () => {
+    const s = services({}, US_SHELF);
+    render(<App services={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    fireEvent.input(screen.getByLabelText("Your question"), {
+      target: { value: "my kid got the bleach on their hand" },
+    });
+    fireEvent.submit(screen.getByLabelText("Your question").closest("form") as HTMLFormElement);
+    await screen.findByRole("heading", { name: "What the label says to do" });
+    expect(callLinks()).toEqual(["Call 911", "Call 112", "Call Poison Control"]);
+  });
+
   it("first aid with no product: emergency line and call links first, then product chips", async () => {
     const s = services({}, NL_SHELF);
     const { container } = render(<App services={s} />);
@@ -191,6 +210,8 @@ describe("App", () => {
     fireEvent.submit(screen.getByLabelText("Your question").closest("form") as HTMLFormElement);
     await screen.findByRole("heading", { name: "Which product was it?" });
     expect(screen.getByRole("link", { name: "Call 112" }).getAttribute("href")).toBe("tel:112");
+    // Dutch (EU) shelf: both numbers, 112 first.
+    expect(callLinks()).toEqual(["Call 112", "Call 911"]);
     await noViolations(container);
     fireEvent.click(screen.getByRole("button", { name: "toilet descaler" }));
     await waitFor(() => expect(s.ask).toHaveBeenCalledTimes(2));

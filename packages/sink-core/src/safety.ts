@@ -292,6 +292,8 @@ export interface ExposureAnswer {
   notes: string[];
   /** Always present: the emergency line, plus US Poison Control for US labels. */
   emergency: string[];
+  /** Where the label is from ("other" if unknown). The app shows 112 first for EU labels. */
+  region: "US" | "EU" | "other";
   citations: Citation[];
 }
 
@@ -311,6 +313,7 @@ export function exposureAnswer(
       firstAid: [],
       notes: [WORDS.exposureUnknownProduct],
       emergency,
+      region,
       citations: [ruleCitation(WORDS.emergency)],
     };
   }
@@ -349,6 +352,7 @@ export function exposureAnswer(
     firstAid,
     notes,
     emergency,
+    region,
     citations: firstAid.length > 0 ? firstAid : [ruleCitation(WORDS.emergency)],
   };
 }

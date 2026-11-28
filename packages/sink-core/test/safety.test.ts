@@ -393,6 +393,7 @@ describe("exposure", () => {
       "Poison Control: 1-800-222-1222",
     ]);
     expect(r.citations).toEqual(r.firstAid);
+    expect(r.region).toBe("US");
   });
 
   it("Dutch label: original plus English, no US Poison Control line", () => {
@@ -403,6 +404,7 @@ describe("exposure", () => {
       language: "nl",
     });
     expect(r.emergency).toEqual([WORDS.emergency]);
+    expect(r.region).toBe("EU");
   });
 
   it("multilingual label: first aid in the question's language, else English, else as printed", () => {
@@ -461,6 +463,9 @@ describe("exposure", () => {
     expect(r.emergency).toEqual([WORDS.emergency]);
     const us = exposureAnswer(virtualProduct("hypochlorite", "bleach"), "", { region: "US" });
     expect(us.emergency).toContain(WORDS.poisonControlUS);
+    expect(us.region).toBe("US");
+    expect(exposureAnswer(null, "", { region: "EU" }).region).toBe("EU");
+    expect(exposureAnswer(null).region).toBe("other");
   });
 
   it("finds the routes in a question", () => {
