@@ -4,6 +4,7 @@ import type { DeviceAiState } from "../ai/availability";
 import type { ShelfItem } from "../shelf/store";
 import { suggestions } from "../shelf/suggest";
 import { AnswerCard } from "./AnswerCard";
+import { useHeightVar } from "./hooks";
 
 function DeviceLine({ state, onDownload }: { state: DeviceAiState; onDownload: () => void }) {
   switch (state.kind) {
@@ -35,24 +36,38 @@ function DeviceLine({ state, onDownload }: { state: DeviceAiState; onDownload: (
 
 export function AskScreen({
   items,
+  selected = [],
   ask,
   device,
   onDownload,
+  onClearSelection,
   speak,
+  wide = false,
 }: {
   items: readonly ShelfItem[];
+  selected?: readonly string[];
   ask: (q: string) => Promise<AskAnswer>;
   device: DeviceAiState;
   onDownload: () => void;
+  onClearSelection?: () => void;
   speak: ((text: string) => void) | null;
+  wide?: boolean;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [answers, setAnswers] = useState<AskAnswer[]>([]);
+  const dock = useHeightVar("--dock-h");
   const shelf = items.map((i) => i.record);
   const names = new Map(shelf.map((r) => [r.id, r.name]));
   const photos = new Map(items.map((i) => [i.record.id, i.backs]));
   const fronts = new Map(items.map((i) => [i.record.id, i.front]));
+  const picked = items.filter((i) => selected.includes(i.record.id));
+  // Suggestions about the selected products when two or more are picked; otherwise the shelf, with
+  // the picked one first.
+  const ordered = [...picked, ...items.filter((i) => !selected.includes(i.record.id))].map(
+    (i) => i.record,
+  );
+  const ideas = suggestions(picked.length >= 2 ? picked.map((i) => i.record) : ordered);
 
   async function send(q: string) {
     const question = q.trim();
@@ -68,24 +83,30 @@ export function AskScreen({
   }
 
   return (
-    <section class="screen ask">
-      <div class="shelf-strip" aria-label={`Your shelf: ${shelf.map((r) => r.name).join(", ")}`}>
-        {shelf.map((r) => (
-          <span key={r.id} class="strip-item">
-            {r.name}
-          </span>
-        ))}
+    <section class={wide ? "screen ask ask-wide" : "screen ask"}>
+      <div class="screen-head">
+        <h2 class="screen-title">Ask about your shelf</h2>
+        <DeviceLine state={device} onDownload={onDownload} />
       </div>
-      <h2 class="screen-title">Ask about your shelf</h2>
-      <DeviceLine state={device} onDownload={onDownload} />
-      {answers.length === 0 ? (
-        <div class="chips">
-          {suggestions(shelf).map((s) => (
-            <button key={s} type="button" class="chip" onClick={() => void send(s)}>
-              {s}
+      {picked.length > 0 ? (
+        <div class="picked">
+          <ul aria-label="Asking about">
+            {picked.map((i) => (
+              <li key={i.record.id}>
+                {i.front ? <img src={i.front} alt="" /> : null}
+                <span>{i.record.name}</span>
+              </li>
+            ))}
+          </ul>
+          {onClearSelection ? (
+            <button type="button" class="ghost" onClick={onClearSelection}>
+              Clear
             </button>
-          ))}
+          ) : null}
         </div>
+      ) : null}
+      {answers.length === 0 ? (
+        <p class="hint">Pick a question below, or type your own, in any language.</p>
       ) : null}
       <div class="answers">
         {answers.map((a, i) => (
@@ -95,38 +116,48 @@ export function AskScreen({
             names={names}
             photos={photos}
             fronts={fronts}
+            records={shelf}
             speak={speak}
             onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
           />
         ))}
       </div>
-      <form
-        class="ask-bar"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(text);
-        }}
-      >
-        <label class="visually-hidden" for="q">
-          Your question
-        </label>
-        <input
-          id="q"
-          type="text"
-          value={text}
-          placeholder="Ask about your products"
-          onInput={(e) => setText(e.currentTarget.value)}
-          autocomplete="off"
-        />
-        <button type="submit" class="primary" disabled={busy || !text.trim()}>
-          {busy ? "Checking…" : "Ask"}
-        </button>
+      <div class="dock dock-ask" ref={dock}>
+        <div class="suggest" role="group" aria-label="Suggested questions">
+          {ideas.map((s) => (
+            <button key={s} type="button" class="chip" onClick={() => void send(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+        <form
+          class="ask-bar"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(text);
+          }}
+        >
+          <label class="visually-hidden" for="q">
+            Your question
+          </label>
+          <input
+            id="q"
+            type="text"
+            value={text}
+            placeholder="Ask about your products"
+            onInput={(e) => setText(e.currentTarget.value)}
+            autocomplete="off"
+          />
+          <button type="submit" class="primary" disabled={busy || !text.trim()}>
+            {busy ? "Checking…" : "Ask"}
+          </button>
+        </form>
         {device.kind === "warming" ? (
           <p class="ask-status" role="status">
             Getting ready… (first time only)
           </p>
         ) : null}
-      </form>
+      </div>
     </section>
   );
 }

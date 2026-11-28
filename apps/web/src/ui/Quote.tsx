@@ -8,6 +8,27 @@ export const PhotoContext = createContext<{
   open: (urls: readonly string[], title: string) => void;
 }>({ photos: new Map(), open: () => undefined });
 
+/**
+ * The phrase in a label line that carries the meaning ("do not mix", "chlorine gas", "rinse with
+ * water"), bolded so the eye finds it. Display only: the line itself is shown exactly as printed.
+ */
+const KEY =
+  /(?<![\p{L}])(do not mix|never mix|not (?:be )?mixed|niet (?:samen )?(?:vermengen|mengen|gebruiken)|never use with|do not use (?:together|with)|nooit mengen|nicht (?:mit [\p{L} ]+ )?mischen|ne pas mélanger|chlorine gas|chloorgas|toxic gas(?:es)?|giftige gass?en|gevaarlijke gass?en|hazardous gases|dangerous gases|gaz dangereux|rinse (?:cautiously |immediately )?(?:with|thoroughly)[\p{L} ]*?water|(?:voorzichtig )?(?:af)?spoel(?:en)? (?:voorzichtig |onmiddellijk )?(?:met|grondig)[\p{L} ]*?water|call a poison (?:control )?cent(?:er|re)|antigifcentrum|do not induce vomiting|geen braken opwekken|keep out of (?:the )?reach of children|buiten (?:het )?bereik van kinderen)/iu;
+
+export function Emphasis({ text }: { text: string }) {
+  const m = KEY.exec(text);
+  if (!m || m.index === undefined) return <>{text}</>;
+  const i = m.index;
+  const j = i + m[0].length;
+  return (
+    <>
+      {text.slice(0, i)}
+      <strong>{text.slice(i, j)}</strong>
+      {text.slice(j)}
+    </>
+  );
+}
+
 /** A label line as printed (in its own language), the English under it, and the label photo as proof. */
 export function Quote({ c }: { c: Citation }) {
   const { photos, open } = useContext(PhotoContext);
@@ -16,16 +37,7 @@ export function Quote({ c }: { c: Citation }) {
   const backs = c.productId ? (photos.get(c.productId) ?? []) : [];
   const name = c.productName ?? "product";
   return (
-    <figure class={rule ? "quote quote-rule" : backs.length > 0 ? "quote quote-photo" : "quote"}>
-      <div class="quote-text">
-        <figcaption>{rule ? WORDS.generalRule : `From the ${name} label`}</figcaption>
-        <blockquote lang={c.language}>{c.original}</blockquote>
-        {translated ? (
-          <p class="quote-english" lang="en">
-            In English: {c.english}
-          </p>
-        ) : null}
-      </div>
+    <figure class={rule ? "quote quote-rule" : "quote"}>
       {backs.length > 0 ? (
         <button
           type="button"
@@ -34,28 +46,59 @@ export function Quote({ c }: { c: Citation }) {
           aria-label={`See the photo of the ${name} label`}
         >
           <img src={backs[0]} alt="" loading="lazy" />
+          <span class="proof-cap" aria-hidden="true">
+            Label
+          </span>
         </button>
       ) : null}
+      <div class="quote-text">
+        <figcaption>{rule ? WORDS.generalRule : `From the ${name} label`}</figcaption>
+        <blockquote lang={c.language}>
+          <Emphasis text={c.original} />
+        </blockquote>
+        {translated ? (
+          <p class="quote-english" lang="en">
+            <span class="muted">In English: </span>
+            <Emphasis text={c.english} />
+          </p>
+        ) : null}
+      </div>
     </figure>
   );
 }
 
-export function Quotes({ list, show = 2 }: { list: readonly Citation[]; show?: number }) {
-  const first = list.slice(0, show);
-  const rest = list.slice(show);
+/**
+ * At most `show` quote cards (the first ones are the most relevant), then "Show all N label lines".
+ * `keep` hides lines from the first view (e.g. other languages); they stay under "Show all".
+ */
+export function Quotes({
+  list,
+  show = 2,
+  keep,
+}: {
+  list: readonly Citation[];
+  show?: number;
+  keep?: ((c: Citation) => boolean) | undefined;
+}) {
+  if (list.length === 0) return null;
+  const kept = keep ? list.filter(keep) : list;
+  const first = (kept.length > 0 ? kept : list).slice(0, show);
+  const rest = list.filter((c) => !first.includes(c));
   return (
     <div class="quotes">
       {first.map((c, i) => (
         <Quote key={i} c={c} />
       ))}
       {rest.length > 0 ? (
-        <details>
+        <details class="more">
           <summary>
-            Show {rest.length} more label {rest.length === 1 ? "line" : "lines"}
+            Show all {list.length} label {list.length === 1 ? "line" : "lines"}
           </summary>
-          {rest.map((c, i) => (
-            <Quote key={i} c={c} />
-          ))}
+          <div class="quotes">
+            {rest.map((c, i) => (
+              <Quote key={i} c={c} />
+            ))}
+          </div>
         </details>
       ) : null}
     </div>

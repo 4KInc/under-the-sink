@@ -1,15 +1,13 @@
+import { useState } from "preact/hooks";
 import type { ShelfItem } from "../shelf/store";
-import { Badges } from "./Badges";
+import { HazardBadge } from "./Badges";
+import { useHeightVar, usePopover } from "./hooks";
+import { Mark } from "./Mark";
+import { DEFAULT_SAMPLES } from "./SamplesMenu";
 
-/** Simple drawn shapes by product form (never a photo of a brand). */
-function Shape({ name }: { name: string }) {
+/** Simple drawn shapes by product form, for products without a front photo. */
+export function Shape({ name }: { name: string }) {
   const n = name.toLowerCase();
-  const common = {
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": 2.2,
-    "stroke-linejoin": "round" as const,
-  };
   let d: string;
   if (/wipe/.test(n)) d = "M8 14h32v24H8z M14 14c0-4 4-6 10-6s10 2 10 6";
   else if (/spray|aerosol|insect|pest/.test(n)) d = "M16 18h16v24H16z M20 18v-6h10l4 4 M30 8h6";
@@ -19,41 +17,144 @@ function Shape({ name }: { name: string }) {
   else d = "M14 16h20v26H14z M19 16v-6h10v6";
   return (
     <svg class="shape" viewBox="0 0 48 48" aria-hidden="true">
-      <path d={d} {...common} />
+      <path d={d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
     </svg>
   );
 }
 
-function SampleButtons({
+function Tile({
+  item,
+  selected,
+  onToggle,
+  onRemove,
+}: {
+  item: ShelfItem;
+  selected: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
+}) {
+  const { open, setOpen, ref } = usePopover();
+  const r = item.record;
+  return (
+    <div
+      class={selected ? "tile is-selected" : "tile"}
+      ref={ref}
+      // Long-press on a phone (and right-click) opens the same menu as ⋯.
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setOpen(true);
+      }}
+    >
+      <button type="button" class="tile-select" aria-pressed={selected} onClick={onToggle}>
+        <span class="tile-photo">
+          {item.front ? (
+            <img src={item.front} alt="" loading="lazy" />
+          ) : (
+            <Shape name={`${r.name} ${r.productType.value}`} />
+          )}
+          {selected ? (
+            <span class="check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  d="M5 12.5l4.5 4.5L19 7.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                />
+              </svg>
+            </span>
+          ) : null}
+        </span>
+        <span class="tile-name">{r.name}</span>
+        <span class="tile-badge">
+          <HazardBadge r={r} />
+        </span>
+      </button>
+      <button
+        type="button"
+        class="tile-more"
+        aria-label={`More for ${r.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="5" cy="12" r="2.2" fill="currentColor" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+          <circle cx="19" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      </button>
+      {open ? (
+        <div class="menu" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onRemove();
+            }}
+          >
+            Remove {r.name}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Empty({
   samples,
+  onAdd,
   onSample,
-  label,
+  samplesError,
 }: {
   samples: readonly { id: string; name: string }[] | null;
+  onAdd: () => void;
   onSample: (id: string) => void;
-  label: (name: string) => string;
+  samplesError: string | null;
 }) {
-  const list =
-    samples && samples.length > 0
-      ? samples
-      : [
-          { id: "us", name: "US sample shelf" },
-          { id: "nl", name: "Dutch sample shelf" },
-        ];
+  const [picking, setPicking] = useState(false);
+  const list = samples && samples.length > 0 ? samples : DEFAULT_SAMPLES;
   return (
-    <>
-      {list.map((s) => (
-        <button key={s.id} type="button" class="secondary" onClick={() => onSample(s.id)}>
-          {label(s.name)}
+    <section class="screen empty">
+      <Mark size={72} />
+      <h2 class="screen-title">Your cleaning shelf is empty</h2>
+      <p class="lede">
+        Take two photos of each product: the front and the back label. I read each label once, then
+        answer from what's printed on it.
+      </p>
+      <div class="stack">
+        <button type="button" class="primary big" onClick={onAdd}>
+          Add a product
         </button>
-      ))}
-    </>
+        {picking ? (
+          <div class="sample-pick" role="group" aria-labelledby="sample-pick-title">
+            <p id="sample-pick-title">Which sample shelf?</p>
+            <div class="sample-pick-row">
+              {list.map((s) => (
+                <button key={s.id} type="button" class="secondary" onClick={() => onSample(s.id)}>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <button type="button" class="secondary" onClick={() => setPicking(true)}>
+            Try a sample shelf
+          </button>
+        )}
+      </div>
+      {samplesError ? <p class="note">{samplesError}</p> : null}
+    </section>
   );
 }
 
 export function ShelfScreen({
   items,
+  selected,
   samples,
+  wide,
+  onToggle,
   onAdd,
   onAsk,
   onSample,
@@ -62,7 +163,10 @@ export function ShelfScreen({
   saveProblem,
 }: {
   items: readonly ShelfItem[];
+  selected: readonly string[];
   samples: readonly { id: string; name: string }[] | null;
+  wide: boolean;
+  onToggle: (id: string) => void;
   onAdd: () => void;
   onAsk: () => void;
   onSample: (id: string) => void;
@@ -70,72 +174,74 @@ export function ShelfScreen({
   samplesError: string | null;
   saveProblem: boolean;
 }) {
-  if (items.length === 0) {
+  if (items.length === 0)
     return (
-      <section class="screen empty">
-        <h2 class="screen-title">Your cleaning shelf is empty</h2>
-        <p>
-          Take two photos of each product, the front and the back label. I read each label once,
-          then answer your questions from what's printed on it.
-        </p>
-        <div class="stack">
-          <button type="button" class="primary" onClick={onAdd}>
-            Add a product
-          </button>
-          <SampleButtons samples={samples} onSample={onSample} label={(n) => `Try the ${n}`} />
-        </div>
-        {samplesError ? <p class="note">{samplesError}</p> : null}
-      </section>
+      <Empty samples={samples} onAdd={onAdd} onSample={onSample} samplesError={samplesError} />
     );
-  }
   return (
-    <section class="screen">
+    <Grid
+      {...{ items, selected, wide, onToggle, onAdd, onAsk, onRemove, samplesError, saveProblem }}
+    />
+  );
+}
+
+function Grid({
+  items,
+  selected,
+  wide,
+  onToggle,
+  onAdd,
+  onAsk,
+  onRemove,
+  samplesError,
+  saveProblem,
+}: {
+  items: readonly ShelfItem[];
+  selected: readonly string[];
+  wide: boolean;
+  onToggle: (id: string) => void;
+  onAdd: () => void;
+  onAsk: () => void;
+  onRemove: (id: string) => void;
+  samplesError: string | null;
+  saveProblem: boolean;
+}) {
+  const dock = useHeightVar("--dock-h");
+  const n = selected.length;
+  return (
+    <section class="screen shelf-screen">
       <div class="screen-head">
         <h2 class="screen-title">Your cleaning shelf</h2>
         <p class="count">
-          {items.length} {items.length === 1 ? "product" : "products"}, saved on this device
+          {items.length} {items.length === 1 ? "product" : "products"}
+          {n > 0 ? `, ${n} selected` : ", saved on this device"}
         </p>
       </div>
-      <ul class="shelf">
-        {items.map(({ record: r, front }) => (
-          <li key={r.id} class="shelf-item">
-            {front ? (
-              <img class="thumb" src={front} alt={`Front of the ${r.name}`} />
-            ) : (
-              <span class="thumb thumb-glyph" aria-hidden="true">
-                <Shape name={`${r.name} ${r.productType.value}`} />
-              </span>
-            )}
-            <div class="shelf-text">
-              <h3>{r.name}</h3>
-              <Badges r={r} />
-            </div>
-            <button
-              type="button"
-              class="ghost remove"
-              aria-label={`Remove ${r.name}`}
-              onClick={() => onRemove(r.id)}
-            >
-              Remove
-            </button>
+      <p class="hint">
+        {wide
+          ? "Select products to ask about them together."
+          : "Tap products to ask about them together."}
+      </p>
+      <ul class="grid">
+        {items.map((i) => (
+          <li key={i.record.id}>
+            <Tile
+              item={i}
+              selected={selected.includes(i.record.id)}
+              onToggle={() => onToggle(i.record.id)}
+              onRemove={() => onRemove(i.record.id)}
+            />
           </li>
         ))}
+        <li>
+          <button type="button" class="tile tile-add" onClick={onAdd}>
+            <span class="plus" aria-hidden="true">
+              +
+            </span>
+            Add a product
+          </button>
+        </li>
       </ul>
-      <div class="stack">
-        <button type="button" class="primary" onClick={onAsk}>
-          Ask about these
-        </button>
-        <button type="button" class="secondary" onClick={onAdd}>
-          Add a product
-        </button>
-        {items.every((i) => i.sample) ? (
-          <SampleButtons
-            samples={samples}
-            onSample={onSample}
-            label={(n) => `Switch to the ${n}`}
-          />
-        ) : null}
-      </div>
       {saveProblem ? (
         <p class="note note-error" role="alert">
           This browser's storage is full, so the shelf may not be saved. Remove a product to make
@@ -143,6 +249,13 @@ export function ShelfScreen({
         </p>
       ) : null}
       {samplesError ? <p class="note">{samplesError}</p> : null}
+      {wide ? null : (
+        <div class="dock dock-cta" ref={dock}>
+          <button type="button" class="primary big" onClick={onAsk}>
+            {n > 0 ? `Ask about these (${n})` : "Ask about your shelf"}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

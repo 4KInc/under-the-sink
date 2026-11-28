@@ -11,6 +11,9 @@ import {
 } from "./shelf/store";
 import { AddScreen } from "./ui/AddScreen";
 import { AskScreen } from "./ui/AskScreen";
+import { useMedia } from "./ui/hooks";
+import { Mark } from "./ui/Mark";
+import { SamplesMenu } from "./ui/SamplesMenu";
 import { ShelfScreen } from "./ui/ShelfScreen";
 
 export interface DeviceLike {
@@ -42,6 +45,9 @@ export function App({ services }: { services: Services }) {
   const [samples, setSamples] = useState<SampleShelf[] | null>(null);
   const [samplesError, setSamplesError] = useState<string | null>(null);
   const [saveProblem, setSaveProblem] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  // Two columns on a wide screen: the shelf on the left, asking on the right.
+  const wide = useMedia("(min-width: 64rem)");
   const shelf = useMemo(() => items.map((i) => i.record), [items]);
 
   useEffect(() => services.device.subscribe(setDevice), [services.device]);
@@ -64,19 +70,74 @@ export function App({ services }: { services: Services }) {
       return;
     }
     setItems(s.items);
+    setSelected([]);
     setSamplesError(null);
+    setScreen("shelf");
   }
 
+  const sampleList = samples === null ? null : samples.map((s) => ({ id: s.id, name: s.name }));
+  const toggle = (id: string) =>
+    setSelected((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
+  const left =
+    screen === "add" ? (
+      <AddScreen
+        scan={(p, id) => services.scan(p, id)}
+        photos={async (front, back) => ({
+          front: services.thumbnail ? await services.thumbnail(front).catch(() => null) : null,
+          back: services.labelPhoto ? await services.labelPhoto(back).catch(() => null) : null,
+        })}
+        onCancel={() => setScreen("shelf")}
+        onAdded={(r, front, back) => {
+          setItems([...items, { record: r, front, backs: back ? [back] : [], sample: false }]);
+          setScreen("shelf");
+        }}
+      />
+    ) : (
+      <ShelfScreen
+        items={items}
+        selected={selected}
+        samples={sampleList}
+        wide={wide}
+        onToggle={toggle}
+        onAdd={() => setScreen("add")}
+        onAsk={() => setScreen("ask")}
+        onSample={useSample}
+        onRemove={(id) => {
+          setItems(items.filter((i) => i.record.id !== id));
+          setSelected((xs) => xs.filter((x) => x !== id));
+        }}
+        samplesError={samplesError}
+        saveProblem={saveProblem}
+      />
+    );
+  const ask = (
+    <AskScreen
+      items={items}
+      selected={selected}
+      device={device}
+      wide={wide}
+      onDownload={() => void services.device.download()}
+      onClearSelection={() => setSelected([])}
+      speak={services.speak ?? null}
+      ask={async (q) => (await services.ask(q, shelf)).answer}
+    />
+  );
+  const twoColumns = wide && items.length > 0;
+
   return (
-    <div class="app">
+    <div class={twoColumns ? "app app-wide" : "app"}>
       <header class="top">
-        <h1>Under the Sink</h1>
-        {items.length > 0 ? (
-          <nav aria-label="Screens">
+        <div class="brand">
+          <Mark size={36} />
+          <h1>Under the Sink</h1>
+        </div>
+        {items.length > 0 ? <SamplesMenu samples={sampleList} onPick={useSample} /> : null}
+        {items.length > 0 && !twoColumns ? (
+          <nav aria-label="Screens" class="tabs">
             <button
               type="button"
               class="tab"
-              aria-current={screen === "shelf" ? "page" : undefined}
+              aria-current={screen !== "ask" ? "page" : undefined}
               onClick={() => setScreen("shelf")}
             >
               Shelf
@@ -92,43 +153,14 @@ export function App({ services }: { services: Services }) {
           </nav>
         ) : null}
       </header>
-      <main>
-        {screen === "shelf" ? (
-          <ShelfScreen
-            items={items}
-            samples={samples === null ? null : samples.map((s) => ({ id: s.id, name: s.name }))}
-            onAdd={() => setScreen("add")}
-            onAsk={() => setScreen("ask")}
-            onSample={useSample}
-            onRemove={(id) => setItems(items.filter((i) => i.record.id !== id))}
-            samplesError={samplesError}
-            saveProblem={saveProblem}
-          />
-        ) : null}
-        {screen === "add" ? (
-          <AddScreen
-            scan={(p, id) => services.scan(p, id)}
-            photos={async (front, back) => ({
-              front: services.thumbnail ? await services.thumbnail(front).catch(() => null) : null,
-              back: services.labelPhoto ? await services.labelPhoto(back).catch(() => null) : null,
-            })}
-            onCancel={() => setScreen("shelf")}
-            onAdded={(r, front, back) => {
-              setItems([...items, { record: r, front, backs: back ? [back] : [], sample: false }]);
-              setScreen("shelf");
-            }}
-          />
-        ) : null}
-        {screen === "ask" ? (
-          <AskScreen
-            items={items}
-            device={device}
-            onDownload={() => void services.device.download()}
-            speak={services.speak ?? null}
-            ask={async (q) => (await services.ask(q, shelf)).answer}
-          />
-        ) : null}
-      </main>
+      {twoColumns ? (
+        <main class="columns">
+          <div class="col col-shelf">{left}</div>
+          <div class="col col-ask">{ask}</div>
+        </main>
+      ) : (
+        <main>{screen === "ask" && items.length > 0 ? ask : left}</main>
+      )}
       <footer class="bottom">
         <p>
           I only go by what the labels say. I'm not a substitute for the label or for Poison

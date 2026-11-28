@@ -67,8 +67,10 @@ describe("App", () => {
   it("empty shelf: title, add and sample buttons, no axe violations", async () => {
     const { container } = render(<App services={services()} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Under the Sink");
-    await screen.findByRole("button", { name: "Try the US sample shelf" });
     expect(screen.getByRole("button", { name: "Add a product" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try a sample shelf" }));
+    await screen.findByRole("button", { name: "US sample shelf" });
+    expect(screen.getByRole("button", { name: "Dutch sample shelf" })).toBeTruthy();
     await noViolations(container);
   });
 
@@ -82,7 +84,8 @@ describe("App", () => {
         })}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Try the Dutch sample shelf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try a sample shelf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Dutch sample shelf" }));
     await screen.findByText("The sample shelves aren't included in this copy of the app.");
   });
 
@@ -113,30 +116,49 @@ describe("App", () => {
         ],
       },
     ];
-    render(<App services={services({ loadSamples: async () => raw })} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Try the US sample shelf" }));
+    const { container } = render(<App services={services({ loadSamples: async () => raw })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try a sample shelf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "US sample shelf" }));
     await screen.findByText("Your cleaning shelf");
-    expect(screen.getByRole("img", { name: /^Front of the/ }).getAttribute("src")).toBe(
+    expect(container.querySelector(".tile-photo img")?.getAttribute("src")).toBe(
       "/samples/s1-front.jpg",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Switch to the Dutch sample shelf" }));
-    await screen.findByRole("button", { name: /^Remove ontkalker/ });
+    // Switching lives in the header's "Samples" menu.
+    fireEvent.click(screen.getByRole("button", { name: "Samples" }));
+    await noViolations(container);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Dutch sample shelf" }));
+    await screen.findByRole("button", { name: "More for ontkalker" });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("shelf lists products with hazard words; remove works", async () => {
+  it("shelf tiles: one hazard badge each, tap to select, remove from the ⋯ menu", async () => {
     const s = services({}, US_SHELF.slice(0, 3));
     const { container } = render(<App services={s} />);
     expect(screen.getByText(/^3 products/)).toBeTruthy();
-    expect(screen.getAllByText("bleach").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".tile .badge").length).toBeLessThanOrEqual(3);
+    expect(screen.getByRole("button", { name: "Ask about your shelf" })).toBeTruthy();
     await noViolations(container);
-    fireEvent.click(screen.getByRole("button", { name: "Remove chlorine bleach" }));
+    const tile = screen.getByRole("button", { name: /^chlorine bleach/ });
+    fireEvent.click(tile);
+    expect(tile.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Ask about these (1)" })).toBeTruthy();
+    expect(screen.getByText(/1 selected/)).toBeTruthy();
+    // Long-press (contextmenu) and ⋯ open the same menu.
+    fireEvent.contextMenu(tile);
+    expect(screen.getByRole("menuitem", { name: "Remove chlorine bleach" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More for chlorine bleach" }));
+    await noViolations(container);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove chlorine bleach" }));
     expect(screen.getByText(/^2 products/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask about your shelf" })).toBeTruthy();
   });
 
   it("ask: the dangerous pair is the first suggestion; the card shows the verdict, reason and label line", async () => {
     const s = services({}, US_SHELF);
     const { container } = render(<App services={s} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask about these" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask about your shelf" }));
     const first = screen
       .getAllByRole("button")
       .find((b) => b.textContent?.startsWith("Can I use the"));
@@ -240,13 +262,20 @@ describe("App", () => {
     });
     const { container } = render(<App services={s} />);
     fireEvent.click(screen.getByRole("button", { name: "Add a product" }));
-    const read = screen.getByRole("button", { name: "Read the label" }) as HTMLButtonElement;
-    expect(read.disabled).toBe(true);
+    // Two camera tiles; "Read the label" appears only once both photos are taken.
+    expect(screen.queryByRole("button", { name: "Read the label" })).toBeNull();
+    const inputs = container.querySelectorAll("input[type=file]");
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0]?.getAttribute("capture")).toBe("environment");
     await noViolations(container);
     const f = new File(["x"], "a.jpg", { type: "image/jpeg" });
-    for (const input of container.querySelectorAll("input[type=file]"))
-      fireEvent.change(input, { target: { files: [f] } });
-    fireEvent.click(read);
+    fireEvent.change(inputs[0] as Element, { target: { files: [f] } });
+    expect(screen.queryByRole("button", { name: "Read the label" })).toBeNull();
+    expect(screen.getByText("Now the back label.")).toBeTruthy();
+    fireEvent.change(inputs[1] as Element, { target: { files: [f] } });
+    expect(screen.getAllByText("Retake")).toHaveLength(2);
+    await noViolations(container);
+    fireEvent.click(screen.getByRole("button", { name: "Read the label" }));
     await screen.findByText("Your cleaning shelf");
     expect(s.scan).toHaveBeenCalled();
     const m = (s.storage as ReturnType<typeof memoryStorage>).m;
@@ -273,6 +302,45 @@ describe("App", () => {
       fireEvent.change(input, { target: { files: [f] } });
     fireEvent.click(screen.getByRole("button", { name: "Read the label" }));
     await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back to shelf" }));
+  });
+
+  it("reading the label shows progress", async () => {
+    let done: (v: never) => void = () => undefined;
+    const s = services({ scan: () => new Promise<never>((r) => (done = r)) });
+    const { container } = render(<App services={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a product" }));
+    const f = new File(["x"], "a.jpg", { type: "image/jpeg" });
+    const inputs = container.querySelectorAll("input[type=file]");
+    fireEvent.change(inputs[0] as Element, { target: { files: [f] } });
+    fireEvent.change(inputs[1] as Element, { target: { files: [f] } });
+    fireEvent.click(screen.getByRole("button", { name: "Read the label" }));
+    expect(screen.getByRole("status").textContent).toMatch(/Reading the label… about 20 s/);
+    expect(screen.queryByRole("button", { name: "Read the label" })).toBeNull();
+    void done;
+  });
+
+  it("desktop: shelf and ask side by side, no axe violations", async () => {
+    const mm = vi.fn((q: string) => ({
+      matches: q.includes("min-width"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    vi.stubGlobal("matchMedia", mm);
+    try {
+      const { container } = render(<App services={services({}, US_SHELF)} />);
+      await waitFor(() => expect(container.querySelector(".columns")).toBeTruthy());
+      expect(screen.getByText("Your cleaning shelf")).toBeTruthy();
+      expect(screen.getByText("Ask about your shelf")).toBeTruthy();
+      expect(screen.queryByRole("navigation", { name: "Screens" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /^chlorine bleach/ }));
+      expect(screen.getByRole("list", { name: "Asking about" }).textContent).toContain(
+        "chlorine bleach",
+      );
+      await noViolations(container);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
