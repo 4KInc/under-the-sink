@@ -34,3 +34,6 @@ apps/web/public/samples/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Screenshots of the app (real product photos with logos): never committed
+screenshots/
