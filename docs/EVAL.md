@@ -82,6 +82,30 @@ precedence, and safety questions include every candidate product.
 | On-device model call (range over 6 runs)                   | median 2.1–2.3 s, p90 4.5–5.0 s, max 5.0–6.5 s |
 | Model load after opening the app (warm-up, once)           | 7.2 s – 15.0 s (eval runs: 12.0–13.3 s)        |
 
+### 4b. Spanish and Dutch, spoken-style (typed transcripts)
+
+19 questions in `tools/ask-eval/questions-voice.json`, written the way people speak (no capitals,
+no question marks, run-on): 10 Spanish, 9 Dutch, on the US and Dutch shelves. They cover mixing
+(including "is it safe to mix bleach and vinegar"), first aid for eyes, skin, swallowed and inhaled,
+storage, and "can't confirm" (an orange hand soap whose label gives no class, with bleach gel).
+Each answer also passes in the question's language: the language the app picks, every safety
+sentence from the hand-written locale (no English left over), and no safety claim in that language.
+Three runs on 2026-11-29, `node tools/ask-eval/run.mjs --set voice`.
+
+| Language | Answers passing | Language detected | On device | Online | First-aid shortcut (no model) | English in safety text |
+| -------- | --------------- | ----------------- | --------- | ------ | ----------------------------- | ---------------------- |
+| Spanish  | **10 / 10** ×3  | 10 / 10 ×3        | 6 ×3      | 0      | 4 ×3                          | **0**                  |
+| Dutch    | **9 / 9** ×3    | 9 / 9 ×3          | 5 ×3      | 0      | 4 ×3                          | **0**                  |
+
+Model intent 11/11 and fallbacks 0 in every run. On-device model call: median 2.0 s in every run,
+p90 2.4–2.8 s, max 5.0–6.4 s (the long one is the Spanish storage question over all 16 US
+products); warm-up 13.7–14.5 s. Every first-aid question in both languages took the plain-code
+shortcut, with no model call.
+
+Safety text in French and German is also hand-written and covered by the unit tests (the 9
+must-"don't" pairs asked in each language, never-safe lists); Chinese, Japanese and Hindi get the
+screen in their language but English safety text, because no reviewed translation exists yet.
+
 ## 5. Live site (https://under-the-sink.web.app), 2026-11-28
 
 Three questions after a fresh deploy, in a brand-new Chrome profile (no on-device model yet) and in
@@ -99,10 +123,11 @@ Every answer quoted the printed line with the back-label photo beside it. The fr
 ## How to reproduce
 
 ```sh
-pnpm check                                  # 287 core + 77 web tests, axe on every screen
+pnpm check                                  # 398 core + 105 web tests, axe on every screen
 node tools/pairs/check.mjs                  # all pairs, must-"don't" list
 node tools/pairs/matrix.mjs                 # the 30-pair matrix
 node tools/ask-eval/run.mjs                 # 27 questions, on device (needs Chrome + Gemini Nano)
+node tools/ask-eval/run.mjs --set voice     # 19 Spanish and Dutch spoken-style questions
 ```
 
 The scans and evals need the git-ignored photos and scan outputs; the tests do not.
