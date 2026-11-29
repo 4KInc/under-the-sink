@@ -331,6 +331,9 @@ fun composeAnswer(
     source: String? = "on_device",
 ): AskAnswer {
     @Suppress("NAME_SHADOWING") val question = nfc(question)
+    // Defence in depth (port of ask.ts): the model's output is checked here too, not only by
+    // callers; anything outside the schema → plain code alone.
+    @Suppress("NAME_SHADOWING") val model = model?.let { (parseUnderstanding(it.toJson(), shelf) as? ParseResult.Ok)?.value }
     val words = keywordUnderstanding(question, shelf)
     val m: Understanding? = model?.let { mo ->
         Understanding(

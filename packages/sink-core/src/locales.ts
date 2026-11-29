@@ -933,5 +933,8 @@ export const ENGLISH_SAFETY: SafetyStrings = EN_SAFETY;
 
 /** Fill {placeholders}. */
 export function fill(template: string, values: Readonly<Record<string, string | number>>): string {
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
+  // Own keys only: "{constructor}" or "{toString}" must never resolve to a built-in.
+  return template.replace(/\{(\w+)\}/g, (m, k: string) =>
+    Object.hasOwn(values, k) ? String(values[k]) : m,
+  );
 }

@@ -688,6 +688,32 @@ asked.forEach((q, i) => {
   const m = 1 + (i % (models.length - 1));
   composeInputs.push({ q, shelf, model: models[m], source: m % 2 ? "on_device" : "in_cloud" });
 });
+// Model output a caller didn't validate: composeAnswer checks it itself and falls back to plain
+// code when anything is outside the schema.
+const BAD_MODELS = (shelf) => {
+  const s = shelfOf(shelf);
+  return [
+    {
+      intent: "mixing",
+      products: [s[0].id, s[1].id],
+      chemicals: ["chlorine_gas"],
+      exposure: "unknown",
+    },
+    { intent: "mix_them", products: [s[0].id, s[1].id], chemicals: [], exposure: "unknown" },
+    { intent: "first_aid", products: [s[0].id], chemicals: [], exposure: "nose" },
+    { intent: "mixing", products: ["nope", "also-nope"], chemicals: [], exposure: "unknown" },
+    { intent: "mixing", products: [], chemicals: ["acid", "toString"], exposure: "unknown" },
+  ];
+};
+for (const q of [
+  "can I use the bleach and the toilet cleaner together?",
+  "¿Puedo mezclar la lejía con ácido?",
+  "mijn kind heeft wc-gel in de ogen gekregen",
+  "what should I be careful with?",
+])
+  for (const shelf of ["US", "NL"])
+    for (const model of BAD_MODELS(shelf))
+      composeInputs.push({ q, shelf, model, source: "on_device" });
 const seenCompose = new Set();
 const composed = [];
 for (const c of composeInputs) {
@@ -963,6 +989,8 @@ const TEMPLATES = [
   "{n} items, {x}",
   "{}",
   "plain",
+  // Own keys only: built-in names must never resolve.
+  "{constructor} {toString} {__proto__} {hasOwnProperty} {valueOf} {a}",
 ];
 const VALUES = [
   {
@@ -981,6 +1009,7 @@ const VALUES = [
   { n: 1e21, x: -0 },
   { n: 123456789012, x: 1e-7 },
   { a: "$&", b: "$1" },
+  { constructor: "own constructor", toString: "own toString", a: "x" },
   {},
 ];
 for (const t of TEMPLATES.sort())

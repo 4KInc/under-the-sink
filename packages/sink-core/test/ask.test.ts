@@ -13,6 +13,8 @@ import {
   type AskSection,
   type LabelRecord,
   type Understanding,
+  fill,
+  type ModelUnderstanding,
 } from "../src/index.js";
 import { ALL, bleach, descaler, NL_SHELF, US_SHELF } from "./fixtures.js";
 
@@ -371,5 +373,45 @@ describe("composeAnswer", () => {
         expect(shownText(composeAnswer(q, shelf, null)).filter(containsSafetyClaim)).toEqual([]);
       }
     }
+  });
+});
+
+describe("composeAnswer checks the model's output itself", () => {
+  const q = "can I use the bleach and the toilet cleaner together?";
+  const plain = composeAnswer(q, US_SHELF, null);
+  const bad = [
+    { intent: "mixing", products: [], chemicals: ["chlorine_gas"], exposure: "unknown" },
+    { intent: "mix_them", products: [], chemicals: [], exposure: "unknown" },
+    { intent: "first_aid", products: [], chemicals: [], exposure: "nose" },
+    { intent: "mixing", products: ["nope"], chemicals: [], exposure: "unknown" },
+  ];
+  for (const m of bad) {
+    it(`unvalidated ${JSON.stringify(m)} → plain code`, () => {
+      const a = composeAnswer(q, US_SHELF, m as unknown as ModelUnderstanding);
+      expect(a.sections).toEqual(plain.sections);
+      expect(a.productIds).toEqual(plain.productIds);
+      expect(shownText(a).join(" ")).not.toMatch(/undefined|chlorine_gas|nope/);
+    });
+  }
+  it("valid output is still used", () => {
+    const m: ModelUnderstanding = {
+      intent: "mixing",
+      products: [],
+      chemicals: ["acid"],
+      exposure: "unknown",
+    };
+    const a = composeAnswer("¿y con esto?", US_SHELF.slice(0, 1), m);
+    expect(a.sections[0]?.kind).toBe("mix");
+  });
+});
+
+describe("fill uses own keys only", () => {
+  it("built-in names are left as written", () => {
+    expect(fill("{constructor} {toString} {__proto__} {hasOwnProperty} {a}", { a: "x" })).toBe(
+      "{constructor} {toString} {__proto__} {hasOwnProperty} x",
+    );
+  });
+  it("an own key of that name still fills", () => {
+    expect(fill("{constructor}", { constructor: "c" })).toBe("c");
   });
 });

@@ -409,6 +409,13 @@ export function composeAnswer(
   inferenceSource?: string,
 ): AskAnswer {
   question = nfc(question);
+  // Defence in depth: the model's output is checked here too, not only by callers. Anything
+  // outside the schema (an unknown intent, chemical or exposure; products not on this shelf) and
+  // the answer comes from plain code alone, exactly as when the model's JSON is invalid.
+  if (modelOut !== null) {
+    const checked = parseUnderstanding(modelOut, shelf);
+    modelOut = checked.ok ? checked.value : null;
+  }
   const words = keywordUnderstanding(question, shelf);
   // Plain code decides the language, and storage when the question plainly says "store".
   const model: Understanding | null = modelOut
