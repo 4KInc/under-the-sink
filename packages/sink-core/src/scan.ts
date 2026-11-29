@@ -5,6 +5,7 @@
  * never a guess, so the safety layer sees the gap and says "I can't confirm what's in it".
  */
 import { nfc } from "./text.js";
+import { requireEvidence } from "./evidence.js";
 import {
   COLORS,
   CONTAINERS,
@@ -266,39 +267,43 @@ export function fromRawLabel(raw: unknown, id: string): ScannedLabel {
     : [];
 
   const region = raw["region"];
-  return {
-    id,
-    name: str(raw["name"]) || "unnamed product",
-    productType: { value: str(raw["productType"]), confidence: conf(c, "productType") },
-    activeIngredients: {
-      value: strs(raw["activeIngredients"]),
-      confidence: conf(c, "activeIngredients"),
+  const cited = str(raw["hazardEvidence"]);
+  return requireEvidence(
+    {
+      id,
+      name: str(raw["name"]) || "unnamed product",
+      productType: { value: str(raw["productType"]), confidence: conf(c, "productType") },
+      activeIngredients: {
+        value: strs(raw["activeIngredients"]),
+        confidence: conf(c, "activeIngredients"),
+      },
+      hazardClasses: { value: classes, confidence: classConf },
+      isDrainCleaner: {
+        value: raw["isDrainCleaner"] === true,
+        confidence: conf(c, "isDrainCleaner"),
+      },
+      signalWord: { value: signal, printed: printedSignal, confidence: conf(c, "signalWord") },
+      pictograms: {
+        value: [...new Set(strs(raw["pictograms"]).map((p) => p.toUpperCase()))].filter((p) =>
+          GHS.test(p),
+        ),
+        confidence: conf(c, "pictograms"),
+      },
+      hStatements: { value: hs, confidence: conf(c, "hStatements") },
+      mixingWarnings: {
+        value: lines(raw["mixingWarnings"], language),
+        confidence: conf(c, "mixingWarnings"),
+      },
+      firstAid: { value: lines(raw["firstAid"], language), confidence: conf(c, "firstAid") },
+      storage: { value: lines(raw["storage"], language), confidence: conf(c, "storage") },
+      language,
+      region: region === "US" || region === "EU" ? region : "other",
+      hazardEvidence: cited,
+      unreadable: str(raw["unreadable"]),
+      ...(appearance(raw["appearance"])
+        ? { appearance: appearance(raw["appearance"]) as Appearance }
+        : {}),
     },
-    hazardClasses: { value: classes, confidence: classConf },
-    isDrainCleaner: {
-      value: raw["isDrainCleaner"] === true,
-      confidence: conf(c, "isDrainCleaner"),
-    },
-    signalWord: { value: signal, printed: printedSignal, confidence: conf(c, "signalWord") },
-    pictograms: {
-      value: [...new Set(strs(raw["pictograms"]).map((p) => p.toUpperCase()))].filter((p) =>
-        GHS.test(p),
-      ),
-      confidence: conf(c, "pictograms"),
-    },
-    hStatements: { value: hs, confidence: conf(c, "hStatements") },
-    mixingWarnings: {
-      value: lines(raw["mixingWarnings"], language),
-      confidence: conf(c, "mixingWarnings"),
-    },
-    firstAid: { value: lines(raw["firstAid"], language), confidence: conf(c, "firstAid") },
-    storage: { value: lines(raw["storage"], language), confidence: conf(c, "storage") },
-    language,
-    region: region === "US" || region === "EU" ? region : "other",
-    hazardEvidence: str(raw["hazardEvidence"]),
-    unreadable: str(raw["unreadable"]),
-    ...(appearance(raw["appearance"])
-      ? { appearance: appearance(raw["appearance"]) as Appearance }
-      : {}),
-  };
+    cited,
+  );
 }

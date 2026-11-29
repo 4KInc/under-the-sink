@@ -107,4 +107,20 @@ export interface LabelRecord {
   appearance?: Appearance;
   /** Generic name in other languages ({ es: "lejía con cloro" }), when known. Display only. */
   names?: Partial<Record<string, string>>;
+  /**
+   * Set by the evidence rule on cloud reads: the printed thing behind each kept class, and the
+   * claimed classes that had none (now "unknown"). Absent on records written by hand.
+   */
+  hazardBasis?: {
+    hazardClass: HazardClass;
+    source:
+      | "signalWord"
+      | "pictogram"
+      | "hStatements"
+      | "mixingWarnings"
+      | "activeIngredients"
+      | "hazardEvidence";
+    text: string;
+  }[];
+  hazardDropped?: HazardClass[];
 }

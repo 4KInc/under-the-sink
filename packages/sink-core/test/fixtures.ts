@@ -213,3 +213,96 @@ export const ALL = [
   rubbingAlcohol,
   peroxide,
 ];
+
+// ---- Raw cloud reads for the evidence rule (fromRawLabel input): see evidence.test.ts.
+export const EVIDENCE_RAWS = {
+  // The Pixel gate's orange hand soap: nothing printed but the name, read as a surfactant.
+  orangeSoap: {
+    name: "hand soap",
+    productType: "liquid hand soap",
+    activeIngredients: [],
+    hazardClasses: ["enzyme_or_surfactant"],
+    hazardEvidence: "liquid hand soap",
+    signalWord: "",
+    pictograms: [],
+    language: "nl",
+    region: "EU",
+    confidence: { hazardClasses: 0.9 },
+  },
+  bleachGel: {
+    name: "bleach toilet cleaner gel",
+    productType: "toilet cleaner gel",
+    activeIngredients: ["natriumhypochloriet", "natriumhydroxide"],
+    hazardClasses: ["hypochlorite"],
+    hazardEvidence: "Bevat: natriumhypochloriet",
+    signalWord: "Gevaar",
+    pictograms: ["GHS05"],
+    mixingWarnings: [
+      {
+        original: "Niet gebruiken in combinatie met andere producten.",
+        language: "nl",
+        english: "Do not use with other products.",
+      },
+    ],
+    language: "nl",
+    region: "EU",
+    confidence: { hazardClasses: 0.95 },
+  },
+  // A corrosion pictogram and nothing else: keeps acid (GHS05 covers it), not solvent.
+  pictogramOnly: {
+    name: "descaler",
+    hazardClasses: ["acid", "solvent"],
+    pictograms: ["GHS05"],
+    language: "nl",
+    region: "EU",
+    confidence: { hazardClasses: 0.9 },
+  },
+  // The reader says acid; nothing printed backs it.
+  acidNoEvidence: {
+    name: "toilet cleaner",
+    activeIngredients: ["Aqua", "Parfum"],
+    hazardClasses: ["acid"],
+    hazardEvidence: "toilet cleaner",
+    language: "en",
+    region: "US",
+    confidence: { hazardClasses: 0.9 },
+  },
+  // Dutch compound: "melkzuur" (lactic acid), no signal word or pictogram.
+  lacticAcid: {
+    name: "disinfectant spray",
+    activeIngredients: ["Melkzuur (EC 200-018-0): 0,42 g/100 g"],
+    hazardClasses: ["acid"],
+    language: "nl",
+    region: "EU",
+    confidence: { hazardClasses: 0.9 },
+  },
+  // "Zuurstofbleekmiddel" is oxygen bleach: not acid, not chlorine bleach.
+  oxygenBleach: {
+    name: "dishwasher pods",
+    activeIngredients: ["15-30% Zuurstofbleekmiddelen", "Enzymen"],
+    hazardClasses: ["acid", "hypochlorite", "hydrogen_peroxide", "enzyme_or_surfactant"],
+    language: "nl",
+    region: "EU",
+    confidence: { hazardClasses: 0.9 },
+  },
+  // Quaternary "ammonium chloride" is not ammonia.
+  quatsNotAmmonia: {
+    name: "disinfecting wipes",
+    activeIngredients: ["Didecyl dimethyl ammonium chloride 0.05%"],
+    hazardClasses: ["ammonia", "quaternary_ammonium"],
+    language: "en",
+    region: "US",
+    confidence: { hazardClasses: 0.9 },
+  },
+  // Named only in a printed statement.
+  hStatementOnly: {
+    name: "bleach",
+    hazardClasses: ["hypochlorite"],
+    hStatements: [
+      { code: "EUH031", original: "Bevat natriumhypochloriet.", language: "nl", english: "" },
+    ],
+    language: "nl",
+    region: "EU",
+    confidence: { hazardClasses: 0.9 },
+  },
+} as const;

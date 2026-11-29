@@ -203,7 +203,8 @@ fun fromRawLabel(raw: JsonElement?, id: String): LabelRecord {
     }
 
     val region = JsonUtil.stringOrNull(raw["region"])
-    return LabelRecord(
+    val cited = jstr(raw["hazardEvidence"])
+    return requireEvidence(LabelRecord(
         id = id,
         name = jstr(raw["name"]).ifEmpty { "unnamed product" },
         productType = Conf(jstr(raw["productType"]), conf(c, "productType")),
@@ -221,8 +222,8 @@ fun fromRawLabel(raw: JsonElement?, id: String): LabelRecord {
         storage = Conf(lines(raw["storage"], language), conf(c, "storage")),
         language = language,
         region = if (region == "US" || region == "EU") region else "other",
-        hazardEvidence = jstr(raw["hazardEvidence"]),
+        hazardEvidence = cited,
         unreadable = jstr(raw["unreadable"]),
         appearance = appearance(raw["appearance"]),
-    )
+    ), cited)
 }

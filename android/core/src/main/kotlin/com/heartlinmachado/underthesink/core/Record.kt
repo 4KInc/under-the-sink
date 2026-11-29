@@ -114,6 +114,10 @@ data class LabelRecord(
     val names: Map<String, String>? = null,
     val hazardEvidence: String? = null,
     val unreadable: String? = null,
+    /** Set by the evidence rule on cloud reads: what justified each kept class. */
+    val hazardBasis: List<HazardBasis>? = null,
+    /** Claimed classes without printed evidence (now "unknown"). */
+    val hazardDropped: List<String>? = null,
 ) {
     fun toJson(): JsonObject {
         fun lines(c: Conf<List<PrintedLine>>) = obj("value" to arr(c.value.map { it.toJson() }), "confidence" to num(c.confidence))
@@ -137,6 +141,8 @@ data class LabelRecord(
             "unreadable" to unreadable?.let { str(it) },
             "appearance" to appearance?.toJson(),
             "names" to names?.let { JsonUtil.strMap(it) },
+            "hazardBasis" to hazardBasis?.let { b -> arr(b.map { it.toJson() }) },
+            "hazardDropped" to hazardDropped?.let { strs(it) },
         )
     }
 
@@ -174,6 +180,8 @@ data class LabelRecord(
                 },
                 hazardEvidence = JsonUtil.stringOrNull(o["hazardEvidence"]),
                 unreadable = JsonUtil.stringOrNull(o["unreadable"]),
+                hazardBasis = (o["hazardBasis"] as? JsonArray)?.map { HazardBasis.fromJson(it) },
+                hazardDropped = (o["hazardDropped"] as? JsonArray)?.map { it.jsonPrimitive.content },
             )
         }
     }

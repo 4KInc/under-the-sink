@@ -215,6 +215,10 @@ const SHELVES = {
   LOOKS: [bleach, sprayGlass, blueDish, orangeDish, greenPump],
   NAMED: [namedBleach, namedToilet, namedDescaler, namedDish, rubbingAlcohol],
   MIXED: [signalBleach, signalGel, multiLang, toiletTyped, drainLye, drainAcid, pods, peroxide],
+  // Cloud reads through the evidence rule (orange soap → unknown, bleach gel keeps its class…).
+  EVIDENCE: Object.entries(fx.EVIDENCE_RAWS).map(([k, v]) =>
+    core.fromRawLabel(JSON.parse(JSON.stringify(v)), `ev-${k}`),
+  ),
   // Two hand soaps: a sample one with names written out and an unknown one from a cloud read.
   SOAPS: [
     fx.bleachGel,
@@ -799,6 +803,15 @@ const BAD_MODELS = (shelf) => {
   ];
 };
 for (const q of [
+  "can I use the bleach toilet cleaner gel and the hand soap together?",
+  "can I use the bleach toilet cleaner gel and the toilet cleaner together?",
+  "can I use the bleach toilet cleaner gel and the disinfectant spray together?",
+  "mag ik de bleekgel en de handzeep samen gebruiken?",
+  "can I mix the descaler and the dishwasher pods?",
+  "can I use the disinfecting wipes with the bleach?",
+])
+  composeInputs.push({ q, shelf: "EVIDENCE", model: null, source: null });
+for (const q of [
   "puedo usar el jabón de manos naranja con el gel con lejía",
   "mag ik de oranje handzeep samen met de bleekgel gebruiken",
   "can I use the orange hand soap with the bleach gel?",
@@ -1328,6 +1341,7 @@ const RAWS = [
     "confPercent",
     { ...RAW, confidence: { ...RAW.confidence, hazardClasses: 100, productType: 1.0000001 } },
   ],
+  ...Object.entries(fx.EVIDENCE_RAWS).map(([k, v]) => [`evidence-${k}`, v]),
   ["array", []],
   ["null", null],
   ["string", "label"],

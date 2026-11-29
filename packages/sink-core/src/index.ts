@@ -10,3 +10,4 @@ export * from "./badge.js";
 export * from "./locales.js";
 export * from "./localize.js";
 export * from "./text.js";
+export * from "./evidence.js";
