@@ -400,6 +400,30 @@ describe("App", () => {
     }
   });
 
+  it("only the shelf card shortens a name: verdict, Why rows and Read aloud use the full name", async () => {
+    const long = "heavy duty toilet bowl cleaner gel with fresh scent";
+    const shelf = US_SHELF.map((r) => (r.id === "us-toilet" ? { ...r, name: long } : r));
+    const s = services({}, shelf);
+    const { container } = render(<App services={s} />);
+    const tileName = container.querySelector(".tile-name[aria-hidden=true]");
+    expect(tileName?.textContent).not.toBe(long);
+    expect(screen.getByRole("button", { name: new RegExp(`^${long}`) })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    fireEvent.input(screen.getByLabelText("Your question"), {
+      target: { value: "Can I use the chlorine bleach and the toilet bowl cleaner together?" },
+    });
+    fireEvent.submit(screen.getByLabelText("Your question").closest("form") as HTMLFormElement);
+    await screen.findByRole("heading", { name: "Don't use these together" });
+    const card = container.querySelector(".answer") as HTMLElement;
+    expect(card.querySelector(".verdict-card")?.textContent).toContain(long);
+    const why = [...card.querySelectorAll(".quote figcaption")].map((f) => f.textContent);
+    expect(why).toContain(`From the ${long} label`);
+    fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
+    const spoken = (s.speak as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string;
+    expect(spoken).toContain(long);
+    expect(card.textContent).not.toContain("…");
+  });
+
   it("reading the label shows progress", async () => {
     let done: (v: never) => void = () => undefined;
     const s = services({ scan: () => new Promise<never>((r) => (done = r)) });

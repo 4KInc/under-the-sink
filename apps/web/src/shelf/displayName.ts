@@ -1,15 +1,40 @@
 /**
- * The name on a shelf card: at most two lines of whole words, never cut mid-word with "…".
- * Full name if it fits; else without its "and…/with…" tail; else the leading words that fit.
+ * The name on a shelf card: whole words, never cut mid-word with "…", and never without a word
+ * that names a chemical or hazard ("bleach", "ammonia", "citric acid", "bleek"). Order:
+ *   full name if it fits on two lines;
+ *   without its "and…/with…" tail, if that loses no chemical word;
+ *   trailing non-chemical words dropped, if that keeps every chemical word and reads whole;
+ *   otherwise the full name on a third line (that card only), trimmed of non-chemical words only
+ *   if even three lines aren't enough.
  * About 13 characters fit on a card line at the app's 19 px bold type (phone and desktop).
+ * Display only: answers, quotes and Read aloud always use the full name.
  */
+import { namedKinds } from "@sink/core";
+
 export const LINE_CHARS = 13;
+
+/** Words the core's vocabulary doesn't name on their own (UI only; the core is unchanged). */
+const MORE_CHEMICALS =
+  /^(lye|loog|hydroxides?|hydroxyde|hidr[óo]xido|hydroxid|ammonium|ammoniak\w*|amonio|solvents?|solvant|oplosmiddel\w*|disolvente|l[öo]sungsmittel|enzymes?|enzym\w*|enzima\w*|quats?|caustic|bijtend\w*|soude|sosa|natron\w*|citric|citroenzuur|zitronens[äa]ure|[áa]cido|chlor\w*|cloro)$/i;
+
+const words = (t: string) => t.split(/\s+/).filter(Boolean);
+
+/** Does this word name an active ingredient or hazard? Uses the safety core's own vocabulary. */
+export function isChemicalWord(w: string): boolean {
+  const bare = w.replace(/[^\p{L}\p{N}-]/gu, "");
+  return (
+    bare.length > 0 &&
+    (namedKinds(bare).size > 0 ||
+      bare.split("-").some((part) => namedKinds(part).size > 0 || MORE_CHEMICALS.test(part)) ||
+      MORE_CHEMICALS.test(bare))
+  );
+}
 
 /** Greedy word wrap: does `text` fit in `lines` lines of `width` characters? */
 export function fits(text: string, lines = 2, width = LINE_CHARS): boolean {
   let used = 1;
   let line = 0;
-  for (const w of text.split(/\s+/).filter(Boolean)) {
+  for (const w of words(text)) {
     if (w.length > width) return false;
     if (line === 0) line = w.length;
     else if (line + 1 + w.length <= width) line += 1 + w.length;
@@ -21,12 +46,42 @@ export function fits(text: string, lines = 2, width = LINE_CHARS): boolean {
   return used <= lines;
 }
 
+const CONNECTIVE = /^(and|with|met|en|avec|et|mit|und|con|y)$/i;
+
+/** Drop trailing non-chemical words (never a chemical word) until it fits; null if it can't. */
+function trim(text: string, lines: number): string | null {
+  const w = words(text);
+  while (!fits(w.join(" "), lines)) {
+    let i = w.length - 1;
+    while (i > 0 && isChemicalWord(w[i] as string)) i--;
+    if (i <= 0) return null;
+    w.splice(i, 1);
+  }
+  // Never end on a dangling "with" / "and".
+  while (w.length > 1 && CONNECTIVE.test(w[w.length - 1] as string)) w.pop();
+  return w.join(" ");
+}
+
 export function displayName(name: string): string {
-  const full = name.trim();
+  const full = words(name).join(" ");
   if (fits(full)) return full;
-  const noTail = full.replace(/\s+(and|with|met|en)\s.*$/i, "");
-  if (fits(noTail)) return noTail;
-  const words = noTail.split(/\s+/);
-  while (words.length > 1 && !fits(words.join(" "))) words.pop();
-  return words.join(" ");
+  const chemicals = words(full).filter(isChemicalWord);
+  const keepsAll = (t: string) => chemicals.every((c) => words(t).includes(c));
+
+  const noTail = full.replace(/\s+(and|with|met|en|avec|et|mit|und|con|y)\s.*$/i, "");
+  if (fits(noTail) && keepsAll(noTail)) return noTail;
+
+  // Trimming may only remove words after the last chemical word ("…bleach spray" → "…bleach"),
+  // so the name still reads whole.
+  const trimmed = trim(noTail, 2);
+  if (trimmed && keepsAll(trimmed) && fullPrefix(full, trimmed)) return trimmed;
+
+  // A chemical word would be lost on two lines: allow a third line at this card.
+  if (fits(full, 3)) return full;
+  return trim(full, 3) ?? full;
+}
+
+/** Is `short` the start of `full` (so only trailing words were dropped)? */
+function fullPrefix(full: string, short: string): boolean {
+  return full === short || full.startsWith(`${short} `);
 }

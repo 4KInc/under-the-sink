@@ -2,7 +2,7 @@ import type { LabelRecord } from "@sink/core";
 import { describe, expect, it } from "vitest";
 import { loadShelf, sampleShelves, saveShelf, STORAGE_KEY } from "../src/shelf/store";
 import { suggestions } from "../src/shelf/suggest";
-import { displayName, fits } from "../src/shelf/displayName";
+import { displayName, fits, isChemicalWord } from "../src/shelf/displayName";
 import { duplicateOf, sameProduct } from "../src/shelf/duplicate";
 import { earlierLabel, isCurrent, stillOnShelf } from "../src/ui/AskScreen";
 import { NL_SHELF, US_SHELF } from "../../../packages/sink-core/test/fixtures";
@@ -144,6 +144,61 @@ describe("card names: two lines of whole words, never an ellipsis", () => {
     expect(displayName(name)).toBe(shown);
     expect(fits(displayName(name))).toBe(true);
     expect(displayName(name)).not.toContain("…");
+  });
+});
+
+describe("card names never drop a chemical or hazard word", () => {
+  it.each([
+    ["toilet bowl cleaner with bleach", "bleach"],
+    ["glass cleaner with ammonia", "ammonia"],
+    ["descaler with citric acid", "acid"],
+    ["wc-reiniger met bleek", "bleek"],
+    ["heavy duty toilet bowl cleaner gel with bleach", "bleach"],
+    ["kitchen degreaser spray with sodium hydroxide", "hydroxide"],
+    ["window and glass cleaner with ammonia and fresh scent", "ammonia"],
+    ["nettoyant WC avec javel", "javel"],
+  ])("%j keeps %j", (name, word) => {
+    const shown = displayName(name);
+    expect(shown.split(" ")).toContain(word);
+    expect(fits(shown, 3)).toBe(true);
+    expect(shown).not.toContain("…");
+  });
+
+  it("uses a third line only when two would lose the chemical word", () => {
+    expect(displayName("toilet bowl cleaner with bleach")).toBe("toilet bowl cleaner with bleach");
+    expect(fits("toilet bowl cleaner with bleach", 2)).toBe(false);
+    // Nothing chemical in the dropped part: still two lines.
+    expect(fits(displayName("all-purpose cleaner disinfectant spray"), 2)).toBe(true);
+  });
+
+  it("recognises the core's words in several languages", () => {
+    for (const w of [
+      "bleach",
+      "Chlorine",
+      "hypochlorite",
+      "ammonia",
+      "acid",
+      "vinegar",
+      "azijn",
+      "peroxide",
+      "lye",
+      "hydroxide",
+      "quats",
+      "ammonium",
+      "solvent",
+      "enzymes",
+      "bleek",
+      "javel",
+      "lejía",
+      "zuur",
+      "vinaigre",
+      "Essig",
+      "ammoniak",
+      "wc-bleek",
+    ])
+      expect(isChemicalWord(w), w).toBe(true);
+    for (const w of ["toilet", "cleaner", "spray", "glass", "with", "zuurstof", "fresh"])
+      expect(isChemicalWord(w), w).toBe(false);
   });
 });
 
