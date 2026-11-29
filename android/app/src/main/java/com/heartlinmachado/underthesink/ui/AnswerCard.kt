@@ -52,6 +52,7 @@ import com.heartlinmachado.underthesink.core.LOCALES
 import com.heartlinmachado.underthesink.core.fill
 import com.heartlinmachado.underthesink.core.safetyStrings
 import com.heartlinmachado.underthesink.core.shownText
+import com.heartlinmachado.underthesink.core.virtualName
 import com.heartlinmachado.underthesink.voice.Segment
 import com.heartlinmachado.underthesink.voice.Speaker
 
@@ -66,10 +67,14 @@ private fun ProductPhoto(id: String, modifier: Modifier = Modifier) {
     val card = LocalCard.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Sink.s1)) {
         val front = card.frontOf(id)
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Sink.rInner))) {
+        // A chemical the question named that isn't on the shelf ("vinegar"): no photo, and said so.
+        val off = id.startsWith("virtual:")
+        val tile = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Sink.rInner))
+        Box(if (off) tile.border(BorderStroke(2.dp, Sink.muted), RoundedCornerShape(Sink.rInner)) else tile) {
             if (front != null) SavedPhoto(front, Modifier.matchParentSize(), maxEdge = 400) else ProductShape(Modifier.matchParentSize())
         }
         Text(card.nameOf(id), style = Sink.strong.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph), textAlign = TextAlign.Center)
+        if (off) Text(LOCALES.getValue(card.lang).ui.notOnShelf, style = Sink.small, textAlign = TextAlign.Center)
     }
 }
 

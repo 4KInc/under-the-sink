@@ -64,6 +64,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -78,6 +80,7 @@ import com.heartlinmachado.underthesink.core.fill
 import com.heartlinmachado.underthesink.core.localizeAnswer
 import com.heartlinmachado.underthesink.core.nameIn
 import com.heartlinmachado.underthesink.core.suggestions
+import com.heartlinmachado.underthesink.core.virtualName
 import com.heartlinmachado.underthesink.data.ShelfItem
 import kotlinx.coroutines.launch
 
@@ -91,7 +94,7 @@ fun stillOnShelf(a: AskAnswer, ids: Set<String>) = a.productIds.all { it.startsW
 
 /** "chlorine bleach + toilet bowl cleaner", or the question when no product was involved. */
 fun earlierLabel(a: AskAnswer, names: Map<String, String>): String {
-    val products = a.productIds.map { names[it] ?: it.removePrefix("virtual:") }
+    val products = a.productIds.map { names[it] ?: virtualName(it, a.question) }
     return if (products.isNotEmpty()) products.joinToString(" + ") else "“${a.question}”"
 }
 
@@ -120,6 +123,8 @@ fun AskScreen(
     KeepScreenOn()
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     val device by services.device.state.collectAsState()
     // Pre-warm: load Nano as soon as Ask opens, so the first question doesn't pay for it.
     LaunchedEffect(Unit) { services.device.refresh(warm = true) }
@@ -147,6 +152,9 @@ fun AskScreen(
         if (question.isEmpty() || busy) return
         busy = true
         text = ""
+        // The answer is what to look at now: close the keyboard and let go of the question box.
+        keyboard?.hide()
+        focus.clearFocus()
         if (!spoken) status = null
         scope.launch {
             try {
@@ -226,7 +234,7 @@ fun AskScreen(
                 val context = CardContext(
                     a.answer.lang ?: "en",
                     services.translator,
-                    { id -> namesIn(a.answer.lang ?: "en")[id] ?: id.removePrefix("virtual:") },
+                    { id -> namesIn(a.answer.lang ?: "en")[id] ?: virtualName(id, a.answer.question) },
                     { id -> fronts[id] },
                     { id -> backs[id].orEmpty() },
                     openPhotos,

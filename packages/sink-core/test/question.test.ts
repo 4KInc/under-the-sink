@@ -7,6 +7,7 @@ import {
   resolveProducts,
   storageAnswer,
   WORDS,
+  virtualName,
   type LabelRecord,
 } from "../src/index.js";
 import { ALL, drainAcid, drainLye, NL_SHELF, US_SHELF } from "./fixtures.js";
@@ -223,5 +224,17 @@ describe("greedy product matching (mixed shelf)", () => {
     ]);
     expect(ids("the bleach gel and the toilet bowl cleaner")).toEqual(["b", "c"]);
     expect(ids("Mag ik bleek gebruiken?")).toEqual(["a", "c"]);
+  });
+});
+
+describe("virtualName", () => {
+  it("uses the word the question used for a chemical not on the shelf", () => {
+    expect(virtualName("virtual:acid", "Is it fine to mix bleach and Vinegar?")).toBe("vinegar");
+    expect(virtualName("virtual:acid", "Mag ik bleek en azijn mengen?")).toBe("azijn");
+    expect(virtualName("virtual:ammonia", "¿Lejía con amoníaco?")).toBe("amoníaco");
+  });
+  it("falls back to the kind when the question doesn't name it", () => {
+    expect(virtualName("virtual:acid", "Can I mix these?")).toBe("acid");
+    expect(virtualName("virtual:hydrogen_peroxide", "")).toBe("hydrogen peroxide");
   });
 });

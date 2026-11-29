@@ -1090,6 +1090,18 @@ button {
   line-height: 1.25;
 }
 
+.pp-off .pp-img {
+  background: transparent;
+  border: 2px dashed var(--muted);
+  box-shadow: none;
+}
+
+.pp-note {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .pair-x {
   align-self: center;
   margin-top: -1.5rem;

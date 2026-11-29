@@ -216,6 +216,17 @@ const KIND_KEYWORD_WORDS: readonly [Kind, RegExp][] = [
   ],
 ];
 
+/**
+ * What to call a chemical that is in the answer but not on the shelf ("virtual:acid"): the word
+ * the question used ("vinegar"), else the kind itself. Display only; the rules use the kind.
+ */
+export function virtualName(id: string, question: string): string {
+  const kind = id.replace(/^virtual:/, "");
+  const re = KIND_KEYWORD_WORDS.find(([k]) => k === kind)?.[1];
+  const m = re?.exec(nfc(question));
+  return m ? m[0].toLowerCase() : kind.replace(/_/g, " ");
+}
+
 const BODY_MENTION =
   /(?<![\p{L}\p{N}])(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)(?![\p{L}\p{N}])/giu;
 

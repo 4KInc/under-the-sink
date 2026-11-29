@@ -14,6 +14,7 @@ import {
   type Citation,
   type ExposureAnswer,
   type MixAnswer,
+  virtualName,
 } from "@sink/core";
 import { createContext } from "preact";
 import { useContext, useState } from "preact/hooks";
@@ -67,11 +68,17 @@ function Icon({ tone }: { tone: Tone }) {
 
 function ProductPhoto({ id }: { id: string }) {
   const { name, front } = useContext(Products);
+  const { ui } = useWords();
   const src = front(id);
+  // A chemical the question named that isn't on the shelf ("vinegar"): no photo, and said so.
+  const off = id.startsWith("virtual:");
   return (
-    <figure class="pp">
+    <figure class={off ? "pp pp-off" : "pp"}>
       <span class="pp-img">{src ? <img src={src} alt="" /> : <Shape name={name(id)} />}</span>
-      <figcaption>{name(id)}</figcaption>
+      <figcaption>
+        {name(id)}
+        {off ? <span class="pp-note">{ui.notOnShelf}</span> : null}
+      </figcaption>
     </figure>
   );
 }
@@ -401,7 +408,7 @@ export function AnswerCard({
   const voice = pickVoice(voices, LOCALES[lang].tag);
   const spoken = spokenParts(answer, voices);
   const products = {
-    name: (id: string) => names.get(id) ?? id.replace(/^virtual:/, ""),
+    name: (id: string) => names.get(id) ?? virtualName(id, answer.question),
     front: (id: string) => fronts.get(id) ?? null,
   };
   return (

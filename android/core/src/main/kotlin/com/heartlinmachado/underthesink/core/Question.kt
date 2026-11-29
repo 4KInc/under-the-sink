@@ -140,6 +140,17 @@ private val KIND_KEYWORD_WORDS: List<Pair<Kind, Regex>> = listOf(
     ),
 )
 
+/**
+ * What to call a chemical that is in the answer but not on the shelf ("virtual:acid"): the word
+ * the question used ("vinegar"), else the kind itself. Display only; the rules use the kind.
+ */
+fun virtualName(id: String, question: String): String {
+    val kind = id.removePrefix("virtual:")
+    val re = KIND_KEYWORD_WORDS.firstOrNull { it.first == kind }?.second
+    val m = re?.find(java.text.Normalizer.normalize(question, java.text.Normalizer.Form.NFC))
+    return if (m != null) Js.lower(m.value) else kind.replace("_", " ")
+}
+
 private val BODY_MENTION = Js.re(
     """(?<![\p{L}\p{N}])(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)(?![\p{L}\p{N}])""",
     "giu",

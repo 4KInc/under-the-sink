@@ -7,6 +7,7 @@ import {
   type AnswerLang,
   type AskAnswer,
   type UiStrings,
+  virtualName,
 } from "@sink/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { DeviceAiState } from "../ai/availability";
@@ -43,7 +44,7 @@ export function stillOnShelf(a: AskAnswer, names: ReadonlyMap<string, string>): 
 
 /** "chlorine bleach + toilet bowl cleaner", or the question when no product was involved. */
 export function earlierLabel(a: AskAnswer, names: ReadonlyMap<string, string>): string {
-  const products = a.productIds.map((id) => names.get(id) ?? id.replace(/^virtual:/, ""));
+  const products = a.productIds.map((id) => names.get(id) ?? virtualName(id, a.question));
   return products.length > 0 ? products.join(" + ") : `“${a.question}”`;
 }
 
@@ -160,6 +161,8 @@ export function AskScreen({
     if (!question || busy) return;
     setBusy(true);
     setText("");
+    // The answer is what to look at now: on a phone, close the keyboard.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     if (!opts.spoken) setStatus(null);
     // Still inside the click: label language → likely answer language translators can download.
     const guess = opts.lang ?? chooseLanguage(question, lang).lang;

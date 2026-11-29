@@ -127,6 +127,8 @@ export interface UiStrings {
   showOne: string;
   /** {name} */
   seeLabelPhoto: string;
+  /** Under a chemical the question named that isn't on the shelf ("vinegar"). */
+  notOnShelf: string;
   labelCap: string;
   translatedOnDevice: string;
   translatedFromLabel: string;
@@ -692,6 +694,7 @@ const EN_UI: UiStrings = {
   showAll: "Show all {n} label lines",
   showOne: "Show the other label line",
   seeLabelPhoto: "See the photo of the {name} label",
+  notOnShelf: "Not on your shelf",
   labelCap: "Label",
   translatedOnDevice: "Translated on your device",
   translatedFromLabel: "Translated from the label",
@@ -803,6 +806,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "Ver las {n} líneas de la etiqueta",
       showOne: "Ver la otra línea de la etiqueta",
       seeLabelPhoto: "Ver la foto de la etiqueta de {name}",
+      notOnShelf: "No está en su estante",
       labelCap: "Etiqueta",
       translatedOnDevice: "Traducido en su dispositivo",
       translatedFromLabel: "Traducción de la etiqueta",
@@ -914,6 +918,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "Toon alle {n} regels van het etiket",
       showOne: "Toon de andere regel van het etiket",
       seeLabelPhoto: "Bekijk de foto van het etiket van {name}",
+      notOnShelf: "Staat niet op je plank",
       labelCap: "Etiket",
       translatedOnDevice: "Vertaald op je apparaat",
       translatedFromLabel: "Vertaling van het etiket",
@@ -1026,6 +1031,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "Voir les {n} lignes de l'étiquette",
       showOne: "Voir l'autre ligne de l'étiquette",
       seeLabelPhoto: "Voir la photo de l'étiquette de {name}",
+      notOnShelf: "Pas sur votre étagère",
       labelCap: "Étiquette",
       translatedOnDevice: "Traduit sur votre appareil",
       translatedFromLabel: "Traduction de l'étiquette",
@@ -1138,6 +1144,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "Alle {n} Zeilen des Etiketts zeigen",
       showOne: "Die andere Zeile des Etiketts zeigen",
       seeLabelPhoto: "Foto des Etiketts von {name} ansehen",
+      notOnShelf: "Nicht in Ihrem Regal",
       labelCap: "Etikett",
       translatedOnDevice: "Auf Ihrem Gerät übersetzt",
       translatedFromLabel: "Übersetzung vom Etikett",
@@ -1250,6 +1257,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "显示全部 {n} 行标签文字",
       showOne: "显示另一行标签文字",
       seeLabelPhoto: "查看 {name} 标签的照片",
+      notOnShelf: "不在你的清洁用品中",
       labelCap: "标签",
       translatedOnDevice: "在你的设备上翻译",
       translatedFromLabel: "标签上的翻译",
@@ -1356,6 +1364,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "ラベルの {n} 行をすべて表示",
       showOne: "ラベルのもう一行を表示",
       seeLabelPhoto: "{name} のラベルの写真を見る",
+      notOnShelf: "棚にはありません",
       labelCap: "ラベル",
       translatedOnDevice: "この端末で翻訳",
       translatedFromLabel: "ラベルからの翻訳",
@@ -1467,6 +1476,7 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       showAll: "लेबल की सभी {n} पंक्तियाँ दिखाएँ",
       showOne: "लेबल की दूसरी पंक्ति दिखाएँ",
       seeLabelPhoto: "{name} के लेबल की फ़ोटो देखें",
+      notOnShelf: "आपकी शेल्फ़ पर नहीं",
       labelCap: "लेबल",
       translatedOnDevice: "आपके डिवाइस पर अनुवाद",
       translatedFromLabel: "लेबल से अनुवाद",
