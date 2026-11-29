@@ -71,13 +71,16 @@ UI checks):
 
 Not covered by the automated gate: taking photos with the camera, and spoken questions.
 
-**The current judge APK** (`under-the-sink-v0.1-judge.apk`, SHA-256 `6457681f…99ad3d4d`,
-commit e272e25, same signing key) adds two display fixes: sending a question closes the keyboard,
-and a chemical the question names that isn't on the shelf is shown by the question's own word with
-"Not on your shelf" ("vinegar", "vinagre"). The safety core is unchanged. Retested on the same
-Pixel: installs over the first APK and fresh; 9/9 answers right, including two in airplane mode (7
-by Gemini Nano on the phone, 2 first aid, 0 online), and the keyboard closed after every send (Ask button and
-the keyboard's own send key).
+**The current judge APK** (`under-the-sink-v0.1-judge.apk`, SHA-256 `749f003e…5baf674e`,
+commit e6b640b, same signing key) adds three fixes over the first: sending a question closes the
+keyboard; a chemical the question names that isn't on the shelf is shown by the question's own word
+with "Not on your shelf" ("vinegar", "vinagre"); and selected products settle a name the words
+can't tell apart (two hand soaps, one selected: only that one is checked). Retested on the same
+Pixel: installs over the previous APK and fresh; with two hand soaps on the Dutch shelf, the
+selection gives one pair ("I can't confirm what's in hand soap") and the same question with nothing
+selected still checks all three candidates; a Dutch pair, first aid and an airplane-mode answer
+pass, all on the phone (0 online), and the keyboard closes after every send. The earlier build of
+these fixes (e272e25) passed 9/9 answers, two in airplane mode.
 
 ## Build and test
 
