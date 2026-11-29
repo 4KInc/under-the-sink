@@ -488,11 +488,62 @@ button {
   background: rgb(255 255 255 / 0.95);
 }
 
-.tile .menu {
-  top: calc(var(--s3) + var(--target) + var(--s1));
-  left: var(--s2);
-  right: var(--s2);
+/* The ⋯ menu. Phone: a bottom sheet over a scrim, with the product name and Cancel. */
+.menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(27 42 51 / 0.35);
+}
+
+.tile-menu {
+  position: fixed;
+  z-index: 31;
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
   min-width: 0;
+  gap: var(--s1);
+  padding: var(--s4) max(var(--s4), calc((100vw - 38rem) / 2))
+    calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  box-shadow: var(--shadow-up);
+}
+
+.menu-title {
+  padding: 0 var(--s3) var(--s2);
+  color: var(--muted);
+  font-size: var(--step-s);
+}
+
+.tile-menu .menu-cancel {
+  color: var(--muted);
+}
+
+/* Desktop: a small menu anchored just below the ⋯ button. */
+@media (min-width: 64rem) {
+  .menu-scrim,
+  .menu-title,
+  .tile-menu .menu-cancel {
+    display: none;
+  }
+
+  .tile-menu {
+    position: absolute;
+    top: calc(var(--s1) + var(--target) - var(--s1));
+    left: auto;
+    right: var(--s2);
+    bottom: auto;
+    width: max-content;
+    min-width: 9rem;
+    max-width: calc(100% - 2 * var(--s2));
+    padding: var(--s1);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-inner);
+    box-shadow: var(--shadow);
+  }
 }
 
 .tile-add {

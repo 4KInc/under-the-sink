@@ -154,6 +154,12 @@ describe("App", () => {
     // Long-press (contextmenu) and ⋯ open the same menu.
     fireEvent.contextMenu(tile);
     expect(screen.getByRole("menuitem", { name: "Remove chlorine bleach" })).toBeTruthy();
+    // Focus lands on the first choice; Cancel closes without removing.
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Remove chlorine bleach");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Cancel" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByText(/^3 products/)).toBeTruthy();
+    fireEvent.contextMenu(tile);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More for chlorine bleach" }));
@@ -385,6 +391,17 @@ describe("hazard badge", () => {
     const warning = render(<HazardBadge r={withSignal("WARNING")} />).container;
     expect(warning.querySelector(".badge-warning .badge-icon path")).toBeTruthy();
     expect(warning.querySelector(".badge-icon rect")).toBeNull();
+    const corrosive = render(
+      <HazardBadge
+        r={{
+          ...(NL_SHELF[0] as LabelRecord),
+          signalWord: { value: null, printed: null, confidence: 0.9 },
+          pictograms: { value: ["GHS05"], confidence: 0.9 },
+        }}
+      />,
+    ).container;
+    expect(corrosive.querySelector(".badge-danger .badge-icon rect")).toBeTruthy();
+    expect(corrosive.textContent).toBe("Corrosive");
     const caution = render(<HazardBadge r={withSignal("CAUTION")} />).container;
     expect(caution.querySelector(".badge-plain")).toBeTruthy();
     expect(caution.querySelector(".badge-icon")).toBeNull();

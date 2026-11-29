@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { ShelfItem } from "../shelf/store";
 import { HazardBadge } from "./Badges";
 import { useHeightVar, usePopover } from "./hooks";
@@ -34,6 +34,10 @@ function Tile({
   onRemove: () => void;
 }) {
   const { open, setOpen, ref } = usePopover();
+  // Keyboard and screen-reader users land on the first choice when the menu opens.
+  useEffect(() => {
+    if (open) ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+  }, [open, ref]);
   const r = item.record;
   return (
     <div
@@ -87,18 +91,34 @@ function Tile({
         </span>
       </button>
       {open ? (
-        <div class="menu" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onRemove();
-            }}
-          >
-            Remove {r.name}
-          </button>
-        </div>
+        <>
+          {/* Phone: a bottom sheet over a scrim. Desktop: a small menu just below the ⋯ button. */}
+          <div class="menu-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
+          <div class="menu tile-menu" role="menu" aria-label={r.name}>
+            <p class="menu-title" aria-hidden="true">
+              {r.name}
+            </p>
+            <button
+              type="button"
+              role="menuitem"
+              aria-label={`Remove ${r.name}`}
+              onClick={() => {
+                setOpen(false);
+                onRemove();
+              }}
+            >
+              Remove
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              class="menu-cancel"
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </>
       ) : null}
     </div>
   );
