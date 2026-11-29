@@ -53,7 +53,7 @@ phone's built-in model) and are hand-written per language in `ui/AndroidWords.kt
 
 ## Measured on a Pixel (2026-11-29)
 
-The judge APK (`under-the-sink-v0.1-judge.apk`, SHA-256 `5a04a04d…3974a91`, commit f463ee5) on a
+The first judge APK (SHA-256 `5a04a04d…3974a91`, commit f463ee5) on a
 Pixel 11, Android 17, fresh install, through the full gate (US and Dutch shelves, airplane mode,
 UI checks):
 
@@ -70,6 +70,14 @@ UI checks):
   so. Selection, earlier answers, rotation and 1.3× font: 5/5.
 
 Not covered by the automated gate: taking photos with the camera, and spoken questions.
+
+**The current judge APK** (`under-the-sink-v0.1-judge.apk`, SHA-256 `6457681f…99ad3d4d`,
+commit e272e25, same signing key) adds two display fixes: sending a question closes the keyboard,
+and a chemical the question names that isn't on the shelf is shown by the question's own word with
+"Not on your shelf" ("vinegar", "vinagre"). The safety core is unchanged. Retested on the same
+Pixel: installs over the first APK and fresh; 9/9 answers right, including two in airplane mode (7
+by Gemini Nano on the phone, 2 first aid, 0 online), and the keyboard closed after every send (Ask button and
+the keyboard's own send key).
 
 ## Build and test
 
