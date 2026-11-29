@@ -1,9 +1,10 @@
 # Evaluation
 
-Measured 2026-11-28 (Ask also 2026-11-29) on a MacBook (Apple silicon), Chrome with Gemini Nano (Prompt API) for Ask and
-Gemini via Firebase AI Logic for scans. Where runs differ, **the lowest number is reported**. The
-photos, the label text read from them and the per-run reports stay on the developer's machine
-(`photos/`, `tools/*/out/`, all git-ignored); this page has numbers and generic product names only.
+Measured 2026-11-28 (Ask also 2026-11-29) on a MacBook (Apple silicon), Chrome with Gemini Nano
+(Prompt API) for Ask and Gemini via Firebase AI Logic for scans. Where runs differ, **the range over
+the runs is reported**. The photos, the label text read from them and the per-run reports stay on
+the developer's machine (`photos/`, `tools/*/out/`, all git-ignored); this page has numbers and
+generic product names only.
 
 ## Test set
 
