@@ -51,6 +51,26 @@ Dutch, French, German; Chinese, Japanese and Hindi have the screen in their lang
 safety text, as on the web). Two screen lines differ on Android (the phone's speech service, the
 phone's built-in model) and are hand-written per language in `ui/AndroidWords.kt`.
 
+## Measured on a Pixel (2026-11-29)
+
+The judge APK (`under-the-sink-v0.1-judge.apk`, SHA-256 `5a04a04d…3974a91`, commit f463ee5) on a
+Pixel 11, Android 17, fresh install, through the full gate (US and Dutch shelves, airplane mode,
+UI checks):
+
+- **83/83 answers right.** 47 by Gemini Nano on the phone (model call median 859 ms, max 1473 ms),
+  35 first aid by plain code (0 ms, emergency numbers first: 911 on the US shelf, 112 on the Dutch
+  one), 1 by plain code after Nano's reading was rejected (right answer, nothing online), **0
+  answered online**.
+- **Airplane mode:** 10/10 answered on the phone; Add says "Reading a label needs the internet".
+- **Reading labels in the cloud:** 8/8 reads passed App Check (median 18.5 s, 14.3–36.7 s); re-adding
+  a product was caught as a duplicate 3/3.
+- **A hand soap with no ingredients printed**, read 3 times: 9/9 answers say "I can't confirm what's
+  in it", in English, Spanish and Dutch (the evidence rule).
+- Read aloud speaks English and Dutch (starts in 2.2 s); with no Spanish voice on the phone it says
+  so. Selection, earlier answers, rotation and 1.3× font: 5/5.
+
+Not covered by the automated gate: taking photos with the camera, and spoken questions.
+
 ## Build and test
 
 ```sh
@@ -69,8 +89,8 @@ no Firebase, no App Check, no model (questions are answered by the core, as offl
 
 The APK is sideloaded, so Play Integrity can't attest it. The release build uses the App Check
 **debug provider** with **one** pre-registered token, injected at build time, so every judge's
-install passes App Check for label reading and the online fallback. It is revoked after
-2026-12-16 (below).
+install passes App Check for label reading and the online fallback. It stays registered after
+judging, so the APK keeps working.
 Questions on the phone and first aid never need App Check.
 
 Git-ignored files in `android/` (never committed, never printed):
@@ -112,7 +132,5 @@ Sink Android** → **Register** → **Play Integrity** → **Save**. The judge k
 is already on the Firebase app (Project settings → Your apps), so the console accepts it. The
 debug token is what the sideloaded APK uses either way.
 
-**Revoke it after judging (after 2026-12-16):** the same menu → **Manage debug tokens** → delete
-`sink-judge-2026b`. From then on the judge APK can no longer read labels or fall back to the cloud
-(questions on the phone and first aid keep working). Delete `android/appcheck-debug-token.txt` and
-its copy in `~/Secure/sink-signing/` too, so a later build can't carry a revoked token.
+**It stays registered after judging** (owner decision), so the judge APK keeps reading labels and
+can fall back to the cloud. Keep `android/appcheck-debug-token.txt` and its backup.

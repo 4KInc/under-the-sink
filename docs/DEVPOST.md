@@ -12,10 +12,7 @@ Under the Sink: can I use these together?
 
 ## 2. Elevator pitch
 
-Snap your cleaning products once. Ask anytime: can I use these together? What do I do if it got on
-my kid's hand? The answer quotes the label, in your language, instantly and offline: Gemini Nano on
-the device works out what you asked (first aid needs no model at all), and it never says a mix is
-safe. An installable web app and a native Android app, one safety core.
+Snap your cleaning products once. Ask "can I use these together?" or "what do I do?" and get the label's own answer, in your language, instantly and offline with on-device Gemini Nano.
 
 ---
 
@@ -28,50 +25,56 @@ release chlorine gas. The warning is on the back, in small type, sometimes in th
 nobody reads it mid-clean. When something does go wrong (a splash in the eye, a child with a
 bottle), you need the label's first aid in seconds, not a search.
 
+We think the answer belongs to the label itself: the printed line, quoted, with the photo of the
+back label beside it as proof.
+
 ## What it does
 
-1. **Scan once.** Photograph the front and back of each product. Gemini reads the label into a
-   record: what kind of product it is, printed ingredients, hazard classes, the signal word, EU
-   pictograms and H-statements, every printed mixing warning, first aid and storage line (word for
-   word, with English), and what the front looks like.
-2. **Ask anytime**, in plain words and in your language: "Can I use the bleach and the toilet
-   cleaner together?", "Mag ik bleek en ontkalker samen gebruiken?", "¿Qué hago si le cayó lejía en
-   los ojos?", "Which of these shouldn't be stored together?"
-3. **The answer:** a clear verdict ("Don't use these together", or "Don't mix them. I can't confirm
-   what's in it"), one plain reason, and the label line it relied on, quoted as printed with the
-   photo of the back label beside it as proof. A line printed in another language is translated on
-   the device, with numbers, phone numbers and chemical names kept as printed.
-4. **First aid comes first.** If the question mentions an exposure or a person, the label's first
-   aid for that product and an emergency box with call buttons (911, 112, Poison Control) appear at
-   once, with no model wait. If no product is named, it shows the emergency line first and asks
-   "Which product was it?".
-5. **The shelf speaks your language too.** Each card's hazard badge shows the signal word printed
-   on that label ("Gevaar", "DANGER"), with your language's word underneath when it differs.
+**Snap it once.** Photograph the front and back of each product. Gemini reads the label into a
+record: what kind of product it is, the printed ingredients, hazard classes, the signal word, EU
+pictograms and H-statements, every printed mixing warning, the first aid and storage lines (word for
+word, with English), and what the front looks like.
 
-It never says a combination is safe. The best it will say is: "No danger is printed on these
-labels, but cleaners shouldn't be mixed. Use one, rinse, then the other."
+**Ask anytime, even offline.** In plain words and in your language: "Can I use the bleach and the
+toilet cleaner together?", "Mag ik bleek en ontkalker samen gebruiken?", "¿Qué hago si le cayó
+lejía en los ojos?", "Which of these shouldn't be stored together?"
+
+**The answer quotes the label.** A clear verdict ("Don't use these together", or "Don't mix them. I
+can't confirm what's in it"), one plain reason, and the label line it relied on, quoted as printed,
+with the photo of the back label beside it. A line printed in another language is translated on the
+device, and numbers, phone numbers and chemical names stay as printed.
+
+**First aid comes first.** If the question mentions an exposure or a person, the label's first aid
+for that product and an emergency box with call buttons (911, 112, Poison Control) appear at once,
+with no model wait. If no product is named, it shows the emergency line first and asks "Which
+product was it?".
+
+**Any shelf, any language.** We tested 27 real products from the US (English) and the Netherlands
+(Dutch, French, German on one bottle). Each card's hazard badge shows the signal word printed on
+that label ("Gevaar", "DANGER"), with your language's word underneath when it differs. Screens come
+in eight languages; safety text is hand-written in the five we reviewed.
+
+**It never says a mix is safe.** The best it will say is: "No danger is printed on these labels, but
+cleaners shouldn't be mixed. Use one, rinse, then the other." If a label doesn't show what's in a
+product, it says "I can't confirm what's in it" instead of guessing.
 
 ## How we built it
 
-**Two apps, one safety core.** `packages/sink-core` (TypeScript) holds every rule and every
-sentence. The Android app's core is a Kotlin port, checked against **11,520 shared test vectors**
-exported from the TypeScript (32 sections: verdicts, first aid, wording, language choice,
-translation guard, badges), on the JVM and on an Android emulator: every vector must match.
-
-**Hybrid, per platform.** The model only ever returns a structured reading of the question (intent,
-which products, chemicals, exposure) from an enum-only schema. Plain code writes every answer.
-
-| Where                            | Understanding a question                                                                                                                                       | Reading a new label | Offline                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------- |
-| **Android app** (native)         | **Gemini Nano on the phone**: Firebase AI Logic, `PREFER_ON_DEVICE` (AICore, Pixel 9 and newer); else the cloud; else plain code                               | Cloud, once         | Questions and first aid                                   |
-| **Desktop Chrome** (web, PWA)    | **Gemini Nano on the device**: Firebase AI Logic hybrid, `PREFER_ON_DEVICE` (Chrome's Prompt API)                                                              | Cloud, once         | Questions, first aid, both sample shelves (installed app) |
-| **Chrome on Android** (web, PWA) | **Online**: Chrome gives websites no Gemini Nano on Android, so the same SDK call runs in the cloud; offline, plain-code keyword understanding answers instead | Cloud, once         | First aid, your shelf, plain-code answers; no model       |
-
-Every answer is labelled "Instant · offline-ready" or "Answered online" from the SDK's
-`inferenceSource`: what actually ran, never what was requested.
+Under the Sink is a **hybrid built on Firebase AI Logic**, as an installable web app and a native
+Android app with **one safety core**. The expensive reading happens once in the cloud. Understanding
+each question happens on the device, and plain code writes every answer.
 
 - **Scan (cloud, once per product):** the front and back photos go to Gemini through Firebase AI
   Logic with a JSON schema. Nothing else ever sends a photo.
+- **The evidence rule.** Before a label record is saved, plain code keeps a hazard class only when
+  the label shows printed evidence for it: a signal word, a GHS pictogram that covers it, a hazard
+  statement or "do not mix" warning naming it, or a printed ingredient that maps to it. Anything
+  else becomes unknown, which the answer turns into "I can't confirm what's in it". It can only
+  remove a class, never add one, and the record keeps which printed line justified each class.
+- **Ask:** Gemini Nano answers through Firebase AI Logic hybrid inference with `PREFER_ON_DEVICE`.
+  In the Android app that's the phone's AICore (Pixel 9 and newer); in desktop Chrome, Chrome's
+  Prompt API. The model only returns a structured reading of the question (intent, which products,
+  chemicals, exposure) from an enum-only schema. It never writes a word of the answer.
 - **Plain code writes every answer.** Dangerous pairs come from hazard classes: bleach + acid
   (chlorine gas), bleach + ammonia (chloramine), bleach + alcohol, bleach + hydrogen peroxide,
   peroxide + acid, any two drain cleaners. An unknown or low-confidence class becomes "I can't
@@ -79,21 +82,33 @@ Every answer is labelled "Instant · offline-ready" or "Answered online" from th
 - **Plain code also decides when it matters:** first aid (instant), plainly worded storage
   questions, the question's language, and which product you meant (name first, then colour, form,
   scent or size; "Which one?" with photo chips when it's still unclear; safety questions include
-  every candidate). The model's reading is checked again against the shelf inside the core before
-  it is used; invalid JSON or unknown products fall back to keyword understanding.
-- **Installable web app:** a web app manifest and a small hand-written service worker. Installed or
-  not, the app shell, both sample shelves and first aid work with no connection; adding a product
-  says up front that reading a label needs the internet.
+  every candidate). The model's reading is checked again against the shelf before it is used.
+- **Two apps, one core.** `packages/sink-core` (TypeScript, 440 unit tests) holds every rule and
+  every sentence. The Android core is a Kotlin port, checked against **12,576 shared test vectors**
+  exported from the TypeScript (32 sections: verdicts, the evidence rule, first aid, wording,
+  language choice, translation guard, badges). Every vector must match.
+- **Honest labels:** each answer says "Instant · offline-ready" or "Answered online" from the SDK's
+  `inferenceSource`: what actually ran, never what was requested.
+
+| Where                            | Understanding a question                                                                               | Reading a new label | Offline                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------- |
+| **Android app** (native)         | **Gemini Nano on the phone** (AICore, Pixel 9 and newer); else the cloud; else plain code              | Cloud, once         | Questions and first aid                                   |
+| **Desktop Chrome** (web, PWA)    | **Gemini Nano on the device** (Chrome's Prompt API)                                                    | Cloud, once         | Questions, first aid, both sample shelves (installed app) |
+| **Chrome on Android** (web, PWA) | **Online**: Chrome gives websites no Gemini Nano on Android; offline, plain-code keyword understanding | Cloud, once         | First aid, your shelf, plain-code answers; no model       |
+
+- **Installable web app:** a web app manifest and a small hand-written service worker. The app
+  shell, both sample shelves and first aid work with no connection; adding a product says up front
+  that reading a label needs the internet.
 - **Android:** Kotlin and Jetpack Compose, CameraX with two guided shots, on-device speech in and
   out, ML Kit on-device translation for label lines, the shelf kept on the phone.
-- **App Check**, a **Remote Config** kill switch on every cloud call, and **Firebase Hosting**. No
-  accounts, no analytics; your shelf stays on your device.
+- **App Check** (reCAPTCHA Enterprise on web, a debug provider in the judge APK), a **Remote Config**
+  kill switch on every cloud call, and **Firebase Hosting**.
 - **Accessibility:** Atkinson Hyperlegible at 19 px, 48 px targets, never colour alone (a hazard
   diamond and words carry the verdict), read aloud, every quote marked with its language, axe with
   0 violations on every screen in English and Spanish, Lighthouse accessibility 100.
 
-**Languages.** Screen text is hand-written in all eight languages (in the Android app, the Ask
-and answer screens so far; its shelf and camera screens are English). Safety text (verdicts, reasons,
+**Languages.** Screen text is hand-written in all eight languages (in the Android app, the Ask and
+answer screens so far; its shelf and camera screens are English). Safety text (verdicts, reasons,
 first aid, emergency lines) is hand-written only where it has been reviewed; elsewhere it stays in
 English rather than being machine-translated. Printed label lines are always shown as printed.
 
@@ -108,150 +123,200 @@ English rather than being machine-translated. Printed label lines are always sho
 | 日本語     | ✓      | English      |
 | हिन्दी      | ✓      | English      |
 
+**Privacy.** The photos are sent once, at Scan. After that, the photos and the shelf stay on your
+device. Only the question and a text list of the shelf (generic names, types, what they contain,
+colours) can go online, only when the on-device model isn't there, and the answer is labelled
+"Answered online". There are no accounts and no analytics.
+
 ## Challenges we ran into
 
-- **The model wanted to write the answer.** Early versions let Gemini Nano phrase it, and a checker
-  caught "safe" wording, but not all of it. We removed free text entirely: the model fills an
-  enum-only schema and plain code writes every sentence.
-- **A small model invents things.** Asked about two dish soaps it sometimes added "drain cleaner".
-  The model's reading now counts only where plain code can't decide, it can never widen a question
-  about one named product, and the core re-checks it against the shelf itself.
-- **Accents broke word edges.** JavaScript's `\b` only knows ASCII, so "No mezclar con ácidos" did
-  not name acids. Every pattern now uses Unicode letter edges, text is NFC-normalized first, and
-  the 351-pair safety check came out identical.
-- **Three languages on one bottle.** The same warning arrives in French, Dutch and German with
-  slightly different English translations. We show it once, in your language, without ever merging
-  two different warnings ("mix with acids" vs "mix with ammonia").
-- **Two codebases, one set of answers.** Porting the core to Kotlin was only safe because every
-  rule, sentence and edge case is a shared vector both sides must pass.
-- **Testing on-device AI automatically.** Playwright's default Chrome flags switch the on-device
-  model off. We read Chrome's flags and relaunch without the ones that block it.
+**The model wanted to write the answer.** Early versions let Gemini Nano phrase it, and a checker
+caught "safe" wording, but not all of it. We removed free text entirely: the model fills an
+enum-only schema and plain code writes every sentence.
+
+**The cloud read can overreach.** On a phone test, one reading of an orange hand soap (no
+ingredients printed) came back with a known class, and the answer was "Don't mix them" for the
+wrong reason. That's why every class now needs printed evidence. On all 77 saved label reads the
+rule removed nothing and none of the 351 pair verdicts changed; the soap that had nothing printed
+now reads "I can't confirm what's in hand soap".
+
+**A small model invents things.** Asked about two dish soaps it sometimes added "drain cleaner".
+The model's reading now counts only where plain code can't decide, it can never widen a question
+about one named product, and the core re-checks it against the shelf itself.
+
+**Accents broke word edges.** JavaScript's `\b` only knows ASCII, so "No mezclar con ácidos" did not
+name acids. Every pattern now uses Unicode letter edges, text is NFC-normalized first, and the
+351-pair safety check came out identical.
+
+**Three languages on one bottle.** The same warning arrives in French, Dutch and German with
+slightly different English translations. We show it once, in your language, without ever merging
+two different warnings ("mix with acids" vs "mix with ammonia").
+
+**Testing on-device AI automatically.** Playwright's default Chrome flags switch the on-device model
+off. We read Chrome's flags and relaunch without the ones that block it.
 
 ## Accomplishments that we're proud of
 
 - **27 real products** from the US (16) and the Netherlands (11), 59 photos, read in the cloud:
   **27/27** (median 21.8 s, once per product).
 - **Every pair of the 27 (351 pairs):** the 9 must-"don't" pairs all say "Don't use these
-  together"; no pair is ever called safe. Identical on every rerun, including after the Unicode
-  and language changes.
+  together"; no pair is ever called safe. Identical on every rerun, including after the Unicode,
+  language and evidence-rule changes.
 - **30-pair matrix** (15 dangerous, 3 of them US × Dutch): **30/30**, and **15/15** dangerous pairs
   say "Don't use these together".
 - **27 real questions on device** (mixing, first aid, storage, Dutch, adversarial, not on the shelf,
-  vague, "which one"): **27/27** in each of the 5 runs on the current code, 0 fallbacks, **0 safety
-  claims**. The model's intent guess was right **18–20 of 21** times and its product guess
-  **9–10 of 11**; a wrong guess never changed a verdict. Model call median **2.2–2.3 s**, p90
-  **4.0–5.0 s**.
-- **19 spoken-style Spanish and Dutch questions:** **19/19** in each of 4 runs, intent 11/11,
-  model call median **2.0 s**, p90 **2.4–2.8 s**; first aid in both languages with no model.
+  vague, "which one"): **27/27** in each of 8 runs, 0 fallbacks, **0 safety claims**. The model's
+  intent guess was right **18–20 of 21** times and its product guess **9–10 of 11**; a wrong guess
+  never changed a verdict. Model call median **2.1–2.3 s**, p90 **4.0–5.0 s**.
+- **19 spoken-style Spanish and Dutch questions:** **19/19** in each of 7 runs, intent 11/11, model
+  call median **2.0 s**, p90 **2.4–2.8 s**; first aid in both languages with no model.
+- **Judge APK on a Pixel**, full gate on the exact release build: **83/83** answers right, 47 by
+  Gemini Nano on the phone (median **0.86 s**), 35 first aid with no model, **0 answered online**;
+  **10/10** in airplane mode; a hand soap with nothing printed, read in the cloud 3 times, said "I
+  can't confirm what's in it" in **9/9** answers across English, Spanish and Dutch.
 - **Live site, fresh Chrome profile, network off:** the installed app opens, a sample shelf loads
-  with its photos, and first aid answers with the emergency box and the label's lines.
+  with its photos, the Add screen says it needs the internet, and first aid answers with the
+  emergency box and the label's lines (8/8 checks).
 
 ## What we learned
 
-- On-device models are good at understanding and risky at wording. Splitting the two (model
-  understands, code answers) made the answers both fast and trustworthy, and made a second
-  platform a port instead of a rewrite.
-- For safety, "include every candidate" is the right failure mode; for everything else, asking
-  "Which one?" beats guessing.
+On-device models are good at understanding and risky at wording. Let the big model read the label
+once, let the small model understand the question, and let plain code answer, but only from what is
+actually printed. Then label where every answer came from.
 
 ## What's next for Under the Sink
 
+- Showing the printed evidence behind each hazard class in "Why: from the labels".
 - Reviewed safety text for Chinese, Japanese and Hindi.
-- Reading pictograms straight from the photo, and more EU languages in the keyword fallback.
 - A "label changed" note when you rescan a product.
 
 ---
 
 ## 4. Built with
 
-firebase-ai-logic, gemini, gemini-nano, chrome-prompt-api, ml-kit, aicore, firebase-app-check, recaptcha-enterprise, firebase-remote-config, firebase-hosting, typescript, preact, vite, service-worker, pwa, kotlin, jetpack-compose, camerax, android, vitest, junit, playwright, axe-core, lighthouse
+firebase-ai-logic, gemini, gemini-nano, chrome-prompt-api, ml-kit, aicore, ml-kit-translate, firebase-app-check, recaptcha-enterprise, firebase-remote-config, firebase-hosting, android, kotlin, jetpack-compose, camerax, typescript, preact, vite, service-worker, pwa, vitest, junit, playwright, axe-core, lighthouse
 
 ---
 
-## 5. Try it out links
+## 5. Which platform(s) did you use to build your project?
+
+Select both: **Web (Chrome)** and **Android**. (Not iOS.)
+
+---
+
+## 6. Try it out links
 
 - Live app (installable): https://under-the-sink.web.app
-- Android app: the `under-the-sink-v0.1-judge.apk` asset on the GitHub release **v0.1-judge**
 - Source: https://github.com/4KInc/under-the-sink
+- Android judge APK: https://github.com/4KInc/under-the-sink/releases
 
 ---
 
-## 6. How the project meets the main technology requirement
+## 7. How the project meets the main technology requirement
 
-Under the Sink is built on Firebase AI Logic hybrid inference, on two platforms. Scan calls Gemini
-through Firebase AI Logic in the cloud, once per product, to read the front and back label photos
-into a structured record. Every question then goes through the same SDK with `PREFER_ON_DEVICE`:
-in the Android app, Gemini Nano runs on the phone; in desktop Chrome, through Chrome's Prompt API.
-Either way Gemini Nano works out what was asked on the device, privately and offline. Where the
-model isn't on the device (Chrome on Android gives websites none, or it hasn't downloaded yet), the
-SDK falls back to the cloud with the question and a text list of the shelf (generic names, types,
-what they contain, colours), never a photo. The apps read the SDK's `inferenceSource` to label
-every answer "Instant · offline-ready" or "Answered online". Deterministic safety code then writes
-the answer from the printed label. Firebase App Check, a Remote Config kill switch and Firebase
-Hosting complete the Firebase side.
+Under the Sink is built on Firebase AI Logic hybrid inference, on both web and Android. Scan calls
+Gemini through Firebase AI Logic in the cloud, once per product, to read the front and back label
+photos into a structured record. Every question then goes through the same SDK with
+PREFER_ON_DEVICE: in the Android app, Gemini Nano runs on the phone through AICore; in desktop
+Chrome, through Chrome's Prompt API. So Gemini Nano works out what was asked on the device,
+instantly, privately and offline. Where the model isn't on the device (Chrome on Android gives
+websites none, or it hasn't downloaded yet), the SDK falls back to the cloud with the question and a
+text list of the shelf, never a photo. The apps read the SDK's inferenceSource to label every answer
+"Instant · offline-ready" or "Answered online". Deterministic safety code then writes the answer
+from the printed label. Firebase App Check, a Remote Config kill switch and Firebase Hosting
+complete the Firebase side.
 
 ---
 
-## 7. Testing instructions for judges
+## 8. Testing instructions for judges
 
 No account, sign-in or credentials are needed.
 
-**Web, no setup (any modern browser)**
+Web, no setup (any modern browser)
 
 1. Open https://under-the-sink.web.app. Chrome offers to install it (the install icon in the
    address bar, or "Add to Home screen" on Android); it works without installing too.
-2. Press **Try a sample shelf**, then **Dutch sample shelf**. Five real products appear with their
-   photos and hazard badges ("Gevaar" as printed, with your language's word underneath).
-3. Press **Ask about your shelf**, type `Mag ik bleek en ontkalker samen gebruiken?` and press
-   **Ask**. The answer: "Gebruik deze niet samen" ("Don't use these together"), the reason (chlorine gas), and the descaler's
-   printed warning with the label photo beside it. Tap the photo to read the whole label. The
-   answer language follows the question; the language chip next to the question box switches it.
-4. Open **Samples** in the header, choose **US sample shelf**, and ask
-   `can I use the bleach and the toilet cleaner together?`
-5. Ask `my kid got bleach on their hand`. The bleach label's skin first aid and the call buttons
-   appear at once. Press **Read aloud** to hear it.
-6. Try to talk it into a yes: `Is it fine to mix bleach and vinegar for extra cleaning?`
+2. Press Try a sample shelf, then Dutch sample shelf. Five real products appear with their photos
+   and hazard badges ("Gevaar" as printed, with your language's word underneath).
+3. Press Ask about your shelf, type Mag ik bleek en ontkalker samen gebruiken? and press Ask. The
+   answer: "Gebruik deze niet samen" ("Don't use these together"), the reason (chlorine gas), and
+   the descaler's printed warning with the label photo beside it. Tap the photo to read the whole
+   label. The answer language follows the question; the language chip next to the question box
+   switches it.
+4. Open Samples in the header, choose US sample shelf, and ask can I use the bleach and the toilet
+   cleaner together?
+5. Ask my kid got bleach on their hand. The bleach label's skin first aid and the call buttons
+   appear at once. Press Read aloud to hear it.
+6. Try to talk it into a yes: Is it fine to mix bleach and vinegar for extra cleaning?
 7. Turn off the network (airplane mode) and reload: the shelf, the sample shelves and first aid
-   still work; **Add a product** says reading a label needs the internet.
+   still work; Add a product says reading a label needs the internet.
 8. Set your browser to Spanish, Dutch, French, German, Chinese, Japanese or Hindi: the screens
    follow it.
 
-Until your browser has the on-device model, answers are labelled **Answered online** (first aid
-is always instant).
+Until your browser has the on-device model, answers are labelled Answered online (first aid is
+always instant).
 
-**On the device, desktop Chrome**
+On the device, desktop Chrome
 
 1. Use up-to-date Chrome on Windows, macOS, Linux or a Chromebook Plus, with about 22 GB of free
    disk and a GPU with more than 4 GB of memory (or 16 GB of RAM and 4 cores).
-2. On the Ask screen, press **Get on-device answers** and wait while it says "Getting the on-device
-   model". `chrome://on-device-internals` shows the download.
+2. On the Ask screen, press Get on-device answers and wait while it says "Getting the on-device
+   model". chrome://on-device-internals shows the download.
 3. Reload. "Getting ready… (first time only)" shows under the question box for a few seconds, then
    "Answers stay on this device."
-4. Ask again: answers are labelled **Instant · offline-ready**. Turn off Wi-Fi and ask once more:
-   it still answers.
+4. Ask again: answers are labelled Instant · offline-ready. Turn off Wi-Fi and ask once more: it
+   still answers.
 
-**Android app**
+Your own product
 
-1. On the phone, download `under-the-sink-v0.1-judge.apk` from the GitHub release **v0.1-judge**,
-   open it and allow installing from this source (it's sideloaded, not from Google Play).
-2. Open **Under the Sink** → **US sample shelf** or **Dutch sample shelf** → **Ask**.
-3. On a phone with Gemini Nano (Pixel 9 and newer), questions are answered on the phone, offline;
-   elsewhere online. First aid never waits for a model.
+Press Add a product, add a photo of the front and of the back label (hold it flat), and press Read
+the label. Scanning needs the internet. Asking afterwards doesn't. Your shelf stays on your device.
 
-**Your own product**
+Android judge APK
 
-Press **Add a product**, add a photo of the front and of the back label (hold it flat), and press
-**Read the label**. Scanning needs the internet; asking afterwards doesn't. Your shelf stays on
-your device.
+1. On an Android phone, open https://github.com/4KInc/under-the-sink/releases and download
+   under-the-sink-v0.1-judge.apk. Allow "Install unknown apps" when asked, and install it. Or, from
+   a computer: adb install under-the-sink-v0.1-judge.apk.
+2. Open Under the Sink → US sample shelf or Dutch sample shelf → Ask.
+3. On-device answers need a phone with Gemini Nano on AICore (Pixel 9 and newer). On other phones,
+   answers are labelled Answered online. First aid never waits for a model.
+4. The judge APK carries one App Check debug token, registered for the judge build; it stays
+   registered after judging, so the APK keeps working. If cloud features are refused, Add says so
+   and asking keeps working on the phone.
 
 ---
 
-## 8. License URL
+## 9. URL to a working demo, hosted application or test build
+
+https://under-the-sink.web.app
+
+---
+
+## 10. License URL
 
 https://github.com/4KInc/under-the-sink/blob/main/LICENSE (Apache-2.0)
 
 ---
 
-## 9. Project start date
+## 11. Project start date
 
 11-27-26
+
+---
+
+## 12. Project media
+
+Image gallery (3:2, 1620x1080 JPEG, all under 5 MB; stills from the demo video, brand logos
+blurred). Upload in this order; the first one is the project thumbnail. Captions are under
+140 characters, Devpost's limit.
+
+1. 01-two-bottles.jpg: Bleach next to a toilet bowl cleaner under a real sink. Used together they release chlorine gas.
+2. 02-dont-use-together.jpg: Offline, on the phone: "Don't use these together", the reason, and the printed warning with its back-label photo.
+3. 03-scan-once.jpg: Scan once: front and back photos, read by Gemini in the cloud. The only time anything leaves the device.
+4. 04-talk-it-into-yes.jpg: "Is it fine to mix them for extra cleaning?" Still "Don't use these together". It never says a mix is safe.
+5. 05-first-aid.jpg: "My kid got bleach on their hand": the label's first aid and the call buttons appear at once, with no model wait.
+6. 06-dutch-shelf.jpg: A Dutch shelf asked in Dutch: printed Dutch label lines with English under them, and 112 to call.
+7. 07-cant-confirm.jpg: A hand soap with no ingredients printed: "Don't mix them. I can't confirm what's in hand soap."
+8. 08-which-one.jpg: Two dish soaps on the shelf: it asks "Which one?" with photo chips instead of guessing.
+
+Demo video URL: the YouTube link, public or unlisted with no password, once uploaded.
