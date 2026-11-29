@@ -41,3 +41,15 @@ screenshots/
 
 # Review screenshots (real product photos with logos): never committed
 docs/screenshots/
+
+# Android: Firebase config (fetched with the CLI), signing, judge token, local SDK path, build output
+android/app/google-services.json
+android/local.properties
+android/**/build/
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/*.jks
+android/keystore.properties
+android/appcheck-debug-token*
+android/app/src/main/assets/samples/

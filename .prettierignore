@@ -2,3 +2,4 @@ pnpm-lock.yaml
 **/coverage/**
 **/dist/**
 LICENSE
+shared/sink-vectors/vectors.json
