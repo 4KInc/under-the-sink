@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { displayName } from "../shelf/displayName";
 import type { ShelfItem } from "../shelf/store";
 import { HazardBadge } from "./Badges";
 import { useHeightVar, usePopover } from "./hooks";
@@ -39,6 +40,7 @@ function Tile({
     if (open) ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
   }, [open, ref]);
   const r = item.record;
+  const shown = displayName(r.name);
   return (
     <div
       class={selected ? "tile is-selected" : "tile"}
@@ -69,7 +71,16 @@ function Tile({
             </span>
           ) : null}
         </span>
-        <span class="tile-name">{r.name}</span>
+        {shown === r.name ? (
+          <span class="tile-name">{r.name}</span>
+        ) : (
+          <>
+            <span class="tile-name" aria-hidden="true" title={r.name}>
+              {shown}
+            </span>
+            <span class="visually-hidden">{r.name}</span>
+          </>
+        )}
         <span class="tile-badge">
           <HazardBadge r={r} />
         </span>
@@ -240,11 +251,9 @@ function Grid({
             {n > 0 ? `, ${n} selected` : ", saved on this device"}
           </p>
         </div>
-        {wide ? (
-          <button type="button" class="secondary head-add" onClick={onAdd}>
-            <span aria-hidden="true">+</span> Add a product
-          </button>
-        ) : null}
+        <button type="button" class="secondary head-add" onClick={onAdd}>
+          <span aria-hidden="true">+</span> Add a product
+        </button>
       </div>
       <p class="hint">
         {wide
@@ -262,14 +271,6 @@ function Grid({
             />
           </li>
         ))}
-        <li>
-          <button type="button" class="tile tile-add" onClick={onAdd}>
-            <span class="plus" aria-hidden="true">
-              +
-            </span>
-            Add a product
-          </button>
-        </li>
       </ul>
       {saveProblem ? (
         <p class="note note-error" role="alert">

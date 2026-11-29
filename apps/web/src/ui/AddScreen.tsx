@@ -1,7 +1,13 @@
 import type { ScannedLabel } from "@sink/core";
+import type { ShelfItem } from "../shelf/store";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
-type Phase = { kind: "pick" } | { kind: "reading" } | { kind: "error"; message: string };
+type Photos = { front: string | null; back: string | null };
+type Phase =
+  | { kind: "pick" }
+  | { kind: "reading" }
+  | { kind: "error"; message: string }
+  | { kind: "duplicate"; r: ScannedLabel; p: Photos; existing: ShelfItem };
 
 const READ_SECONDS = 20;
 
@@ -105,11 +111,15 @@ export function AddScreen({
   onAdded,
   onCancel,
   photos,
+  duplicateOf = () => null,
 }: {
   scan: (photos: Blob[], id: string) => Promise<ScannedLabel>;
-  onAdded: (r: ScannedLabel, front: string | null, back: string | null) => void;
+  /** `replace`: the id of the shelf product this one replaces. */
+  onAdded: (r: ScannedLabel, front: string | null, back: string | null, replace?: string) => void;
   onCancel: () => void;
-  photos: (front: Blob, back: Blob) => Promise<{ front: string | null; back: string | null }>;
+  photos: (front: Blob, back: Blob) => Promise<Photos>;
+  /** The shelf product this new one looks like, if any (plain code). */
+  duplicateOf?: (r: ScannedLabel) => ShelfItem | null;
 }) {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
@@ -123,7 +133,9 @@ export function AddScreen({
       const id = `p-${Date.now().toString(36)}`;
       const r = await scan([front, back], id);
       const p = await photos(front, back).catch(() => ({ front: null, back: null }));
-      onAdded(r, p.front, p.back);
+      const existing = duplicateOf(r);
+      if (existing) setPhase({ kind: "duplicate", r, p, existing });
+      else onAdded(r, p.front, p.back);
     } catch (e) {
       setPhase({
         kind: "error",
@@ -156,13 +168,38 @@ export function AddScreen({
         />
       </div>
       {reading ? <Reading /> : null}
+      {phase.kind === "duplicate" ? (
+        <div class="dup" role="alertdialog" aria-labelledby="dup-title" aria-describedby="dup-text">
+          <h3 id="dup-title">Already on your shelf</h3>
+          <p id="dup-text">This looks like the {phase.existing.record.name} you added before.</p>
+          <div class="dup-actions">
+            <button
+              type="button"
+              class="primary"
+              autoFocus
+              onClick={() =>
+                onAdded(phase.r, phase.p.front, phase.p.back, phase.existing.record.id)
+              }
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              class="secondary"
+              onClick={() => onAdded(phase.r, phase.p.front, phase.p.back)}
+            >
+              Keep both
+            </button>
+          </div>
+        </div>
+      ) : null}
       {phase.kind === "error" ? (
         <div class="alert" role="alert">
           <p>{phase.message}</p>
         </div>
       ) : null}
       <div class="stack">
-        {front && back && !reading ? (
+        {front && back && !reading && phase.kind !== "duplicate" ? (
           <button type="button" class="primary big" onClick={() => void read()}>
             {phase.kind === "error" ? "Try again" : "Read the label"}
           </button>

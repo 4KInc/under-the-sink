@@ -6,6 +6,30 @@ import { suggestions } from "../shelf/suggest";
 import { AnswerCard } from "./AnswerCard";
 import { useHeightVar } from "./hooks";
 
+interface Asked {
+  answer: AskAnswer;
+  askedWith: readonly string[];
+  /** Product names when it was asked, for the "Earlier answer" label. */
+  label: string;
+  key: number;
+}
+
+/** An answer is current only while the selection is exactly the one it was asked with. */
+export function isCurrent(askedWith: readonly string[], selected: readonly string[]): boolean {
+  return askedWith.length === selected.length && askedWith.every((id) => selected.includes(id));
+}
+
+/** An answer about products no longer on the shelf (removed, or another shelf loaded) is dropped. */
+export function stillOnShelf(a: AskAnswer, names: ReadonlyMap<string, string>): boolean {
+  return a.productIds.every((id) => id.startsWith("virtual:") || names.has(id));
+}
+
+/** "chlorine bleach + toilet bowl cleaner", or the question when no product was involved. */
+export function earlierLabel(a: AskAnswer, names: ReadonlyMap<string, string>): string {
+  const products = a.productIds.map((id) => names.get(id) ?? id.replace(/^virtual:/, ""));
+  return products.length > 0 ? products.join(" + ") : `“${a.question}”`;
+}
+
 function DeviceLine({ state, onDownload }: { state: DeviceAiState; onDownload: () => void }) {
   switch (state.kind) {
     case "downloadable":
@@ -55,9 +79,11 @@ export function AskScreen({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [answers, setAnswers] = useState<AskAnswer[]>([]);
+  // Each answer remembers the selection it was asked with (see `isCurrent`).
+  const [answers, setAnswers] = useState<Asked[]>([]);
   const dock = useHeightVar("--dock-h");
   const body = useRef<HTMLDivElement>(null);
+  const nextKey = useRef(0);
   // The newest answer goes on top: on a wide screen, scroll the answers back to it.
   useEffect(() => {
     if (wide) body.current?.scrollTo?.({ top: 0 });
@@ -67,12 +93,13 @@ export function AskScreen({
   const photos = new Map(items.map((i) => [i.record.id, i.backs]));
   const fronts = new Map(items.map((i) => [i.record.id, i.front]));
   const picked = items.filter((i) => selected.includes(i.record.id));
-  // Suggestions about the selected products when two or more are picked; otherwise the shelf, with
-  // the picked one first.
-  const ordered = [...picked, ...items.filter((i) => !selected.includes(i.record.id))].map(
-    (i) => i.record,
+  const shown = answers.filter((x) => stillOnShelf(x.answer, names));
+  // Suggestions about the selected products first (the pair question pairs a single selection
+  // with the shelf product most worth asking about), then the shelf.
+  const ideas = suggestions(
+    shelf,
+    picked.map((i) => i.record),
   );
-  const ideas = suggestions(picked.length >= 2 ? picked.map((i) => i.record) : ordered);
 
   async function send(q: string) {
     const question = q.trim();
@@ -80,8 +107,16 @@ export function AskScreen({
     setBusy(true);
     setText("");
     try {
-      const a = await ask(question);
-      setAnswers((xs) => [a, ...xs]);
+      const answer = await ask(question);
+      setAnswers((xs) => [
+        {
+          answer,
+          askedWith: [...selected],
+          label: earlierLabel(answer, names),
+          key: (nextKey.current += 1),
+        },
+        ...xs,
+      ]);
     } finally {
       setBusy(false);
     }
@@ -116,21 +151,32 @@ export function AskScreen({
             ) : null}
           </div>
         ) : null}
-        {answers.length === 0 ? (
+        {shown.length === 0 ? (
           <p class="hint">Pick a question below, or type your own, in any language.</p>
         ) : null}
         <div class="answers">
-          {answers.map((a, i) => (
-            <AnswerCard
-              key={answers.length - i}
-              answer={a}
-              names={names}
-              photos={photos}
-              fronts={fronts}
-              speak={speak}
-              onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
-            />
-          ))}
+          {shown.map(({ answer: a, askedWith, label, key }) => {
+            const card = (
+              <AnswerCard
+                answer={a}
+                names={names}
+                photos={photos}
+                fronts={fronts}
+                speak={speak}
+                onChoose={(name) => void send(`${a.question} It was the ${name}.`)}
+              />
+            );
+            // An answer for a different selection is never shown as if it were current: it
+            // collapses into a dimmed, labelled row and opens only on request.
+            return isCurrent(askedWith, selected) ? (
+              <div key={key}>{card}</div>
+            ) : (
+              <details key={key} class="earlier">
+                <summary>Earlier answer: {label}</summary>
+                {card}
+              </details>
+            );
+          })}
         </div>
       </div>
       <div class="dock dock-ask" ref={dock}>

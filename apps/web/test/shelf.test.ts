@@ -2,6 +2,9 @@ import type { LabelRecord } from "@sink/core";
 import { describe, expect, it } from "vitest";
 import { loadShelf, sampleShelves, saveShelf, STORAGE_KEY } from "../src/shelf/store";
 import { suggestions } from "../src/shelf/suggest";
+import { displayName, fits } from "../src/shelf/displayName";
+import { duplicateOf, sameProduct } from "../src/shelf/duplicate";
+import { earlierLabel, isCurrent, stillOnShelf } from "../src/ui/AskScreen";
 import { NL_SHELF, US_SHELF } from "../../../packages/sink-core/test/fixtures";
 
 const mem = () => {
@@ -99,5 +102,98 @@ describe("suggestions", () => {
     ]);
     expect(suggestions([])).toEqual([]);
     expect(suggestions([US_SHELF.find((r) => r.id === "us-dish") as LabelRecord])).toHaveLength(1);
+  });
+});
+
+const byId = (id: string) => [...US_SHELF, ...NL_SHELF].find((r) => r.id === id) as LabelRecord;
+
+describe("suggestions follow the selection", () => {
+  it("two selected: the pair question is about those two", () => {
+    const s = suggestions(US_SHELF, [byId("us-glass"), byId("us-dish")]);
+    expect(s[0]).toBe("Can I use the glass cleaner and the dish soap together?");
+    expect(s[1]).toBe("What do I do if the glass cleaner gets on someone's skin?");
+  });
+
+  it("one selected: paired with the shelf product in a dangerous pair with it", () => {
+    const s = suggestions(US_SHELF, [byId("us-glass")]);
+    // glass cleaner (ammonia) + chlorine bleach is a dangerous pair in the safety core.
+    expect(s[0]).toBe("Can I use the glass cleaner and the chlorine bleach together?");
+    expect(s[1]).toBe("What do I do if the glass cleaner gets on someone's skin?");
+  });
+
+  it("one selected with no dangerous partner still gets a pair question", () => {
+    const s = suggestions([byId("us-dish"), byId("us-glass")], [byId("us-dish")]);
+    expect(s[0]).toBe("Can I use the dish soap and the glass cleaner together?");
+  });
+
+  it("nothing selected: the shelf's dangerous pair, first aid for the first product", () => {
+    const s = suggestions(NL_SHELF);
+    expect(s[0]).toMatch(/^Can I use the .* together\?$/);
+    expect(s[1]).toBe(`What do I do if the ${byId("nl-bleach-gel").name} gets on someone's skin?`);
+  });
+});
+
+describe("card names: two lines of whole words, never an ellipsis", () => {
+  it.each([
+    ["chlorine bleach", "chlorine bleach"],
+    ["bleach toilet cleaner gel", "bleach toilet cleaner gel"],
+    ["all-purpose cleaner disinfectant spray", "all-purpose cleaner"],
+    ["multi-surface disinfectant spray", "multi-surface disinfectant"],
+    ["multipurpose bleach cleaner and laundry whitener", "multipurpose bleach"],
+  ])("%j -> %j", (name, shown) => {
+    expect(displayName(name)).toBe(shown);
+    expect(fits(displayName(name))).toBe(true);
+    expect(displayName(name)).not.toContain("…");
+  });
+});
+
+describe("duplicate on Add product (plain code)", () => {
+  it("same name and hazard classes is a duplicate; a different class is not", () => {
+    const bleach = byId("us-bleach");
+    const again = { ...bleach, id: "p-new" };
+    expect(sameProduct(bleach, again)).toBe(true);
+    expect(sameProduct(bleach, { ...again, name: " Chlorine  Bleach " })).toBe(true);
+    expect(
+      sameProduct(bleach, {
+        ...again,
+        hazardClasses: { value: ["acid"], confidence: 0.9 },
+      }),
+    ).toBe(false);
+    expect(sameProduct(bleach, { ...again, name: "bleach gel" })).toBe(false);
+    const items = US_SHELF.map((record) => ({ record, front: null, backs: [], sample: false }));
+    expect(duplicateOf(again, items)?.record.id).toBe("us-bleach");
+    expect(duplicateOf({ ...again, name: "oven cleaner" }, items)).toBeNull();
+  });
+});
+
+describe("an answer is current only for the selection it was asked with", () => {
+  it("compares selections as sets", () => {
+    expect(isCurrent([], [])).toBe(true);
+    expect(isCurrent(["a", "b"], ["b", "a"])).toBe(true);
+    expect(isCurrent(["a", "b"], ["a"])).toBe(false);
+    expect(isCurrent([], ["a"])).toBe(false);
+    expect(isCurrent(["a"], [])).toBe(false);
+  });
+
+  it("labels the earlier answer with its products, or the question", () => {
+    const names = new Map([
+      ["a", "chlorine bleach"],
+      ["b", "glass cleaner"],
+    ]);
+    const base = {
+      question: "q?",
+      understanding: {} as never,
+      understoodBy: "keywords" as const,
+      sections: [],
+      source: "",
+    };
+    expect(earlierLabel({ ...base, productIds: ["a", "b"] }, names)).toBe(
+      "chlorine bleach + glass cleaner",
+    );
+    expect(earlierLabel({ ...base, productIds: ["virtual:acid"] }, names)).toBe("acid");
+    expect(earlierLabel({ ...base, productIds: [] }, names)).toBe("“q?”");
+    // Answers about products no longer on the shelf are dropped.
+    expect(stillOnShelf({ ...base, productIds: ["a", "virtual:acid"] }, names)).toBe(true);
+    expect(stillOnShelf({ ...base, productIds: ["a", "us-gone"] }, names)).toBe(false);
   });
 });

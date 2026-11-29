@@ -1,3 +1,4 @@
+import { duplicateOf } from "./shelf/duplicate";
 import type { LabelRecord, ScannedLabel } from "@sink/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { DeviceAiState } from "./ai/availability";
@@ -87,8 +88,14 @@ export function App({ services }: { services: Services }) {
           back: services.labelPhoto ? await services.labelPhoto(back).catch(() => null) : null,
         })}
         onCancel={() => setScreen("shelf")}
-        onAdded={(r, front, back) => {
-          setItems([...items, { record: r, front, backs: back ? [back] : [], sample: false }]);
+        duplicateOf={(r) => duplicateOf(r, items)}
+        onAdded={(r, front, back, replace) => {
+          const item = { record: r, front, backs: back ? [back] : [], sample: false };
+          // Replace keeps the old product's place on the shelf (and its selection).
+          setItems(
+            replace ? items.map((i) => (i.record.id === replace ? item : i)) : [...items, item],
+          );
+          if (replace) setSelected((xs) => xs.map((x) => (x === replace ? r.id : x)));
           setScreen("shelf");
         }}
       />

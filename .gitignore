@@ -38,3 +38,6 @@ apps/web/public/samples/
 # Screenshots of the app (real product photos with logos): never committed
 screenshots/
 *.zip
+
+# Review screenshots (real product photos with logos): never committed
+docs/screenshots/

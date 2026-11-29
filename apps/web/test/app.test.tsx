@@ -334,6 +334,72 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to shelf" }));
   });
 
+  it("a product already on the shelf: Replace or Keep both", async () => {
+    const again = { ...(US_SHELF[0] as LabelRecord), id: "p-again" } as unknown as ScannedLabel;
+    const add = async (container: Element) => {
+      fireEvent.click(screen.getByRole("button", { name: "Add a product" }));
+      const f = new File(["x"], "a.jpg", { type: "image/jpeg" });
+      for (const input of container.querySelectorAll("input[type=file]"))
+        fireEvent.change(input, { target: { files: [f] } });
+      fireEvent.click(screen.getByRole("button", { name: "Read the label" }));
+      await screen.findByRole("alertdialog", { name: "Already on your shelf" });
+    };
+    const s = services({ scan: vi.fn(async () => again) }, US_SHELF.slice(0, 3));
+    const { container, unmount } = render(<App services={s} />);
+    await add(container);
+    expect(screen.getByText(/looks like the chlorine bleach you added before/)).toBeTruthy();
+    await noViolations(container);
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    expect(screen.getByText(/^3 products/)).toBeTruthy();
+    unmount();
+
+    const s2 = services({ scan: vi.fn(async () => again) }, US_SHELF.slice(0, 3));
+    const second = render(<App services={s2} />);
+    await add(second.container);
+    fireEvent.click(screen.getByRole("button", { name: "Keep both" }));
+    expect(screen.getByText(/^4 products/)).toBeTruthy();
+  });
+
+  it("an answer for another selection collapses into a labelled earlier row", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((q: string) => ({
+        matches: q.includes("min-width"),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })),
+    );
+    try {
+      const { container } = render(<App services={services({}, US_SHELF)} />);
+      await waitFor(() => expect(container.querySelector(".columns")).toBeTruthy());
+      fireEvent.click(screen.getByRole("button", { name: /^chlorine bleach/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^glass cleaner/ }));
+      const chip = screen.getByRole("button", {
+        name: "Can I use the chlorine bleach and the glass cleaner together?",
+      });
+      fireEvent.click(chip);
+      await screen.findByRole("heading", { name: "Don't use these together" });
+      expect(container.querySelector(".earlier")).toBeNull();
+      // Change the selection: the verdict is no longer shown as current.
+      fireEvent.click(screen.getByRole("button", { name: /^dish soap/ }));
+      const row = container.querySelector("details.earlier") as HTMLDetailsElement;
+      expect(row).toBeTruthy();
+      expect(row.open).toBe(false);
+      expect(row.querySelector("summary")?.textContent).toMatch(
+        /^Earlier answer: (chlorine bleach \+ glass cleaner|glass cleaner \+ chlorine bleach)$/,
+      );
+      expect(container.querySelectorAll(".answer").length).toBe(
+        row.querySelectorAll(".answer").length,
+      );
+      await noViolations(container);
+      // Back to the same selection: current again.
+      fireEvent.click(screen.getByRole("button", { name: /^dish soap/ }));
+      expect(container.querySelector(".earlier")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("reading the label shows progress", async () => {
     let done: (v: never) => void = () => undefined;
     const s = services({ scan: () => new Promise<never>((r) => (done = r)) });
@@ -367,9 +433,9 @@ describe("App", () => {
         "chlorine bleach",
       );
       await noViolations(container);
-      // "+ Add a product" in the shelf header (the tile stays too).
+      // "+ Add a product" in the shelf header; no dashed tile in the grid.
       expect(container.querySelector(".shelf-head .head-add")).toBeTruthy();
-      expect(container.querySelector(".tile-add")).toBeTruthy();
+      expect(container.querySelector(".tile-add")).toBeNull();
       fireEvent.click(container.querySelector(".shelf-head .head-add") as HTMLButtonElement);
       expect(screen.getByRole("heading", { name: "Add a product" })).toBeTruthy();
     } finally {
