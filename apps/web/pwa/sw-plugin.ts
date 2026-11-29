@@ -41,13 +41,14 @@ export function serviceWorker(): Plugin {
       }
       const version = hash.digest("hex").slice(0, 12);
       const template = readFileSync(join(import.meta.dirname, "sw.template.js"), "utf8");
-      writeFileSync(
-        join(outDir, "sw.js"),
-        template
-          .replace("__VERSION__", JSON.stringify(version))
-          .replace("__BASE__", JSON.stringify(base))
-          .replace("__PRECACHE__", JSON.stringify(urls, null, 0)),
-      );
+      const sw = template
+        .replace("const VERSION = __VERSION__;", `const VERSION = ${JSON.stringify(version)};`)
+        .replace("const BASE = __BASE__;", `const BASE = ${JSON.stringify(base)};`)
+        .replace("const PRECACHE = __PRECACHE__;", `const PRECACHE = ${JSON.stringify(urls)};`)
+        .replace(/^\/\* global .*\*\/\n/, "");
+      // A placeholder left in would make the worker fail to evaluate (no install, no offline).
+      if (/__(VERSION|BASE|PRECACHE)__/.test(sw)) throw new Error("sw.js: placeholder not filled");
+      writeFileSync(join(outDir, "sw.js"), sw);
     },
   };
 }
