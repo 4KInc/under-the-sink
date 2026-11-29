@@ -640,6 +640,75 @@ const dupVariants = [
   { ...glass, id: "glass3", name: "Glass  cleaner (blue)" },
   { ...dishUS, id: "lejía", name: "Lejía" },
   { ...dishUS, id: "lejia2", name: "lejía" },
+  // Two cloud reads of one spray word it differently; two wipes share a name but not a scent.
+  ...(() => {
+    const look = (colors, container, scent, sizeMl) => ({ colors, container, scent, sizeMl });
+    const spray = look(["green", "white", "blue"], "spray", "original", 946);
+    return [
+      { ...bleach, id: "spray1", name: "multipurpose bleach cleaner spray", appearance: spray },
+      {
+        ...bleach,
+        id: "spray2",
+        name: "multi-purpose cleaner with bleach",
+        appearance: look(["white", "green", "blue"], "spray", "", 946),
+      },
+      {
+        ...bleach,
+        id: "spray3",
+        name: "multipurpose cleaner",
+        appearance: look(["green", "white", "blue"], "spray", "original", 500),
+      },
+      {
+        ...bleach,
+        id: "spray4",
+        name: "multipurpose bleach cleaner spray",
+        appearance: look(["green", "white", "blue"], "trigger_bottle", "original", 946),
+      },
+      {
+        ...bleach,
+        id: "spray5",
+        name: "bleach cleaner spray",
+        hazardClasses: { value: ["hypochlorite", "enzyme_or_surfactant"], confidence: 0.9 },
+        appearance: look(["green", "blue"], "spray", "original", 946),
+      },
+      {
+        ...glass,
+        id: "wipes1",
+        name: "disinfecting wipes",
+        appearance: look(["green", "white", "blue"], "wipes", "fresh scent", 278),
+      },
+      {
+        ...glass,
+        id: "wipes2",
+        name: "disinfecting wipes",
+        appearance: look(["yellow", "white", "orange"], "wipes", "lemon", 278),
+      },
+      {
+        ...glass,
+        id: "wipes3",
+        name: "disinfectant wipes",
+        appearance: look(["green", "white"], "wipes", "fresh", 278),
+      },
+      {
+        ...dishUS,
+        id: "dish1",
+        name: "dishwashing liquid",
+        appearance: look(["yellow", "clear", "red"], "squeeze_bottle", "lemon", 350),
+      },
+      {
+        ...dishUS,
+        id: "dish2",
+        name: "dishwashing liquid",
+        appearance: look(["green", "white", "red"], "squeeze_bottle", "", 450),
+      },
+      {
+        ...dishUS,
+        id: "dish3",
+        name: "dish soap",
+        appearance: look(["yellow", "clear"], "squeeze_bottle", "lemon breeze", null),
+      },
+    ];
+  })(),
 ];
 for (const a of dupVariants)
   for (const b of dupVariants)

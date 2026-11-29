@@ -150,15 +150,48 @@ fun suggestions(shelf: List<LabelRecord>, selected: List<LabelRecord> = emptyLis
 }
 
 // ---------------------------------------------------------------------------------------------
-// duplicate.ts: is a newly read product already on the shelf?
+// duplicate.ts: is a newly read product already on the shelf? Two reads of the same bottle word
+// the name differently and may add or drop a class; two bottles can share a name. A front that
+// clearly looks different → not the same; same name + a class in common → the same; same look + a
+// name word + a class in common → the same.
 
 private val NOT_ALNUM = Js.re("[^\\p{L}\\p{N}]+", "gu")
-private fun normName(s: String) = Js.trim(Js.replaceAll(Js.lower(s), NOT_ALNUM, " "))
+private fun normName(s: String) = Js.trim(Js.replaceAll(Js.lower(nfc(s)), NOT_ALNUM, " "))
+
+private val DUP_STOP =
+    "with and the for of a an met en de het van voor con y el la los las del avec et le les des mit und der die das".split(" ").toSet()
+
+private fun nameWords(s: String): Set<String> =
+    Js.split(Js.lower(nfc(s)).replace("-", ""), NOT_ALNUM).filter { it.isNotEmpty() && it !in DUP_STOP }.toSet()
+
+private fun looksDifferent(a: Appearance, b: Appearance): Boolean {
+    if (a.container != b.container) return true
+    val sa = a.sizeMl ?: 0.0
+    val sb = b.sizeMl ?: 0.0
+    if (sa != 0.0 && sb != 0.0 && sa != sb) return true
+    val fa = a.colors.firstOrNull()
+    val fb = b.colors.firstOrNull()
+    if (!fa.isNullOrEmpty() && !fb.isNullOrEmpty() && fa !in b.colors && fb !in a.colors) return true
+    val wa = nameWords(a.scent)
+    val wb = nameWords(b.scent)
+    return wa.isNotEmpty() && wb.isNotEmpty() && wa.none { it in wb }
+}
+
+private fun looksSame(a: Appearance, b: Appearance): Boolean {
+    val shared = a.colors.count { it in b.colors }
+    return a.container == b.container && a.sizeMl == b.sizeMl &&
+        shared >= minOf(2, a.colors.size, b.colors.size) && shared > 0
+}
 
 fun sameProduct(a: LabelRecord, b: LabelRecord): Boolean {
-    val ca = a.hazardClasses.value.toSet()
+    val la = a.appearance
+    val lb = b.appearance
+    if (la != null && lb != null && looksDifferent(la, lb)) return false
     val cb = b.hazardClasses.value.toSet()
-    return normName(a.name) == normName(b.name) && ca.size == cb.size && ca.all { it in cb }
+    val sharedClass = a.hazardClasses.value.any { it in cb }
+    val sameClasses = a.hazardClasses.value.toSet().size == cb.size && a.hazardClasses.value.all { it in cb }
+    if (normName(a.name) == normName(b.name) && (sharedClass || sameClasses)) return true
+    return la != null && lb != null && looksSame(la, lb) && nameWords(a.name).any { it in nameWords(b.name) } && sharedClass
 }
 
 /** The first shelf record that is the same product (web: over ShelfItems; here over records). */

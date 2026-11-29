@@ -219,6 +219,54 @@ describe("duplicate on Add product (plain code)", () => {
     expect(duplicateOf(again, items)?.record.id).toBe("us-bleach");
     expect(duplicateOf({ ...again, name: "oven cleaner" }, items)).toBeNull();
   });
+
+  const look = (colors: string[], container: string, scent: string, sizeMl: number | null) =>
+    ({ colors, container, scent, sizeMl }) as NonNullable<LabelRecord["appearance"]>;
+
+  it("a second cloud read that words the name differently is still a duplicate", () => {
+    const bleach = byId("us-bleach");
+    const first = {
+      ...bleach,
+      name: "multipurpose bleach cleaner spray",
+      appearance: look(["green", "white", "blue"], "spray", "original", 946),
+    };
+    const second = {
+      ...bleach,
+      id: "p-2",
+      name: "multi-purpose cleaner with bleach",
+      appearance: look(["white", "green", "blue"], "spray", "", 946),
+    };
+    expect(sameProduct(first, second)).toBe(true);
+    // an extra class on the second read
+    const extra = {
+      ...second,
+      hazardClasses: { value: ["hypochlorite", "enzyme_or_surfactant"], confidence: 0.9 },
+    } as LabelRecord;
+    expect(sameProduct(first, extra)).toBe(true);
+    // a different size or container is a different bottle
+    expect(sameProduct(first, { ...second, appearance: look(["green"], "spray", "", 500) })).toBe(
+      false,
+    );
+    expect(
+      sameProduct(first, { ...first, appearance: look(["green"], "trigger_bottle", "", 946) }),
+    ).toBe(false);
+  });
+
+  it("two bottles with the same name but a different look are not duplicates", () => {
+    const quat = byId("us-glass");
+    const fresh = {
+      ...quat,
+      name: "disinfecting wipes",
+      appearance: look(["green", "white", "blue"], "wipes", "fresh scent", 278),
+    };
+    const lemon = {
+      ...quat,
+      name: "disinfecting wipes",
+      appearance: look(["yellow", "white", "orange"], "wipes", "lemon", 278),
+    };
+    expect(sameProduct(fresh, lemon)).toBe(false);
+    expect(sameProduct(fresh, { ...fresh, id: "again" })).toBe(true);
+  });
 });
 
 describe("an answer is current only for the selection it was asked with", () => {
