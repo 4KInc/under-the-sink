@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.heartlinmachado.underthesink.R
 import com.heartlinmachado.underthesink.core.displayName
 import com.heartlinmachado.underthesink.core.hazardBadge
+import com.heartlinmachado.underthesink.core.safetyStrings
 import com.heartlinmachado.underthesink.data.ShelfItem
 
 /**
@@ -62,7 +63,7 @@ import com.heartlinmachado.underthesink.data.ShelfItem
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Tile(item: ShelfItem, selected: Boolean, onToggle: () -> Unit, onRemove: () -> Unit) {
+private fun Tile(item: ShelfItem, selected: Boolean, lang: String, onToggle: () -> Unit, onRemove: () -> Unit) {
     val r = item.record
     var menu by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
@@ -100,7 +101,7 @@ private fun Tile(item: ShelfItem, selected: Boolean, onToggle: () -> Unit, onRem
                     ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp), tint = Color.White) }
                 }
                 Text(shown, style = Sink.strong, modifier = Modifier.padding(horizontal = Sink.s1))
-                hazardBadge(r)?.let { Box(Modifier.padding(horizontal = Sink.s1, vertical = Sink.s1)) { Badge(it) } }
+                hazardBadge(r)?.let { Box(Modifier.padding(horizontal = Sink.s1, vertical = Sink.s1)) { Badge(it, safetyStrings(lang)) } }
             }
         }
         Box(Modifier.align(Alignment.TopEnd).padding(Sink.s2)) {
@@ -151,6 +152,8 @@ fun ShelfScreen(
     onAsk: () -> Unit,
     onSample: (String) -> Unit,
     onRemove: (String) -> Unit,
+    /** The answer language: the badge's word under the printed one. */
+    lang: String = "en",
 ) {
     if (items.isEmpty()) return EmptyShelf(samples, onAdd, onSample)
     val n = selected.size
@@ -175,7 +178,7 @@ fun ShelfScreen(
                 }
             }
             items(items, key = { it.record.id }) { i ->
-                Tile(i, i.record.id in selected, { onToggle(i.record.id) }, { onRemove(i.record.id) })
+                Tile(i, i.record.id in selected, lang, { onToggle(i.record.id) }, { onRemove(i.record.id) })
             }
         }
         Surface(color = Sink.paper, shadowElevation = 8.dp) {

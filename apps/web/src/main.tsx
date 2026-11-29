@@ -27,3 +27,11 @@ if (root)
     />,
     root,
   );
+
+// Installable and offline (production only): the shell, sample shelves and first aid.
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  addEventListener("load", () => {
+    void navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`)
+      .catch(() => undefined);
+  });

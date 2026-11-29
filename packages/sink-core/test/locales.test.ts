@@ -65,7 +65,8 @@ describe("locales: hand-written, complete, never safe", () => {
     for (const [k, v, en] of pairs(L, ENGLISH_SAFETY)) {
       expect(v.trim(), k).not.toBe("");
       expect(holes(v), k).toEqual(holes(en));
-      if (lang !== "en" && !/^(alcohol|pesticides)$/.test(v)) expect(v, k).not.toBe(en);
+      if (lang !== "en" && !/^(alcohol|pesticides|Danger|Irritant)$/.test(v))
+        expect(v, k).not.toBe(en);
     }
   });
 

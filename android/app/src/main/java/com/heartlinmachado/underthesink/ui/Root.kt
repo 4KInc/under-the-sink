@@ -106,6 +106,7 @@ fun SinkRoot(services: Services) {
                             onAsk = { screen = Screen.ASK },
                             onSample = ::useSample,
                             onRemove = { id -> services.store.remove(id); selected = selected - id },
+                            lang = lang,
                         )
                     }
                 }

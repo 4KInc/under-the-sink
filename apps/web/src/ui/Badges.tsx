@@ -1,4 +1,5 @@
-import { hazardBadge, type LabelRecord } from "@sink/core";
+import { badgeLines, hazardBadge, type LabelRecord } from "@sink/core";
+import { useWords } from "./lang";
 
 /** Shape as well as colour: a diamond for red badges, a triangle for amber, none otherwise. */
 function BadgeIcon({ shape }: { shape: "diamond" | "triangle" }) {
@@ -23,20 +24,26 @@ const CLASS = {
 } as const;
 
 /**
- * One hazard badge per product (the rules are in the safety core): the signal word, else the most
- * severe pictogram, else "Check label" for bleach, acids, ammonia and drain cleaners. The printed
- * word ("Gevaar") goes on the next line.
+ * One hazard badge per product (the rules are in the safety core): the signal word as printed on
+ * that label ("Gevaar"), else the most severe pictogram, else "Check label" for bleach, acids,
+ * ammonia and drain cleaners. The screen language's word goes underneath when it differs.
  */
 export function HazardBadge({ r }: { r: LabelRecord }) {
+  const { lang, safety } = useWords();
   const b = hazardBadge(r);
   if (!b) return null;
+  const { main, sub } = badgeLines(b, safety);
   return (
     <span class={`badge ${CLASS[b.tone]}`}>
       <span class="badge-word">
         {b.icon ? <BadgeIcon shape={b.icon} /> : null}
-        {b.label}
+        <span lang={b.printed ? r.language || undefined : lang}>{main}</span>
       </span>
-      {b.printed ? <span class="badge-printed">{b.printed}</span> : null}
+      {sub ? (
+        <span class="badge-printed" lang={lang}>
+          {sub}
+        </span>
+      ) : null}
     </span>
   );
 }

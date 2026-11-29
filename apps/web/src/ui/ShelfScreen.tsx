@@ -1,10 +1,20 @@
+import { fill, type UiStrings } from "@sink/core";
 import { useEffect, useState } from "preact/hooks";
 import { displayName } from "../shelf/displayName";
 import type { ShelfItem } from "../shelf/store";
 import { HazardBadge } from "./Badges";
 import { useHeightVar, usePopover } from "./hooks";
 import { Mark } from "./Mark";
-import { DEFAULT_SAMPLES } from "./SamplesMenu";
+import { useWords } from "./lang";
+import { defaultSamples } from "./SamplesMenu";
+
+/** "3 products, 2 selected" in the screen language. */
+export function countLine(ui: UiStrings, total: number, selected: number): string {
+  const products = total === 1 ? ui.productsOne : fill(ui.productsMany, { n: total });
+  return selected > 0
+    ? fill(ui.countSelected, { products, n: selected })
+    : fill(ui.countSaved, { products });
+}
 
 /** Simple drawn shapes by product form, for products without a front photo. */
 export function Shape({ name }: { name: string }) {
@@ -35,6 +45,7 @@ function Tile({
   onRemove: () => void;
 }) {
   const { open, setOpen, ref } = usePopover();
+  const { ui } = useWords();
   // Keyboard and screen-reader users land on the first choice when the menu opens.
   useEffect(() => {
     if (open) ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
@@ -88,7 +99,7 @@ function Tile({
       <button
         type="button"
         class="tile-more"
-        aria-label={`More for ${r.name}`}
+        aria-label={fill(ui.moreFor, { name: r.name })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -112,13 +123,13 @@ function Tile({
             <button
               type="button"
               role="menuitem"
-              aria-label={`Remove ${r.name}`}
+              aria-label={fill(ui.removeName, { name: r.name })}
               onClick={() => {
                 setOpen(false);
                 onRemove();
               }}
             >
-              Remove
+              {ui.remove}
             </button>
             <button
               type="button"
@@ -126,7 +137,7 @@ function Tile({
               class="menu-cancel"
               onClick={() => setOpen(false)}
             >
-              Cancel
+              {ui.cancel}
             </button>
           </div>
         </>
@@ -147,22 +158,20 @@ function Empty({
   samplesError: string | null;
 }) {
   const [picking, setPicking] = useState(false);
-  const list = samples && samples.length > 0 ? samples : DEFAULT_SAMPLES;
+  const { ui } = useWords();
+  const list = samples && samples.length > 0 ? samples : defaultSamples(ui);
   return (
     <section class="screen empty">
       <Mark size={72} />
-      <h2 class="screen-title">Your cleaning shelf is empty</h2>
-      <p class="lede">
-        Take two photos of each product: the front and the back label. I read each label once, then
-        answer from what's printed on it.
-      </p>
+      <h2 class="screen-title">{ui.emptyTitle}</h2>
+      <p class="lede">{ui.emptyLede}</p>
       <div class="stack">
         <button type="button" class="primary big" onClick={onAdd}>
-          Add a product
+          {ui.addProduct}
         </button>
         {picking ? (
           <div class="sample-pick" role="group" aria-labelledby="sample-pick-title">
-            <p id="sample-pick-title">Which sample shelf?</p>
+            <p id="sample-pick-title">{ui.whichSample}</p>
             <div class="sample-pick-row">
               {list.map((s) => (
                 <button key={s.id} type="button" class="secondary" onClick={() => onSample(s.id)}>
@@ -173,7 +182,7 @@ function Empty({
           </div>
         ) : (
           <button type="button" class="secondary" onClick={() => setPicking(true)}>
-            Try a sample shelf
+            {ui.trySample}
           </button>
         )}
       </div>
@@ -240,26 +249,20 @@ function Grid({
   saveProblem: boolean;
 }) {
   const dock = useHeightVar("--dock-h");
+  const { ui } = useWords();
   const n = selected.length;
   return (
     <section class="screen shelf-screen">
       <div class="screen-head shelf-head">
         <div>
-          <h2 class="screen-title">Your cleaning shelf</h2>
-          <p class="count">
-            {items.length} {items.length === 1 ? "product" : "products"}
-            {n > 0 ? `, ${n} selected` : ", saved on this device"}
-          </p>
+          <h2 class="screen-title">{ui.shelfTitle}</h2>
+          <p class="count">{countLine(ui, items.length, n)}</p>
         </div>
         <button type="button" class="secondary head-add" onClick={onAdd}>
-          <span aria-hidden="true">+</span> Add a product
+          <span aria-hidden="true">+</span> {ui.addProduct}
         </button>
       </div>
-      <p class="hint">
-        {wide
-          ? "Select products to ask about them together."
-          : "Tap products to ask about them together."}
-      </p>
+      <p class="hint">{wide ? ui.hintSelect : ui.hintTap}</p>
       <ul class="grid">
         {items.map((i) => (
           <li key={i.record.id}>
@@ -274,15 +277,14 @@ function Grid({
       </ul>
       {saveProblem ? (
         <p class="note note-error" role="alert">
-          This browser's storage is full, so the shelf may not be saved. Remove a product to make
-          room.
+          {ui.storageFull}
         </p>
       ) : null}
       {samplesError ? <p class="note">{samplesError}</p> : null}
       {wide ? null : (
         <div class="dock dock-cta" ref={dock}>
           <button type="button" class="primary big" onClick={onAsk}>
-            {n > 0 ? `Ask about these (${n})` : "Ask about your shelf"}
+            {n > 0 ? fill(ui.askAboutThese, { n }) : ui.askAboutShelf}
           </button>
         </div>
       )}

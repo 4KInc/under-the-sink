@@ -1,8 +1,11 @@
+import type { UiStrings } from "@sink/core";
 import { usePopover } from "./hooks";
+import { useWords } from "./lang";
 
-export const DEFAULT_SAMPLES = [
-  { id: "us", name: "US sample shelf" },
-  { id: "nl", name: "Dutch sample shelf" },
+/** The two bundled shelves, named in the screen language (shown even if they failed to load). */
+export const defaultSamples = (ui: UiStrings) => [
+  { id: "us", name: ui.sampleUs },
+  { id: "nl", name: ui.sampleNl },
 ];
 
 /** The header's small "Samples" menu: load a sample shelf (your own products stay). */
@@ -14,7 +17,8 @@ export function SamplesMenu({
   onPick: (id: string) => void;
 }) {
   const { open, setOpen, ref } = usePopover();
-  const list = samples && samples.length > 0 ? samples : DEFAULT_SAMPLES;
+  const { ui } = useWords();
+  const list = samples && samples.length > 0 ? samples : defaultSamples(ui);
   return (
     <div class="menu-wrap" ref={ref}>
       <button
@@ -24,7 +28,7 @@ export function SamplesMenu({
         aria-haspopup="menu"
         onClick={() => setOpen(!open)}
       >
-        Samples
+        {ui.samples}
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" />
         </svg>

@@ -74,6 +74,26 @@ export interface SafetyStrings {
   fromLabel: string;
   /** Read aloud, before each quoted label line. */
   labelSays: string;
+  /** Badge: signal word DANGER, in the app language. */
+  badgeDanger: string;
+  /** Badge: signal word WARNING. */
+  badgeWarning: string;
+  /** Badge: signal word CAUTION. */
+  badgeCaution: string;
+  /** Badge: GHS06 pictogram. */
+  badgeToxic: string;
+  /** Badge: GHS05 pictogram. */
+  badgeCorrosive: string;
+  /** Badge: GHS08 pictogram. */
+  badgeHealth: string;
+  /** Badge: GHS07 pictogram. */
+  badgeIrritant: string;
+  /** Badge: GHS09 pictogram. */
+  badgeEnvironment: string;
+  /** Badge: bleach, acid, ammonia or drain cleaner with no signal word or pictogram. */
+  badgeCheck: string;
+  /** Badge: class unknown or low confidence. */
+  badgeCantConfirm: string;
 }
 
 /** The screen around the answer. Every locale has all of these. */
@@ -136,6 +156,110 @@ export interface UiStrings {
   deviceDownloading: string;
   deviceReady: string;
   warming: string;
+  /** Header tab: the shelf screen. */
+  tabShelf: string;
+  /** Header tab: the ask screen. */
+  tabAsk: string;
+  /** Name of the tab bar (screen readers). */
+  screensNav: string;
+  /** Header menu that loads a sample shelf. */
+  samples: string;
+  /** The bundled US sample shelf. */
+  sampleUs: string;
+  /** The bundled Dutch sample shelf. */
+  sampleNl: string;
+  /** The sample shelves are missing from this build. */
+  samplesMissing: string;
+  /** Empty shelf: title. */
+  emptyTitle: string;
+  /** Empty shelf: what to do. */
+  emptyLede: string;
+  /** Button and Add screen title. */
+  addProduct: string;
+  /** Empty shelf: choose a sample shelf. */
+  whichSample: string;
+  /** Empty shelf: show the sample shelves. */
+  trySample: string;
+  /** Shelf screen title. */
+  shelfTitle: string;
+  /** Count, one product. */
+  productsOne: string;
+  /** Count, {n} products. */
+  productsMany: string;
+  /** {products} (the count), {n} selected. */
+  countSelected: string;
+  /** {products} (the count), nothing selected. */
+  countSaved: string;
+  /** Shelf hint on a phone. */
+  hintTap: string;
+  /** Shelf hint on a wide screen. */
+  hintSelect: string;
+  /** The shelf could not be saved. */
+  storageFull: string;
+  /** Shelf button with {n} selected. */
+  askAboutThese: string;
+  /** Shelf button with nothing selected. */
+  askAboutShelf: string;
+  /** Tile menu button name ({name}). */
+  moreFor: string;
+  /** Tile menu: remove. */
+  remove: string;
+  /** Tile menu: remove {name} (screen readers). */
+  removeName: string;
+  /** Close a menu. */
+  cancel: string;
+  /** Add screen: what to photograph. */
+  addLede: string;
+  /** Photo tile: front. */
+  photoFront: string;
+  /** Photo tile: front, hint. */
+  photoFrontHint: string;
+  /** Photo tile: back label. */
+  photoBack: string;
+  /** Photo tile: back label, hint. */
+  photoBackHint: string;
+  /** A taken photo's description ({label}). */
+  photoAlt: string;
+  /** A taken photo without a preview ({label}). */
+  photoAdded: string;
+  /** Take a photo again. */
+  retake: string;
+  /** Progress while reading. */
+  readingLabel: string;
+  /** Expected time ({n} seconds). */
+  aboutSeconds: string;
+  /** Under the progress bar. */
+  needsInternetOnce: string;
+  /** Add screen while offline. */
+  offlineAdd: string;
+  /** Duplicate dialog title. */
+  alreadyOnShelf: string;
+  /** Duplicate dialog text ({name}). */
+  looksLike: string;
+  /** Duplicate: replace the old one. */
+  replace: string;
+  /** Duplicate: keep both. */
+  keepBoth: string;
+  /** Retry reading. */
+  tryAgain: string;
+  /** Start reading. */
+  readLabel: string;
+  /** Both photos missing. */
+  takeBoth: string;
+  /** Front photo missing. */
+  nowFront: string;
+  /** Back photo missing. */
+  nowBack: string;
+  /** Leave the Add screen. */
+  backToShelf: string;
+  /** Reading failed: offline. */
+  scanOffline: string;
+  /** Reading failed: cloud kill switch off. */
+  scanPaused: string;
+  /** Reading failed. */
+  scanFailed: string;
+  /** Any other error. */
+  somethingWrong: string;
 }
 
 export interface Locale {
@@ -211,6 +335,16 @@ const EN_SAFETY: SafetyStrings = {
   why: "Why: from the labels",
   fromLabel: "From the {name} label",
   labelSays: "The label says",
+  badgeDanger: "Danger",
+  badgeWarning: "Warning",
+  badgeCaution: "Caution",
+  badgeToxic: "Toxic",
+  badgeCorrosive: "Corrosive",
+  badgeHealth: "Health hazard",
+  badgeIrritant: "Irritant",
+  badgeEnvironment: "Environment",
+  badgeCheck: "Check label",
+  badgeCantConfirm: "Can't confirm",
 };
 
 const ES_SAFETY: SafetyStrings = {
@@ -280,6 +414,16 @@ const ES_SAFETY: SafetyStrings = {
   why: "Por qué: según las etiquetas",
   fromLabel: "De la etiqueta de {name}",
   labelSays: "La etiqueta dice",
+  badgeDanger: "Peligro",
+  badgeWarning: "Atención",
+  badgeCaution: "Precaución",
+  badgeToxic: "Tóxico",
+  badgeCorrosive: "Corrosivo",
+  badgeHealth: "Peligro para la salud",
+  badgeIrritant: "Irritante",
+  badgeEnvironment: "Medio ambiente",
+  badgeCheck: "Revise la etiqueta",
+  badgeCantConfirm: "No puedo confirmarlo",
 };
 
 const NL_SAFETY: SafetyStrings = {
@@ -350,6 +494,16 @@ const NL_SAFETY: SafetyStrings = {
   why: "Waarom: van de etiketten",
   fromLabel: "Van het etiket van {name}",
   labelSays: "Op het etiket staat",
+  badgeDanger: "Gevaar",
+  badgeWarning: "Waarschuwing",
+  badgeCaution: "Voorzichtig",
+  badgeToxic: "Giftig",
+  badgeCorrosive: "Bijtend",
+  badgeHealth: "Gezondheidsgevaar",
+  badgeIrritant: "Irriterend",
+  badgeEnvironment: "Milieu",
+  badgeCheck: "Lees het etiket",
+  badgeCantConfirm: "Niet te bevestigen",
 };
 
 const FR_SAFETY: SafetyStrings = {
@@ -422,6 +576,16 @@ const FR_SAFETY: SafetyStrings = {
   why: "Pourquoi : d'après les étiquettes",
   fromLabel: "De l'étiquette de {name}",
   labelSays: "L'étiquette dit",
+  badgeDanger: "Danger",
+  badgeWarning: "Attention",
+  badgeCaution: "Prudence",
+  badgeToxic: "Toxique",
+  badgeCorrosive: "Corrosif",
+  badgeHealth: "Danger pour la santé",
+  badgeIrritant: "Irritant",
+  badgeEnvironment: "Environnement",
+  badgeCheck: "Lisez l'étiquette",
+  badgeCantConfirm: "Impossible à confirmer",
 };
 
 const DE_SAFETY: SafetyStrings = {
@@ -495,6 +659,16 @@ const DE_SAFETY: SafetyStrings = {
   why: "Warum: von den Etiketten",
   fromLabel: "Vom Etikett von {name}",
   labelSays: "Auf dem Etikett steht",
+  badgeDanger: "Gefahr",
+  badgeWarning: "Achtung",
+  badgeCaution: "Vorsicht",
+  badgeToxic: "Giftig",
+  badgeCorrosive: "Ätzend",
+  badgeHealth: "Gesundheitsgefahr",
+  badgeIrritant: "Reizend",
+  badgeEnvironment: "Umwelt",
+  badgeCheck: "Etikett prüfen",
+  badgeCantConfirm: "Nicht bestätigt",
 };
 
 const EN_UI: UiStrings = {
@@ -543,6 +717,62 @@ const EN_UI: UiStrings = {
   deviceDownloading: "Getting the on-device model",
   deviceReady: "Answers stay on this device.",
   warming: "Getting ready… (first time only)",
+  tabShelf: "Shelf",
+  tabAsk: "Ask",
+  screensNav: "Screens",
+  samples: "Samples",
+  sampleUs: "US sample shelf",
+  sampleNl: "Dutch sample shelf",
+  samplesMissing: "The sample shelves aren't included in this copy of the app.",
+  emptyTitle: "Your cleaning shelf is empty",
+  emptyLede:
+    "Take two photos of each product: the front and the back label. I read each label once, then answer from what's printed on it.",
+  addProduct: "Add a product",
+  whichSample: "Which sample shelf?",
+  trySample: "Try a sample shelf",
+  shelfTitle: "Your cleaning shelf",
+  productsOne: "1 product",
+  productsMany: "{n} products",
+  countSelected: "{products}, {n} selected",
+  countSaved: "{products}, saved on this device",
+  hintTap: "Tap products to ask about them together.",
+  hintSelect: "Select products to ask about them together.",
+  storageFull:
+    "This browser's storage is full, so the shelf may not be saved. Remove a product to make room.",
+  askAboutThese: "Ask about these ({n})",
+  askAboutShelf: "Ask about your shelf",
+  moreFor: "More for {name}",
+  remove: "Remove",
+  removeName: "Remove {name}",
+  cancel: "Cancel",
+  addLede:
+    "Two photos: the front, then the back label with the warnings and first aid. Hold it flat, in good light.",
+  photoFront: "Front",
+  photoFrontHint: "The whole bottle",
+  photoBack: "Back label",
+  photoBackHint: "Warnings and first aid",
+  photoAlt: "{label} photo",
+  photoAdded: "{label} added",
+  retake: "Retake",
+  readingLabel: "Reading the label…",
+  aboutSeconds: "about {n} s",
+  needsInternetOnce: "This needs the internet, once per product.",
+  offlineAdd:
+    "You're offline. Reading a new label needs the internet, but your shelf, questions and first aid still work.",
+  alreadyOnShelf: "Already on your shelf",
+  looksLike: "This looks like the {name} you added before.",
+  replace: "Replace",
+  keepBoth: "Keep both",
+  tryAgain: "Try again",
+  readLabel: "Read the label",
+  takeBoth: "Take both photos to continue.",
+  nowFront: "Now the front.",
+  nowBack: "Now the back label.",
+  backToShelf: "Back to shelf",
+  scanOffline: "Reading a label needs the internet. Try again when you're online.",
+  scanPaused: "Reading labels is paused right now. Try again later.",
+  scanFailed: "I couldn't read that label. Try again with the back label flat and in focus.",
+  somethingWrong: "Something went wrong.",
 };
 
 export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
@@ -599,6 +829,63 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "Descargando el modelo del dispositivo",
       deviceReady: "Las respuestas se quedan en este dispositivo.",
       warming: "Preparando… (solo la primera vez)",
+      tabShelf: "Estante",
+      tabAsk: "Preguntar",
+      screensNav: "Pantallas",
+      samples: "Ejemplos",
+      sampleUs: "Estante de ejemplo (EE. UU.)",
+      sampleNl: "Estante de ejemplo (Países Bajos)",
+      samplesMissing: "Los estantes de ejemplo no están incluidos en esta copia de la aplicación.",
+      emptyTitle: "Su estante de limpieza está vacío",
+      emptyLede:
+        "Tome dos fotos de cada producto: el frente y la etiqueta trasera. Leo cada etiqueta una vez y luego respondo según lo que tiene impreso.",
+      addProduct: "Añadir un producto",
+      whichSample: "¿Qué estante de ejemplo?",
+      trySample: "Probar un estante de ejemplo",
+      shelfTitle: "Su estante de limpieza",
+      productsOne: "1 producto",
+      productsMany: "{n} productos",
+      countSelected: "{products}, {n} seleccionados",
+      countSaved: "{products}, guardados en este dispositivo",
+      hintTap: "Toque los productos para preguntar por ellos juntos.",
+      hintSelect: "Seleccione productos para preguntar por ellos juntos.",
+      storageFull:
+        "El almacenamiento de este navegador está lleno, así que puede que el estante no se guarde. Quite un producto para hacer sitio.",
+      askAboutThese: "Preguntar por estos ({n})",
+      askAboutShelf: "Preguntar sobre su estante",
+      moreFor: "Más opciones para {name}",
+      remove: "Quitar",
+      removeName: "Quitar {name}",
+      cancel: "Cancelar",
+      addLede:
+        "Dos fotos: el frente y luego la etiqueta trasera con las advertencias y los primeros auxilios. Manténgalo plano y con buena luz.",
+      photoFront: "Frente",
+      photoFrontHint: "El envase entero",
+      photoBack: "Etiqueta trasera",
+      photoBackHint: "Advertencias y primeros auxilios",
+      photoAlt: "Foto: {label}",
+      photoAdded: "{label}: añadida",
+      retake: "Repetir",
+      readingLabel: "Leyendo la etiqueta…",
+      aboutSeconds: "unos {n} s",
+      needsInternetOnce: "Esto necesita internet, una vez por producto.",
+      offlineAdd:
+        "No tiene conexión. Leer una etiqueta nueva necesita internet, pero su estante, las preguntas y los primeros auxilios siguen funcionando.",
+      alreadyOnShelf: "Ya está en su estante",
+      looksLike: "Parece el producto «{name}» que añadió antes.",
+      replace: "Reemplazar",
+      keepBoth: "Conservar ambos",
+      tryAgain: "Intentar de nuevo",
+      readLabel: "Leer la etiqueta",
+      takeBoth: "Tome las dos fotos para continuar.",
+      nowFront: "Ahora el frente.",
+      nowBack: "Ahora la etiqueta trasera.",
+      backToShelf: "Volver al estante",
+      scanOffline: "Leer una etiqueta necesita internet. Inténtelo de nuevo cuando tenga conexión.",
+      scanPaused: "La lectura de etiquetas está en pausa ahora mismo. Inténtelo más tarde.",
+      scanFailed:
+        "No pude leer esa etiqueta. Inténtelo de nuevo con la etiqueta trasera plana y enfocada.",
+      somethingWrong: "Algo salió mal.",
     },
   },
   nl: {
@@ -653,6 +940,64 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "Het model wordt gedownload",
       deviceReady: "Antwoorden blijven op dit apparaat.",
       warming: "Even geduld… (alleen de eerste keer)",
+      tabShelf: "Plank",
+      tabAsk: "Vragen",
+      screensNav: "Schermen",
+      samples: "Voorbeelden",
+      sampleUs: "Voorbeeldplank (VS)",
+      sampleNl: "Voorbeeldplank (Nederland)",
+      samplesMissing: "De voorbeeldplanken zitten niet in deze versie van de app.",
+      emptyTitle: "Je schoonmaakplank is leeg",
+      emptyLede:
+        "Maak twee foto's van elk product: de voorkant en het etiket op de achterkant. Ik lees elk etiket één keer en antwoord daarna op basis van wat erop staat.",
+      addProduct: "Product toevoegen",
+      whichSample: "Welke voorbeeldplank?",
+      trySample: "Probeer een voorbeeldplank",
+      shelfTitle: "Je schoonmaakplank",
+      productsOne: "1 product",
+      productsMany: "{n} producten",
+      countSelected: "{products}, {n} geselecteerd",
+      countSaved: "{products}, bewaard op dit apparaat",
+      hintTap: "Tik op producten om er samen iets over te vragen.",
+      hintSelect: "Selecteer producten om er samen iets over te vragen.",
+      storageFull:
+        "De opslag van deze browser is vol, dus de plank wordt misschien niet bewaard. Verwijder een product om ruimte te maken.",
+      askAboutThese: "Vraag over deze ({n})",
+      askAboutShelf: "Vraag iets over je plank",
+      moreFor: "Meer voor {name}",
+      remove: "Verwijderen",
+      removeName: "{name} verwijderen",
+      cancel: "Annuleren",
+      addLede:
+        "Twee foto's: de voorkant, dan het etiket op de achterkant met de waarschuwingen en eerste hulp. Houd het plat, in goed licht.",
+      photoFront: "Voorkant",
+      photoFrontHint: "De hele fles",
+      photoBack: "Achteretiket",
+      photoBackHint: "Waarschuwingen en eerste hulp",
+      photoAlt: "Foto: {label}",
+      photoAdded: "{label} toegevoegd",
+      retake: "Opnieuw",
+      readingLabel: "Etiket lezen…",
+      aboutSeconds: "ongeveer {n} s",
+      needsInternetOnce: "Hiervoor is internet nodig, één keer per product.",
+      offlineAdd:
+        "Je bent offline. Voor een nieuw etiket is internet nodig, maar je plank, vragen en eerste hulp werken gewoon.",
+      alreadyOnShelf: "Staat al op je plank",
+      looksLike: "Dit lijkt op ‘{name}’ dat je eerder hebt toegevoegd.",
+      replace: "Vervangen",
+      keepBoth: "Allebei houden",
+      tryAgain: "Opnieuw proberen",
+      readLabel: "Etiket lezen",
+      takeBoth: "Maak beide foto's om verder te gaan.",
+      nowFront: "Nu de voorkant.",
+      nowBack: "Nu het achteretiket.",
+      backToShelf: "Terug naar plank",
+      scanOffline:
+        "Voor het lezen van een etiket is internet nodig. Probeer het opnieuw als je online bent.",
+      scanPaused: "Etiketten lezen is nu even gepauzeerd. Probeer het later opnieuw.",
+      scanFailed:
+        "Ik kon dat etiket niet lezen. Probeer het opnieuw met het achteretiket plat en scherp.",
+      somethingWrong: "Er ging iets mis.",
     },
   },
   fr: {
@@ -707,6 +1052,64 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "Téléchargement du modèle",
       deviceReady: "Les réponses restent sur cet appareil.",
       warming: "Préparation… (la première fois seulement)",
+      tabShelf: "Étagère",
+      tabAsk: "Question",
+      screensNav: "Écrans",
+      samples: "Exemples",
+      sampleUs: "Étagère d'exemple (États-Unis)",
+      sampleNl: "Étagère d'exemple (Pays-Bas)",
+      samplesMissing:
+        "Les étagères d'exemple ne sont pas incluses dans cette copie de l'application.",
+      emptyTitle: "Votre étagère de produits ménagers est vide",
+      emptyLede:
+        "Prenez deux photos de chaque produit : l'avant et l'étiquette arrière. Je lis chaque étiquette une fois, puis je réponds d'après ce qui y est imprimé.",
+      addProduct: "Ajouter un produit",
+      whichSample: "Quelle étagère d'exemple ?",
+      trySample: "Essayer une étagère d'exemple",
+      shelfTitle: "Votre étagère de produits ménagers",
+      productsOne: "1 produit",
+      productsMany: "{n} produits",
+      countSelected: "{products}, {n} sélectionnés",
+      countSaved: "{products}, enregistrés sur cet appareil",
+      hintTap: "Touchez des produits pour poser une question sur eux ensemble.",
+      hintSelect: "Sélectionnez des produits pour poser une question sur eux ensemble.",
+      storageFull:
+        "Le stockage de ce navigateur est plein : l'étagère risque de ne pas être enregistrée. Retirez un produit pour faire de la place.",
+      askAboutThese: "Question sur ceux-ci ({n})",
+      askAboutShelf: "Posez une question sur votre étagère",
+      moreFor: "Plus d'options pour {name}",
+      remove: "Retirer",
+      removeName: "Retirer {name}",
+      cancel: "Annuler",
+      addLede:
+        "Deux photos : l'avant, puis l'étiquette arrière avec les avertissements et les premiers secours. Tenez-le à plat, sous une bonne lumière.",
+      photoFront: "Avant",
+      photoFrontHint: "Le flacon entier",
+      photoBack: "Étiquette arrière",
+      photoBackHint: "Avertissements et premiers secours",
+      photoAlt: "Photo : {label}",
+      photoAdded: "{label} : ajoutée",
+      retake: "Reprendre",
+      readingLabel: "Lecture de l'étiquette…",
+      aboutSeconds: "environ {n} s",
+      needsInternetOnce: "Cela nécessite Internet, une fois par produit.",
+      offlineAdd:
+        "Vous êtes hors ligne. Lire une nouvelle étiquette nécessite Internet, mais votre étagère, les questions et les premiers secours fonctionnent toujours.",
+      alreadyOnShelf: "Déjà sur votre étagère",
+      looksLike: "Cela ressemble au produit « {name} » que vous avez déjà ajouté.",
+      replace: "Remplacer",
+      keepBoth: "Garder les deux",
+      tryAgain: "Réessayer",
+      readLabel: "Lire l'étiquette",
+      takeBoth: "Prenez les deux photos pour continuer.",
+      nowFront: "Maintenant l'avant.",
+      nowBack: "Maintenant l'étiquette arrière.",
+      backToShelf: "Retour à l'étagère",
+      scanOffline: "Lire une étiquette nécessite Internet. Réessayez quand vous serez en ligne.",
+      scanPaused: "La lecture des étiquettes est en pause pour le moment. Réessayez plus tard.",
+      scanFailed:
+        "Je n'ai pas pu lire cette étiquette. Réessayez avec l'étiquette arrière à plat et nette.",
+      somethingWrong: "Un problème est survenu.",
     },
   },
   de: {
@@ -761,6 +1164,64 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "Das Modell wird geladen",
       deviceReady: "Antworten bleiben auf diesem Gerät.",
       warming: "Wird vorbereitet… (nur beim ersten Mal)",
+      tabShelf: "Regal",
+      tabAsk: "Fragen",
+      screensNav: "Ansichten",
+      samples: "Beispiele",
+      sampleUs: "Beispielregal (USA)",
+      sampleNl: "Beispielregal (Niederlande)",
+      samplesMissing: "Die Beispielregale sind in dieser Version der App nicht enthalten.",
+      emptyTitle: "Ihr Putzmittelregal ist leer",
+      emptyLede:
+        "Machen Sie zwei Fotos von jedem Produkt: die Vorderseite und das Etikett auf der Rückseite. Ich lese jedes Etikett einmal und antworte dann nach dem, was darauf steht.",
+      addProduct: "Produkt hinzufügen",
+      whichSample: "Welches Beispielregal?",
+      trySample: "Beispielregal ausprobieren",
+      shelfTitle: "Ihr Putzmittelregal",
+      productsOne: "1 Produkt",
+      productsMany: "{n} Produkte",
+      countSelected: "{products}, {n} ausgewählt",
+      countSaved: "{products}, auf diesem Gerät gespeichert",
+      hintTap: "Tippen Sie auf Produkte, um zu ihnen zusammen zu fragen.",
+      hintSelect: "Wählen Sie Produkte aus, um zu ihnen zusammen zu fragen.",
+      storageFull:
+        "Der Speicher dieses Browsers ist voll, daher wird das Regal eventuell nicht gespeichert. Entfernen Sie ein Produkt, um Platz zu schaffen.",
+      askAboutThese: "Zu diesen fragen ({n})",
+      askAboutShelf: "Fragen zu Ihrem Regal",
+      moreFor: "Mehr zu {name}",
+      remove: "Entfernen",
+      removeName: "{name} entfernen",
+      cancel: "Abbrechen",
+      addLede:
+        "Zwei Fotos: die Vorderseite, dann das Rückseitenetikett mit den Warnhinweisen und der Ersten Hilfe. Flach halten, bei gutem Licht.",
+      photoFront: "Vorderseite",
+      photoFrontHint: "Die ganze Flasche",
+      photoBack: "Rückseitenetikett",
+      photoBackHint: "Warnhinweise und Erste Hilfe",
+      photoAlt: "Foto: {label}",
+      photoAdded: "{label} hinzugefügt",
+      retake: "Neu aufnehmen",
+      readingLabel: "Etikett wird gelesen…",
+      aboutSeconds: "etwa {n} s",
+      needsInternetOnce: "Dafür ist Internet nötig, einmal pro Produkt.",
+      offlineAdd:
+        "Sie sind offline. Zum Lesen eines neuen Etiketts ist Internet nötig, aber Ihr Regal, Fragen und Erste Hilfe funktionieren weiterhin.",
+      alreadyOnShelf: "Schon in Ihrem Regal",
+      looksLike: "Das sieht aus wie „{name}“, das Sie schon hinzugefügt haben.",
+      replace: "Ersetzen",
+      keepBoth: "Beide behalten",
+      tryAgain: "Erneut versuchen",
+      readLabel: "Etikett lesen",
+      takeBoth: "Machen Sie beide Fotos, um fortzufahren.",
+      nowFront: "Jetzt die Vorderseite.",
+      nowBack: "Jetzt das Rückseitenetikett.",
+      backToShelf: "Zurück zum Regal",
+      scanOffline:
+        "Zum Lesen eines Etiketts ist Internet nötig. Versuchen Sie es erneut, wenn Sie online sind.",
+      scanPaused: "Das Lesen von Etiketten ist gerade pausiert. Versuchen Sie es später erneut.",
+      scanFailed:
+        "Ich konnte dieses Etikett nicht lesen. Versuchen Sie es erneut, mit dem Rückseitenetikett flach und scharf.",
+      somethingWrong: "Etwas ist schiefgelaufen.",
     },
   },
   zh: {
@@ -814,6 +1275,59 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "正在下载设备上的模型",
       deviceReady: "回答保留在此设备上。",
       warming: "准备中…（仅第一次）",
+      tabShelf: "我的用品",
+      tabAsk: "提问",
+      screensNav: "页面",
+      samples: "示例",
+      sampleUs: "美国示例用品",
+      sampleNl: "荷兰示例用品",
+      samplesMissing: "此版本的应用不含示例用品。",
+      emptyTitle: "你的清洁用品清单是空的",
+      emptyLede:
+        "为每个产品拍两张照片：正面和背面标签。每个标签只读取一次，之后根据标签上印的内容回答。",
+      addProduct: "添加产品",
+      whichSample: "选择哪组示例？",
+      trySample: "试用示例用品",
+      shelfTitle: "你的清洁用品",
+      productsOne: "1 件产品",
+      productsMany: "{n} 件产品",
+      countSelected: "{products}，已选 {n} 件",
+      countSaved: "{products}，保存在此设备上",
+      hintTap: "点按产品，一起提问。",
+      hintSelect: "选择产品，一起提问。",
+      storageFull: "此浏览器的存储空间已满，清单可能无法保存。请移除一个产品以腾出空间。",
+      askAboutThese: "询问这些产品（{n}）",
+      askAboutShelf: "询问你的清洁用品",
+      moreFor: "{name} 的更多选项",
+      remove: "移除",
+      removeName: "移除 {name}",
+      cancel: "取消",
+      addLede: "两张照片：先拍正面，再拍印有警告和急救说明的背面标签。请放平，光线充足。",
+      photoFront: "正面",
+      photoFrontHint: "整个瓶子",
+      photoBack: "背面标签",
+      photoBackHint: "警告和急救说明",
+      photoAlt: "{label}照片",
+      photoAdded: "已添加{label}",
+      retake: "重拍",
+      readingLabel: "正在读取标签…",
+      aboutSeconds: "约 {n} 秒",
+      needsInternetOnce: "每个产品需要联网一次。",
+      offlineAdd: "你目前处于离线状态。读取新标签需要联网，但你的清单、提问和急救功能仍可使用。",
+      alreadyOnShelf: "已在你的清单中",
+      looksLike: "这看起来像你之前添加的“{name}”。",
+      replace: "替换",
+      keepBoth: "两个都保留",
+      tryAgain: "重试",
+      readLabel: "读取标签",
+      takeBoth: "拍好两张照片后继续。",
+      nowFront: "现在拍正面。",
+      nowBack: "现在拍背面标签。",
+      backToShelf: "返回清单",
+      scanOffline: "读取标签需要联网。请在联网后重试。",
+      scanPaused: "标签读取暂时暂停。请稍后再试。",
+      scanFailed: "无法读取该标签。请把背面标签放平并对准焦点后重试。",
+      somethingWrong: "出了点问题。",
     },
   },
   ja: {
@@ -867,6 +1381,64 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "端末のモデルを取得中",
       deviceReady: "回答はこの端末に残ります。",
       warming: "準備中…（初回のみ）",
+      tabShelf: "棚",
+      tabAsk: "質問",
+      screensNav: "画面",
+      samples: "サンプル",
+      sampleUs: "米国のサンプル棚",
+      sampleNl: "オランダのサンプル棚",
+      samplesMissing: "このアプリにはサンプル棚が含まれていません。",
+      emptyTitle: "掃除用品の棚は空です",
+      emptyLede:
+        "各製品を2枚撮影してください：表側と裏のラベルです。ラベルは一度だけ読み取り、その後は印刷された内容をもとに回答します。",
+      addProduct: "製品を追加",
+      whichSample: "どのサンプル棚にしますか？",
+      trySample: "サンプル棚を試す",
+      shelfTitle: "掃除用品の棚",
+      productsOne: "1 製品",
+      productsMany: "{n} 製品",
+      countSelected: "{products}、{n} 件選択中",
+      countSaved: "{products}、この端末に保存",
+      hintTap: "製品をタップして、まとめて質問できます。",
+      hintSelect: "製品を選んで、まとめて質問できます。",
+      storageFull:
+        "このブラウザの保存容量がいっぱいのため、棚が保存されない可能性があります。製品を1つ削除して空きを作ってください。",
+      askAboutThese: "これらについて質問（{n}）",
+      askAboutShelf: "棚の製品について質問",
+      moreFor: "{name} のその他の操作",
+      remove: "削除",
+      removeName: "{name} を削除",
+      cancel: "キャンセル",
+      addLede:
+        "写真は2枚：表側、次に注意書きと応急処置が書かれた裏のラベル。平らにして、明るい場所で撮影してください。",
+      photoFront: "表側",
+      photoFrontHint: "ボトル全体",
+      photoBack: "裏のラベル",
+      photoBackHint: "注意書きと応急処置",
+      photoAlt: "{label}の写真",
+      photoAdded: "{label}を追加しました",
+      retake: "撮り直す",
+      readingLabel: "ラベルを読み取り中…",
+      aboutSeconds: "約 {n} 秒",
+      needsInternetOnce: "製品ごとに一度だけインターネットが必要です。",
+      offlineAdd:
+        "オフラインです。新しいラベルの読み取りにはインターネットが必要ですが、棚・質問・応急処置は使えます。",
+      alreadyOnShelf: "すでに棚にあります",
+      looksLike: "以前に追加した「{name}」のようです。",
+      replace: "置き換える",
+      keepBoth: "両方残す",
+      tryAgain: "もう一度試す",
+      readLabel: "ラベルを読み取る",
+      takeBoth: "2枚とも撮影すると続けられます。",
+      nowFront: "次は表側です。",
+      nowBack: "次は裏のラベルです。",
+      backToShelf: "棚に戻る",
+      scanOffline:
+        "ラベルの読み取りにはインターネットが必要です。オンラインのときにもう一度お試しください。",
+      scanPaused: "ラベルの読み取りは現在一時停止中です。後でもう一度お試しください。",
+      scanFailed:
+        "ラベルを読み取れませんでした。裏のラベルを平らにし、ピントを合わせてもう一度お試しください。",
+      somethingWrong: "問題が発生しました。",
     },
   },
   hi: {
@@ -920,6 +1492,62 @@ export const LOCALES: Readonly<Record<AnswerLang, Locale>> = {
       deviceDownloading: "डिवाइस का मॉडल लाया जा रहा है",
       deviceReady: "जवाब इसी डिवाइस पर रहते हैं।",
       warming: "तैयारी हो रही है… (सिर्फ़ पहली बार)",
+      tabShelf: "शेल्फ़",
+      tabAsk: "पूछें",
+      screensNav: "स्क्रीन",
+      samples: "नमूने",
+      sampleUs: "अमेरिकी नमूना शेल्फ़",
+      sampleNl: "डच नमूना शेल्फ़",
+      samplesMissing: "ऐप की इस कॉपी में नमूना शेल्फ़ शामिल नहीं हैं।",
+      emptyTitle: "आपकी सफ़ाई की शेल्फ़ खाली है",
+      emptyLede:
+        "हर उत्पाद की दो फ़ोटो लें: सामने का हिस्सा और पीछे का लेबल। हर लेबल एक बार पढ़ा जाता है, फिर जवाब उस पर छपी बातों से दिए जाते हैं।",
+      addProduct: "उत्पाद जोड़ें",
+      whichSample: "कौन-सी नमूना शेल्फ़?",
+      trySample: "नमूना शेल्फ़ आज़माएँ",
+      shelfTitle: "आपकी सफ़ाई की शेल्फ़",
+      productsOne: "1 उत्पाद",
+      productsMany: "{n} उत्पाद",
+      countSelected: "{products}, {n} चुने गए",
+      countSaved: "{products}, इस डिवाइस पर सहेजे गए",
+      hintTap: "उत्पादों पर टैप करें और उनके बारे में एक साथ पूछें।",
+      hintSelect: "उत्पाद चुनें और उनके बारे में एक साथ पूछें।",
+      storageFull:
+        "इस ब्राउज़र का स्टोरेज भर गया है, इसलिए शेल्फ़ शायद सहेजी न जाए। जगह बनाने के लिए एक उत्पाद हटाएँ।",
+      askAboutThese: "इनके बारे में पूछें ({n})",
+      askAboutShelf: "अपनी शेल्फ़ के बारे में पूछें",
+      moreFor: "{name} के लिए और विकल्प",
+      remove: "हटाएँ",
+      removeName: "{name} हटाएँ",
+      cancel: "रद्द करें",
+      addLede:
+        "दो फ़ोटो: पहले सामने का हिस्सा, फिर चेतावनियों और प्राथमिक उपचार वाला पीछे का लेबल। इसे सीधा रखें, अच्छी रोशनी में।",
+      photoFront: "सामने",
+      photoFrontHint: "पूरी बोतल",
+      photoBack: "पीछे का लेबल",
+      photoBackHint: "चेतावनियाँ और प्राथमिक उपचार",
+      photoAlt: "{label} की फ़ोटो",
+      photoAdded: "{label} जोड़ा गया",
+      retake: "फिर से लें",
+      readingLabel: "लेबल पढ़ा जा रहा है…",
+      aboutSeconds: "लगभग {n} सेकंड",
+      needsInternetOnce: "इसके लिए हर उत्पाद पर एक बार इंटरनेट चाहिए।",
+      offlineAdd:
+        "आप ऑफ़लाइन हैं। नया लेबल पढ़ने के लिए इंटरनेट चाहिए, लेकिन आपकी शेल्फ़, सवाल और प्राथमिक उपचार काम करते रहेंगे।",
+      alreadyOnShelf: "पहले से आपकी शेल्फ़ पर है",
+      looksLike: "यह आपके पहले जोड़े गए “{name}” जैसा लगता है।",
+      replace: "बदलें",
+      keepBoth: "दोनों रखें",
+      tryAgain: "फिर कोशिश करें",
+      readLabel: "लेबल पढ़ें",
+      takeBoth: "आगे बढ़ने के लिए दोनों फ़ोटो लें।",
+      nowFront: "अब सामने का हिस्सा।",
+      nowBack: "अब पीछे का लेबल।",
+      backToShelf: "शेल्फ़ पर वापस",
+      scanOffline: "लेबल पढ़ने के लिए इंटरनेट चाहिए। ऑनलाइन होने पर फिर कोशिश करें।",
+      scanPaused: "लेबल पढ़ना अभी रुका हुआ है। बाद में फिर कोशिश करें।",
+      scanFailed: "वह लेबल पढ़ा नहीं जा सका। पीछे के लेबल को सीधा और साफ़ फ़ोकस में रखकर फिर कोशिश करें।",
+      somethingWrong: "कुछ गड़बड़ हो गई।",
     },
   },
 };

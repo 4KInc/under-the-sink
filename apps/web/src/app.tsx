@@ -1,5 +1,11 @@
 import { duplicateOf } from "./shelf/duplicate";
-import { safetyStrings, type AnswerLang, type LabelRecord, type ScannedLabel } from "@sink/core";
+import {
+  LOCALES,
+  safetyStrings,
+  type AnswerLang,
+  type LabelRecord,
+  type ScannedLabel,
+} from "@sink/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { DeviceAiState } from "./ai/availability";
 import type { AskResult } from "./ask/pipeline";
@@ -14,6 +20,7 @@ import {
   type ShelfItem,
 } from "./shelf/store";
 import { AddScreen } from "./ui/AddScreen";
+import { LangContext } from "./ui/lang";
 import { AskScreen } from "./ui/AskScreen";
 import { useMedia } from "./ui/hooks";
 import { Mark } from "./ui/Mark";
@@ -59,7 +66,7 @@ export function App({ services }: { services: Services }) {
   const [screen, setScreen] = useState<Screen>("shelf");
   const [device, setDevice] = useState<DeviceAiState>({ kind: "checking" });
   const [samples, setSamples] = useState<SampleShelf[] | null>(null);
-  const [samplesError, setSamplesError] = useState<string | null>(null);
+  const [samplesMissing, setSamplesMissing] = useState(false);
   const [saveProblem, setSaveProblem] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [lang, setLang] = useState<AnswerLang>(() => startLanguage(services.languages ?? ["en"]));
@@ -88,16 +95,24 @@ export function App({ services }: { services: Services }) {
   function useSample(id: string) {
     const s = samples?.find((x) => x.id === id);
     if (!s) {
-      setSamplesError("The sample shelves aren't included in this copy of the app.");
+      setSamplesMissing(true);
       return;
     }
     setItems(s.items);
     setSelected([]);
-    setSamplesError(null);
+    setSamplesMissing(false);
     setScreen("shelf");
   }
 
-  const sampleList = samples === null ? null : samples.map((s) => ({ id: s.id, name: s.name }));
+  const ui = LOCALES[lang].ui;
+  // Screen text follows the answer language; the page's own lang too, for screen readers.
+  useEffect(() => {
+    document.documentElement.lang = LOCALES[lang].tag;
+  }, [lang]);
+  const sampleName = (s: { id: string; name: string }) =>
+    s.id === "us" ? ui.sampleUs : s.id === "nl" ? ui.sampleNl : s.name;
+  const sampleList =
+    samples === null ? null : samples.map((s) => ({ id: s.id, name: sampleName(s) }));
   const toggle = (id: string) =>
     setSelected((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
   const left =
@@ -134,7 +149,7 @@ export function App({ services }: { services: Services }) {
           setItems(items.filter((i) => i.record.id !== id));
           setSelected((xs) => xs.filter((x) => x !== id));
         }}
-        samplesError={samplesError}
+        samplesError={samplesMissing ? ui.samplesMissing : null}
         saveProblem={saveProblem}
       />
     );
@@ -160,45 +175,47 @@ export function App({ services }: { services: Services }) {
   const twoColumns = wide && items.length > 0;
 
   return (
-    <div class={twoColumns ? "app app-wide" : "app"}>
-      <header class="top">
-        <div class="brand">
-          <Mark size={36} />
-          <h1>Under the Sink</h1>
-        </div>
-        {items.length > 0 ? <SamplesMenu samples={sampleList} onPick={useSample} /> : null}
-        {items.length > 0 && !twoColumns ? (
-          <nav aria-label="Screens" class="tabs">
-            <button
-              type="button"
-              class="tab"
-              aria-current={screen !== "ask" ? "page" : undefined}
-              onClick={() => setScreen("shelf")}
-            >
-              Shelf
-            </button>
-            <button
-              type="button"
-              class="tab"
-              aria-current={screen === "ask" ? "page" : undefined}
-              onClick={() => setScreen("ask")}
-            >
-              Ask
-            </button>
-          </nav>
-        ) : null}
-      </header>
-      {twoColumns ? (
-        <main class="columns">
-          <div class="col col-shelf">{left}</div>
-          <div class="col col-ask">{ask}</div>
-        </main>
-      ) : (
-        <main>{screen === "ask" && items.length > 0 ? ask : left}</main>
-      )}
-      <footer class="bottom">
-        <p lang={lang}>{safetyStrings(lang).disclaimer}</p>
-      </footer>
-    </div>
+    <LangContext.Provider value={{ lang, translate: null }}>
+      <div class={twoColumns ? "app app-wide" : "app"}>
+        <header class="top">
+          <div class="brand">
+            <Mark size={36} />
+            <h1>Under the Sink</h1>
+          </div>
+          {items.length > 0 ? <SamplesMenu samples={sampleList} onPick={useSample} /> : null}
+          {items.length > 0 && !twoColumns ? (
+            <nav aria-label={ui.screensNav} class="tabs">
+              <button
+                type="button"
+                class="tab"
+                aria-current={screen !== "ask" ? "page" : undefined}
+                onClick={() => setScreen("shelf")}
+              >
+                {ui.tabShelf}
+              </button>
+              <button
+                type="button"
+                class="tab"
+                aria-current={screen === "ask" ? "page" : undefined}
+                onClick={() => setScreen("ask")}
+              >
+                {ui.tabAsk}
+              </button>
+            </nav>
+          ) : null}
+        </header>
+        {twoColumns ? (
+          <main class="columns">
+            <div class="col col-shelf">{left}</div>
+            <div class="col col-ask">{ask}</div>
+          </main>
+        ) : (
+          <main>{screen === "ask" && items.length > 0 ? ask : left}</main>
+        )}
+        <footer class="bottom">
+          <p lang={lang}>{safetyStrings(lang).disclaimer}</p>
+        </footer>
+      </div>
+    </LangContext.Provider>
   );
 }

@@ -2,6 +2,7 @@ import preact from "@preact/preset-vite";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { defineConfig } from "vitest/config";
+import { serviceWorker } from "./pwa/sw-plugin";
 
 // @firebase/ai lists its "node" export before "browser", so vitest would load the Node build, which
 // has no on-device adapter. Point tests at the browser build Chrome actually runs.
@@ -16,7 +17,7 @@ const firebaseAiBrowser = join(
 );
 
 export default defineConfig({
-  plugins: [preact()],
+  plugins: [preact(), serviceWorker()],
   resolve: { conditions: ["browser", "module", "import", "default"] },
   server: { port: 5180, strictPort: true },
   test: {

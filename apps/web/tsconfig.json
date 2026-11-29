@@ -6,5 +6,5 @@
     "types": ["vite/client", "node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "test", "pwa/*.ts", "vite.config.ts"]
 }

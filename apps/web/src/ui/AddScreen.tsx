@@ -1,15 +1,40 @@
-import type { ScannedLabel } from "@sink/core";
+import { fill, type ScannedLabel, type UiStrings } from "@sink/core";
 import type { ShelfItem } from "../shelf/store";
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { useWords } from "./lang";
 
 type Photos = { front: string | null; back: string | null };
 type Phase =
   | { kind: "pick" }
   | { kind: "reading" }
-  | { kind: "error"; message: string }
+  | { kind: "error"; problem: string | null }
   | { kind: "duplicate"; r: ScannedLabel; p: Photos; existing: ShelfItem };
 
 const READ_SECONDS = 20;
+
+/** A scan error in the screen language (ScanError carries `problem`); anything else is generic. */
+function problemText(ui: UiStrings, problem: string | null): string {
+  if (problem === "offline") return ui.scanOffline;
+  if (problem === "paused") return ui.scanPaused;
+  if (problem === "failed") return ui.scanFailed;
+  return ui.somethingWrong;
+}
+
+/** navigator.onLine, kept current by the online/offline events. */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine !== false);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    addEventListener("online", on);
+    addEventListener("offline", off);
+    return () => {
+      removeEventListener("online", on);
+      removeEventListener("offline", off);
+    };
+  }, []);
+  return online;
+}
 
 function CameraIcon() {
   return (
@@ -43,6 +68,7 @@ function PhotoTile({
   onFile: (f: File | null) => void;
   disabled: boolean;
 }) {
+  const { ui } = useWords();
   const url = useMemo(
     () => (file && typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null),
     [file],
@@ -70,14 +96,14 @@ function PhotoTile({
   return (
     <div class="cam-tile is-taken">
       {url ? (
-        <img src={url} alt={`${label} photo`} />
+        <img src={url} alt={fill(ui.photoAlt, { label })} />
       ) : (
-        <span class="cam-label">{label} added</span>
+        <span class="cam-label">{fill(ui.photoAdded, { label })}</span>
       )}
       <span class="cam-done">
         <span class="cam-label-small">{label}</span>
         <label class="retake">
-          Retake
+          {ui.retake}
           {input}
         </label>
       </span>
@@ -86,6 +112,7 @@ function PhotoTile({
 }
 
 function Reading() {
+  const { ui } = useWords();
   const [s, setS] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setS((x) => x + 0.25), 250);
@@ -96,12 +123,12 @@ function Reading() {
   return (
     <div class="progress">
       <p role="status">
-        <strong>Reading the label…</strong> about {READ_SECONDS} s
+        <strong>{ui.readingLabel}</strong> {fill(ui.aboutSeconds, { n: READ_SECONDS })}
       </p>
       <div class="bar" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
       </div>
-      <p class="muted">This needs the internet, once per product.</p>
+      <p class="muted">{ui.needsInternetOnce}</p>
     </div>
   );
 }
@@ -124,6 +151,8 @@ export function AddScreen({
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "pick" });
+  const { ui } = useWords();
+  const online = useOnline();
   const reading = phase.kind === "reading";
 
   async function read() {
@@ -137,31 +166,32 @@ export function AddScreen({
       if (existing) setPhase({ kind: "duplicate", r, p, existing });
       else onAdded(r, p.front, p.back);
     } catch (e) {
-      setPhase({
-        kind: "error",
-        message: e instanceof Error ? e.message : "Something went wrong.",
-      });
+      const p = (e as { problem?: unknown } | null)?.problem;
+      const problem = typeof p === "string" ? p : null;
+      setPhase({ kind: "error", problem });
     }
   }
 
   return (
     <section class="screen add">
-      <h2 class="screen-title">Add a product</h2>
-      <p class="lede">
-        Two photos: the front, then the back label with the warnings and first aid. Hold it flat, in
-        good light.
-      </p>
+      <h2 class="screen-title">{ui.addProduct}</h2>
+      {online ? null : (
+        <p class="note note-offline" role="status">
+          {ui.offlineAdd}
+        </p>
+      )}
+      <p class="lede">{ui.addLede}</p>
       <div class="cam-grid">
         <PhotoTile
-          label="Front"
-          hint="The whole bottle"
+          label={ui.photoFront}
+          hint={ui.photoFrontHint}
           file={front}
           onFile={setFront}
           disabled={reading}
         />
         <PhotoTile
-          label="Back label"
-          hint="Warnings and first aid"
+          label={ui.photoBack}
+          hint={ui.photoBackHint}
           file={back}
           onFile={setBack}
           disabled={reading}
@@ -170,8 +200,8 @@ export function AddScreen({
       {reading ? <Reading /> : null}
       {phase.kind === "duplicate" ? (
         <div class="dup" role="alertdialog" aria-labelledby="dup-title" aria-describedby="dup-text">
-          <h3 id="dup-title">Already on your shelf</h3>
-          <p id="dup-text">This looks like the {phase.existing.record.name} you added before.</p>
+          <h3 id="dup-title">{ui.alreadyOnShelf}</h3>
+          <p id="dup-text">{fill(ui.looksLike, { name: phase.existing.record.name })}</p>
           <div class="dup-actions">
             <button
               type="button"
@@ -181,40 +211,34 @@ export function AddScreen({
                 onAdded(phase.r, phase.p.front, phase.p.back, phase.existing.record.id)
               }
             >
-              Replace
+              {ui.replace}
             </button>
             <button
               type="button"
               class="secondary"
               onClick={() => onAdded(phase.r, phase.p.front, phase.p.back)}
             >
-              Keep both
+              {ui.keepBoth}
             </button>
           </div>
         </div>
       ) : null}
       {phase.kind === "error" ? (
         <div class="alert" role="alert">
-          <p>{phase.message}</p>
+          <p>{problemText(ui, phase.problem)}</p>
         </div>
       ) : null}
       <div class="stack">
         {front && back && !reading && phase.kind !== "duplicate" ? (
           <button type="button" class="primary big" onClick={() => void read()}>
-            {phase.kind === "error" ? "Try again" : "Read the label"}
+            {phase.kind === "error" ? ui.tryAgain : ui.readLabel}
           </button>
         ) : null}
         {!front || !back ? (
-          <p class="hint">
-            {!front && !back
-              ? "Take both photos to continue."
-              : !front
-                ? "Now the front."
-                : "Now the back label."}
-          </p>
+          <p class="hint">{!front && !back ? ui.takeBoth : !front ? ui.nowFront : ui.nowBack}</p>
         ) : null}
         <button type="button" class="secondary" onClick={onCancel} disabled={reading}>
-          Back to shelf
+          {ui.backToShelf}
         </button>
       </div>
     </section>

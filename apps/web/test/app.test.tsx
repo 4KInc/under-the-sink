@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { HazardBadge } from "../src/ui/Badges";
+import { LangContext } from "../src/ui/lang";
 import { STORAGE_KEY } from "../src/shelf/store";
 import { NL_SHELF, US_SHELF } from "../../../packages/sink-core/test/fixtures";
 import { memoryStorage, services } from "./appServices";
@@ -428,7 +429,8 @@ describe("hazard badge", () => {
   it("shape as well as colour: diamond for DANGER, triangle for WARNING, none for CAUTION", () => {
     const danger = render(<HazardBadge r={withSignal("DANGER", "Gevaar")} />).container;
     expect(danger.querySelector(".badge-danger .badge-icon rect")).toBeTruthy();
-    expect(danger.textContent).toBe("DANGERGevaar");
+    // The word printed on that label leads; the screen language's word is underneath.
+    expect(danger.textContent).toBe("GevaarDanger");
     const warning = render(<HazardBadge r={withSignal("WARNING")} />).container;
     expect(warning.querySelector(".badge-warning .badge-icon path")).toBeTruthy();
     expect(warning.querySelector(".badge-icon rect")).toBeNull();
@@ -446,5 +448,16 @@ describe("hazard badge", () => {
     const caution = render(<HazardBadge r={withSignal("CAUTION")} />).container;
     expect(caution.querySelector(".badge-plain")).toBeTruthy();
     expect(caution.querySelector(".badge-icon")).toBeNull();
+  });
+
+  it("on a Spanish screen a US label keeps its printed DANGER, with Peligro underneath", () => {
+    const es = render(
+      <LangContext.Provider value={{ lang: "es", translate: null }}>
+        <HazardBadge r={withSignal("DANGER", "DANGER")} />
+      </LangContext.Provider>,
+    ).container;
+    expect(es.querySelector(".badge-word")?.textContent).toBe("DANGER");
+    expect(es.querySelector(".badge-printed")?.textContent).toBe("Peligro");
+    expect(es.querySelector(".badge-printed")?.getAttribute("lang")).toBe("es");
   });
 });

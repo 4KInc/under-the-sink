@@ -214,6 +214,7 @@ class VectorsTest {
             val r = LabelRecord.fromJson(input)
             JsonUtil.obj(
                 "hazardBadge" to (hazardBadge(r)?.toJson() ?: JsonNull),
+                "badgeLines" to (hazardBadge(r)?.let { b -> JsonObject(ANSWER_LANGS.associateWith { badgeLines(b, safetyStrings(it)).toJson() }) } ?: JsonNull),
                 "kindsOf" to jl(kindsOf(r).toList()),
                 "isUncertain" to j(isUncertain(r)),
                 "isVirtual" to j(isVirtual(r)),

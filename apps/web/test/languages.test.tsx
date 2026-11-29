@@ -239,3 +239,78 @@ describe("speaking a question", () => {
     expect(screen.getByRole("button", { name: "Idioma de la respuesta: Español" })).toBeTruthy();
   });
 });
+
+describe("the shelf and Add screens in the screen language", () => {
+  const LANGS = ["en", "es", "nl", "fr", "de", "zh", "ja", "hi"] as const;
+
+  it.each(LANGS)("%s: empty shelf, Add screen and shelf counts are hand-written", async (l) => {
+    const ui = LOCALES[l].ui;
+    const { container, unmount } = render(
+      <App services={services({ languages: [LOCALES[l].tag] })} />,
+    );
+    expect(document.documentElement.lang).toBe(LOCALES[l].tag);
+    expect(screen.getByRole("heading", { name: ui.emptyTitle })).toBeTruthy();
+    expect(screen.getByRole("button", { name: ui.trySample })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: ui.addProduct }));
+    expect(screen.getByRole("heading", { name: ui.addProduct })).toBeTruthy();
+    expect(screen.getByText(ui.takeBoth)).toBeTruthy();
+    expect(screen.getByRole("button", { name: ui.backToShelf })).toBeTruthy();
+    expect((await axe.run(container)).violations).toEqual([]);
+    unmount();
+  });
+
+  it("a Spanish shelf: title, count, tabs, samples menu and tile menu", () => {
+    const ui = LOCALES.es.ui;
+    render(<App services={services({ languages: ["es-MX"] }, [...US_SHELF.slice(0, 2)])} />);
+    expect(screen.getByRole("heading", { name: ui.shelfTitle })).toBeTruthy();
+    expect(screen.getByText("2 productos, guardados en este dispositivo")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Pantallas" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Estante" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ejemplos" }));
+    expect(screen.getByRole("menuitem", { name: ui.sampleUs })).toBeTruthy();
+    const [more] = screen.getAllByRole("button", { name: /^Más opciones para / });
+    fireEvent.click(more as HTMLElement);
+    expect(screen.getByRole("menuitem", { name: /^Quitar / })).toBeTruthy();
+  });
+
+  it("counts: one product, several, and selected", async () => {
+    const { countLine } = await import("../src/ui/ShelfScreen");
+    expect(countLine(LOCALES.en.ui, 1, 0)).toBe("1 product, saved on this device");
+    expect(countLine(LOCALES.nl.ui, 3, 2)).toBe("3 producten, 2 geselecteerd");
+    expect(countLine(LOCALES.ja.ui, 4, 0)).toBe("4 製品、この端末に保存");
+  });
+
+  it("offline: the Add screen says up front that reading a label needs the internet", () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      render(<App services={services({ languages: ["de-DE"] })} />);
+      fireEvent.click(screen.getByRole("button", { name: LOCALES.de.ui.addProduct }));
+      expect(screen.getByText(LOCALES.de.ui.offlineAdd)).toBeTruthy();
+      onLine.mockReturnValue(true);
+      fireEvent(window, new Event("online"));
+      expect(screen.queryByText(LOCALES.de.ui.offlineAdd)).toBeNull();
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
+  it("a scan that fails offline is worded in the screen language", async () => {
+    const err = Object.assign(new Error("offline"), { problem: "offline" });
+    const { container } = render(
+      <App
+        services={services({
+          languages: ["fr-FR"],
+          scan: async () => {
+            throw err;
+          },
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: LOCALES.fr.ui.addProduct }));
+    const f = new File(["x"], "a.jpg", { type: "image/jpeg" });
+    for (const input of container.querySelectorAll("input[type=file]"))
+      fireEvent.change(input, { target: { files: [f] } });
+    fireEvent.click(screen.getByRole("button", { name: LOCALES.fr.ui.readLabel }));
+    expect((await screen.findByRole("alert")).textContent).toBe(LOCALES.fr.ui.scanOffline);
+  });
+});

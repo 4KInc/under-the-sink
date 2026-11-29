@@ -554,6 +554,11 @@ const SIG = [
   ["WARNING", "Achtung"],
   ["CAUTION", "Caution"],
   [null, "Let op"],
+  ["DANGER", "  PELIGRO "],
+  ["DANGER", ""],
+  ["DANGER", null],
+  ["WARNING", "ATENCIO\u0301N"],
+  ["CAUTION", "Précaution"],
 ];
 for (const [value, p] of SIG)
   badgeVariants.push({
@@ -585,6 +590,14 @@ badgeVariants.push({
 for (const r of badgeVariants)
   add("record", r, {
     hazardBadge: core.hazardBadge(r),
+    badgeLines: (() => {
+      const b = core.hazardBadge(r);
+      return b
+        ? Object.fromEntries(
+            core.ANSWER_LANGS.map((l) => [l, core.badgeLines(b, core.safetyStrings(l))]),
+          )
+        : null;
+    })(),
     kindsOf: [...core.kindsOf(r)],
     isUncertain: core.isUncertain(r),
     isVirtual: core.isVirtual(r),

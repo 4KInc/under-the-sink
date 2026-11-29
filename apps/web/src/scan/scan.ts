@@ -9,7 +9,17 @@ import { modeFor } from "../ai/routing";
 import type { RemoteSettings } from "../ai/remote";
 import type { FirebaseServices } from "../firebase/app";
 
-export class ScanError extends Error {}
+/** Why reading failed; the Add screen words it in the screen language. */
+export type ScanProblem = "offline" | "paused" | "failed";
+
+export class ScanError extends Error {
+  constructor(
+    readonly problem: ScanProblem,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 const LONG_EDGE = 2560;
 
@@ -42,9 +52,12 @@ export async function labelPhoto(file: Blob): Promise<string> {
 export function createScanner(fb: FirebaseServices, remote: RemoteSettings) {
   return async function scan(photos: readonly Blob[], id: string): Promise<ScannedLabel> {
     if (!navigator.onLine)
-      throw new ScanError("Reading a label needs the internet. Try again when you're online.");
+      throw new ScanError(
+        "offline",
+        "Reading a label needs the internet. Try again when you're online.",
+      );
     if (!(await remote.cloudEnabled().catch(() => false)))
-      throw new ScanError("Reading labels is paused right now. Try again later.");
+      throw new ScanError("paused", "Reading labels is paused right now. Try again later.");
     const images = await Promise.all(
       photos.map(async (p) => base64(await jpeg(p, LONG_EDGE, 0.9))),
     );
@@ -67,6 +80,7 @@ export function createScanner(fb: FirebaseServices, remote: RemoteSettings) {
       return fromRawLabel(JSON.parse(value.replace(/^```(?:json)?\s*|\s*```$/g, "")), id);
     } catch {
       throw new ScanError(
+        "failed",
         "I couldn't read that label. Try again with the back label flat and in focus.",
       );
     }

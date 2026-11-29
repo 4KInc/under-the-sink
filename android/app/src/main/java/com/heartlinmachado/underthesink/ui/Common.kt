@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.heartlinmachado.underthesink.core.HazardBadge
+import com.heartlinmachado.underthesink.core.SafetyStrings
+import com.heartlinmachado.underthesink.core.badgeLines
 import com.heartlinmachado.underthesink.data.Photos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -140,9 +142,13 @@ fun ToneIcon(tone: Tone, size: Dp = 40.dp) {
     }
 }
 
-/** One hazard badge (the rules are in the safety core): the word, a shape, the printed word below. */
+/**
+ * One hazard badge (the rules are in the safety core): the signal word as printed on that label, a
+ * shape, and the app language's word below when it differs.
+ */
 @Composable
-fun Badge(b: HazardBadge) {
+fun Badge(b: HazardBadge, safety: SafetyStrings) {
+    val lines = badgeLines(b, safety)
     val (bg, fg, border) = when (b.tone) {
         "danger" -> Triple(Sink.danger, Color.White, Sink.danger)
         "warning" -> Triple(Sink.amberLine, Sink.ink, Sink.amberLine)
@@ -158,9 +164,9 @@ fun Badge(b: HazardBadge) {
                 "triangle" -> { ToneIconSmall(Tone.CAUTION, fg); Spacer(Modifier.width(Sink.s1)) }
                 else -> {}
             }
-            Text(b.label, style = Sink.small.copy(color = fg, fontWeight = FontWeight.ExtraBold))
+            Text(lines.main, style = Sink.small.copy(color = fg, fontWeight = FontWeight.ExtraBold))
         }
-        b.printed?.let { Text(it, style = Sink.small.copy(color = fg)) }
+        lines.sub?.let { Text(it, style = Sink.small.copy(color = fg)) }
     }
 }
 
