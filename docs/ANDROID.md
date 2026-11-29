@@ -89,6 +89,10 @@ installing the provider (the same mechanism as Panel). The app never logs it.
 
 ### Register the judge token (owner, once)
 
+**Status: registered 2026-11-28** as `sink-judge-2026` in App Check for **Under the Sink Android**
+(`com.heartlinmachado.underthesink`). Not yet verified on a phone: the first Pixel check is a label
+read in the cloud, which only works if App Check passes.
+
 Firebase app: **Under the Sink Android**, `1:470074965309:android:7f603791bd073976181954`, project
 `second-look-3ed8c`.
 
@@ -105,4 +109,7 @@ Sink Android** → **Register** → **Play Integrity** → **Save**. The judge k
 is already on the Firebase app (Project settings → Your apps), so the console accepts it. The
 debug token is what the sideloaded APK uses either way.
 
-**Revoke it after judging:** the same menu → Manage debug tokens → delete `sink-judge-2026`.
+**Revoke it after judging (after 2026-12-16):** the same menu → **Manage debug tokens** → delete
+`sink-judge-2026`. From then on the judge APK can no longer read labels or fall back to the cloud
+(questions on the phone and first aid keep working). Delete `android/appcheck-debug-token.txt` and
+its copy in `~/Secure/sink-signing/` too, so a later build can't carry a revoked token.
