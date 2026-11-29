@@ -19,7 +19,12 @@ describe("detectLanguage (plain code)", () => {
     ["¿Puedo usar lejía con vinagre?", "es"],
     ["Posso usare la candeggina con l'aceto?", "it"],
     ["Можно ли смешивать отбеливатель и уксус?", "other"],
-    ["漂白剤と酢を混ぜてもいいですか", "other"],
+    ["漂白剤と酢を混ぜてもいいですか", "ja"],
+    ["我可以把漂白剂和醋混在一起用吗？", "zh"],
+    ["क्या मैं ब्लीच और सिरका साथ में इस्तेमाल कर सकता हूँ?", "hi"],
+    ["¿Qué hago si la lejía le cae en la piel a mi hijo?", "es"],
+    ["Que dois-je faire si mon enfant a avalé du produit ?", "fr"],
+    ["Was soll ich tun, wenn mein Kind es verschluckt hat?", "de"],
     ["???", "other"],
   ])("%s → %s", (q, lang) => expect(detectLanguage(q)).toBe(lang));
 });

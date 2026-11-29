@@ -1,8 +1,11 @@
 import { duplicateOf } from "./shelf/duplicate";
-import type { LabelRecord, ScannedLabel } from "@sink/core";
+import { safetyStrings, type AnswerLang, type LabelRecord, type ScannedLabel } from "@sink/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { DeviceAiState } from "./ai/availability";
 import type { AskResult } from "./ask/pipeline";
+import { startLanguage, type SecondOpinion } from "./lang/choose";
+import type { Ears, Voice, VoiceInfo } from "./lang/speech";
+import type { Translate } from "./lang/translate";
 import {
   loadShelf,
   sampleShelves,
@@ -32,7 +35,19 @@ export interface Services {
   thumbnail?(photo: Blob): Promise<string>;
   labelPhoto?(photo: Blob): Promise<string>;
   storage?: Pick<Storage, "getItem" | "setItem">;
-  speak?: ((text: string) => void) | null;
+  /** Read aloud, with a voice per language (null: no speech synthesis). */
+  voice?: Voice | null;
+  /** Speech recognition (null: none). */
+  ears?: Ears | null;
+  /** Chrome's on-device Language Detector. */
+  detect?: ((text: string) => Promise<SecondOpinion | null>) | null;
+  /** Chrome's on-device Translator, for printed label lines only. */
+  translator?: {
+    prepare(pairs: readonly (readonly [string, string])[]): void;
+    translate: Translate;
+  } | null;
+  /** The browser's languages (navigator.languages), for the first answer language. */
+  languages?: readonly string[];
   base?: string;
 }
 
@@ -47,6 +62,12 @@ export function App({ services }: { services: Services }) {
   const [samplesError, setSamplesError] = useState<string | null>(null);
   const [saveProblem, setSaveProblem] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const [lang, setLang] = useState<AnswerLang>(() => startLanguage(services.languages ?? ["en"]));
+  const [voices, setVoices] = useState<VoiceInfo[]>(() => services.voice?.voices() ?? []);
+  useEffect(
+    () => services.voice?.onChange(() => setVoices(services.voice?.voices() ?? [])),
+    [services.voice],
+  );
   // Two columns on a wide screen: the shelf on the left, asking on the right.
   const wide = useMedia("(min-width: 64rem)");
   const shelf = useMemo(() => items.map((i) => i.record), [items]);
@@ -125,8 +146,15 @@ export function App({ services }: { services: Services }) {
       wide={wide}
       onDownload={() => void services.device.download()}
       onClearSelection={() => setSelected([])}
-      speak={services.speak ?? null}
+      speak={services.voice ? (parts) => services.voice?.speak(parts) : null}
       ask={async (q) => (await services.ask(q, shelf)).answer}
+      lang={lang}
+      onLang={setLang}
+      detect={services.detect ?? null}
+      ears={services.ears ?? null}
+      voices={voices}
+      translate={services.translator?.translate ?? null}
+      prepareTranslation={(pairs) => services.translator?.prepare(pairs)}
     />
   );
   const twoColumns = wide && items.length > 0;
@@ -169,10 +197,7 @@ export function App({ services }: { services: Services }) {
         <main>{screen === "ask" && items.length > 0 ? ask : left}</main>
       )}
       <footer class="bottom">
-        <p>
-          I only go by what the labels say. I'm not a substitute for the label or for Poison
-          Control.
-        </p>
+        <p lang={lang}>{safetyStrings(lang).disclaimer}</p>
       </footer>
     </div>
   );

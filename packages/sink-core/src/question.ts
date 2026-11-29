@@ -10,17 +10,40 @@ import { virtualProduct } from "./safety.js";
 
 export type QuestionKind = "exposure" | "storage" | "mix" | "other";
 
+/**
+ * Words in other languages. Latin-script words are matched as whole words (Unicode-aware, so
+ * "piel", "verschluckt" and "ácido" work); Chinese, Japanese and Hindi words are matched as
+ * written, since those scripts don't put spaces between words.
+ */
+const words = (latin: string, other = "") =>
+  new RegExp(`(?<![\\p{L}])(?:${latin})(?![\\p{L}])${other ? `|${other}` : ""}`, "iu");
+
+const EXPOSURE_MORE = words(
+  [
+    // Spanish
+    "ojos?|piel|(?<!(?:de|para) )manos?|cara|boca|trag\\p{L}*|beb[ií]\\p{L}*|ingiri\\p{L}*|ingeri\\p{L}*|inhal\\p{L}*|respir\\p{L}*|vapor(es)?|humos?|toc[óo]|tocad[oa]|salpic\\p{L}*|quem\\p{L}*|qu[ée] (hago|debo hacer|hacer)|emergencia|intoxic\\p{L}*|envenen\\p{L}*|v[óo]mit\\p{L}*|maread[oa]",
+    // French
+    "yeux|œil|oeil|peau|bouche|aval\\p{L}*|a bu|ing[ée]r\\p{L}*|inhal\\p{L}*|respir\\p{L}*|vapeurs?|touch\\p{L}*|[ée]clabouss\\p{L}*|br[ûu]l\\p{L}*|que (dois-je|faut-il) faire|que faire|urgence|intoxi\\p{L}*|vomi\\p{L}*",
+    // German
+    "augen?|haut|mund|verschluck\\p{L}*|getrunken|geschluckt|eingeatmet|einatm\\p{L}*|d[äa]mpfe|angefasst|ber[üu]hrt|gespritzt|ver[äa]tz\\p{L}*|was (soll|muss) ich tun|was tun|notfall|vergift\\p{L}*|erbroch\\p{L}*",
+    // Dutch (more)
+    "handen|gezicht|mond|oog|ingeslikt|ingeademd|aangeraakt|gespetterd|gemorst op",
+  ].join("|"),
+  "眼睛|眼里|皮肤|吞|喝了|吃了|吸入|闻到|碰到|溅|目に|皮膚|肌に|飲み込|飲んだ|吸い込|吸った|触っ|かかっ|आँख|आंख|त्वचा|निगल|पी लिया|साँस|सांस|छू",
+);
+
 const EXPOSURE =
   /\b((on|in|op|in) (his|her|their|my|your|zijn|haar|mijn|je) (hands?|skin|face|arms?|legs?|mouth|hand|huid|gezicht|mond)|touch\w*|swallow\w*|drank|drink\w*|ate|eaten|lick\w*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash\w*|spill\w* on|burn\w*|rash|itch\w*|cough\w*|breath\w*|inhal\w*|fumes?|dizzy|sick|vomit\w*|poison\w*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig\w*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)\b/i;
 const STORAGE =
-  /\b(stor(e|ed|ing|age)|keep\w*|shelf|shelves|cabinet|cupboard|under the sink|bewar\w*|opberg\w*|kast|ranger|lagern|guardar)\b/i;
+  /\b(stor(e|ed|ing|age)|keep\w*|shelf|shelves|cabinet|cupboard|under the sink|bewar\w*|opberg\w*|kast|ranger|lagern|guardar\w*|almacen\w*|stocker|aufbewahr\w*)\b|存放|保管|रख/i;
 const MIX =
-  /\b(together|mix\w*|combin\w*|same time|at once|after|then|and|with|samen|meng\w*|combiner\w*|tegelijk|met|na|ensemble|m[ée]lang\w*|zusammen|mischen|juntos|mezcla\w*)\b|\+|&/i;
+  /\b(together|mix\w*|combin\w*|same time|at once|after|then|and|with|samen|meng\w*|combiner\w*|tegelijk|met|na|ensemble|m[ée]lang\w*|zusammen|mischen|juntos|juntas|junto|mezcl\w*|y|con|despu[ée]s|et|avec|apr[èe]s|und|mit|nach)\b|\+|&|一起|混|一緒|混ぜ|एक साथ|मिला/i;
 
 const STRONG_MIX =
-  /\b(mix\w*|combin\w*|meng\w*|m[ée]lang\w*|mischen|mezcla\w*|use\w*\b.*\btogether|samen gebruik\w*)\b/i;
+  /\b(mix\w*|combin\w*|meng\w*|m[ée]lang\w*|mischen|mezcl\w*|use\w*\b.*\btogether|samen gebruik\w*|usar\w* juntos|utiliser ensemble|zusammen (verwenden|benutzen))\b|混合|混ぜ|मिला/i;
 
-const STORAGE_VERB = /\b(stor(e|ed|ing|age)|bewar\w*|opberg\w*|lagern|ranger|guardar)\b/i;
+const STORAGE_VERB =
+  /\b(stor(e|ed|ing|age)|bewar\w*|opberg\w*|lagern|ranger|guardar\w*|almacen\w*|stocker|aufbewahr\w*)\b|存放|保管/i;
 
 /** Plainly about storing ("shouldn't be stored together"): storage, whatever the model says. */
 export function isStorageQuestion(text: string): boolean {
@@ -38,7 +61,7 @@ const HAVE_AT_HOME =
 
 /** Someone may be hurt: first aid comes first, from plain code, with no model wait. */
 export function isFirstAid(text: string): boolean {
-  if (EXPOSURE.test(text)) return true;
+  if (EXPOSURE.test(text) || EXPOSURE_MORE.test(text)) return true;
   return PERSON.test(text) && INCIDENT.test(text) && !HAVE_AT_HOME.test(text);
 }
 
@@ -47,7 +70,8 @@ export function isFirstAid(text: string): boolean {
  * ("I mixed these and now I'm coughing"); the caller answers each, exposure first.
  */
 /** "… It was the dish liquid and hand soap." (a chip's re-ask): the product, not the question. */
-const CHIP_SUFFIX = /\s*\b(?:it was|het was) (?:the |de |het )?[^.?!]+[.?!]?\s*$/i;
+const CHIP_SUFFIX =
+  /\s*(?:\b(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era |c'était |es war )(?:el producto |le produit |das produkt )?)[^.?!]+[.?!]?\s*$/i;
 
 export function classifyQuestion(full: string): QuestionKind[] {
   const text = full.replace(CHIP_SUFFIX, "");
@@ -62,6 +86,31 @@ export function classifyQuestion(full: string): QuestionKind[] {
 
 /** Words that never identify a product on their own. */
 const GENERIC = new Set([
+  "limpiador",
+  "limpiadora",
+  "producto",
+  "nettoyant",
+  "produit",
+  "reiniger",
+  "produkt",
+  "líquido",
+  "liquide",
+  "para",
+  "pour",
+  "für",
+  "voor",
+  "con",
+  "avec",
+  "mit",
+  "met",
+  "les",
+  "las",
+  "los",
+  "der",
+  "die",
+  "das",
+  "het",
+  "und",
   "cleaner",
   "cleaners",
   "spray",
@@ -86,10 +135,20 @@ const ALIASES: readonly [RegExp, string][] = [
   [/\bdish ?wash(ing)?\b|\bwashing[- ]up\b/i, "dish soap afwasmiddel"],
   [/\bhand ?wash\b/i, "soap handzeep"],
   [/\btoilet\b/i, "wc wc-reiniger"],
+  // Everyday words in Spanish, French and German (plain code; the model also matches by meaning).
+  [/\bdish\b|\bdishwashing\b/i, "lavavajillas platos vaisselle spülmittel"],
+  [/\btoilet\b/i, "inodoro inodoros váter toilettes toilette"],
+  [/\bglass\b/i, "cristales limpiacristales vidrio vitres glasreiniger"],
+  [/\bdescaler\b/i, "desincrustante descalcificador antical détartrant entkalker"],
+  [/\ball-purpose\b|\bmulti-surface\b/i, "multiusos multi-usages allzweckreiniger"],
+  [/\bhand soap\b/i, "jabón savon handseife"],
+  [/\bdisinfectant\b/i, "desinfectante désinfectant desinfektion"],
+  [/\bdishwasher\b/i, "vaatwas vaatwastablet lavaplatos lave-vaisselle geschirrspüler"],
 ];
 
 function distinctiveWords(r: LabelRecord): string[] {
-  const base = `${r.name} ${r.productType.value}`;
+  const own = Object.values(r.names ?? {}).join(" ");
+  const base = `${r.name} ${r.productType.value} ${own}`;
   const extra = ALIASES.filter(([re]) => re.test(base)).map(([, w]) => w);
   return [
     ...new Set(
@@ -103,15 +162,36 @@ function distinctiveWords(r: LabelRecord): string[] {
 }
 
 const KIND_KEYWORD_WORDS: readonly [Kind, RegExp][] = [
-  ["hypochlorite", /\b(bleach|javel|bleek\w*|chlorine|lej[ií]a|cloro)\b/i],
+  [
+    "hypochlorite",
+    words(
+      "bleach|javel|eau de javel|bleek\\p{L}*|chlorine|lej[ií]a|cloro|chlore|bleichmittel|bleiche|chlorbleiche",
+      "漂白|次氯酸|塩素系|ब्लीच",
+    ),
+  ],
   [
     "acid",
-    /\b(vinegar|azijn|vinaigre|essig|vinagre|lemon juice|citric acid|acid|descaler|ontkalker)\b/i,
+    words(
+      "vinegar|azijn|vinaigre|essig|vinagre|lemon juice|citric acid|acid|descaler|ontkalker|[áa]cidos?|acides?|s[äa]uren?|zuur|zuren|descalcificador|desincrustante|antical|d[ée]tartrant|entkalker|zitronens[äa]ure",
+      "醋|酸|酢|सिरका|एसिड",
+    ),
   ],
-  ["ammonia", /\b(ammonia|ammoniak|ammoniaque|amon[ií]aco)\b/i],
-  ["alcohol", /\b(rubbing alcohol|alcohol|alkohol|spiritus)\b/i],
-  ["hydrogen_peroxide", /\b(hydrogen peroxide|peroxide|waterstofperoxide)\b/i],
-  ["drain_cleaner", /\b(drain (cleaners?|openers?|uncloggers?)|ontstoppers?)\b/i],
+  ["ammonia", words("ammonia|ammoniak|ammoniaque|amon[ií]aco", "氨水|アンモニア|अमोनिया")],
+  ["alcohol", words("rubbing alcohol|alcohol|alkohol|spiritus|alcool", "酒精|アルコール|अल्कोहल")],
+  [
+    "hydrogen_peroxide",
+    words(
+      "hydrogen peroxide|peroxide|waterstofperoxide|agua oxigenada|per[óo]xido|eau oxyg[ée]n[ée]e|wasserstoffperoxid",
+      "过氧化氢|双氧水|過酸化水素",
+    ),
+  ],
+  [
+    "drain_cleaner",
+    words(
+      "drain (cleaners?|openers?|uncloggers?)|ontstoppers?|desatascador\\p{L}*|d[ée]boucheurs?|abflussreiniger",
+      "管道疏通|パイプクリーナー",
+    ),
+  ],
 ];
 
 const BODY_MENTION =
@@ -188,10 +268,15 @@ export function appearanceScore(
  * keeping every candidate only adds caution).
  */
 function settle(text: string, group: readonly LabelRecord[], narrow: boolean): LabelRecord[] {
-  const chip = /\b(?:it was|het was) (?:the |de |het )?([^.?!]+)[.?!]?\s*$/i.exec(text);
+  const chip =
+    /(?:\b(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era|c'était|es war) (?:el producto |le produit |das produkt )?)([^.?!]+)[.?!]?\s*$/i.exec(
+      text,
+    );
   if (chip) {
     const said = (chip[1] as string).trim().toLowerCase();
-    const exact = group.filter((r) => r.name.toLowerCase() === said);
+    const exact = group.filter((r) =>
+      [r.name, ...Object.values(r.names ?? {})].some((n) => n?.toLowerCase() === said),
+    );
     if (exact.length > 0) return exact;
   }
   if (!narrow) return [...group];
@@ -304,6 +389,52 @@ const SAFE_CLAIMS: readonly RegExp[] = [
   /\b(veilig|ongevaarlijk|geen probleem|sans danger|sicher|seguro)\b/i,
 ];
 
+/**
+ * The same, per answer language (hand-written lists; test/locales.test.ts runs every locale's
+ * strings and answers through them). Checked for every text whatever its language.
+ */
+export const NEVER_SAFE_BY_LANG: Readonly<Record<string, readonly RegExp[]>> = {
+  es: [
+    /(?<!\p{L})segur[oa]s?(?!\p{L})/iu,
+    /\bsin (peligro|riesgo|problema)s?\b/iu,
+    /\bno (hay|pasa) (ningún |ning[uú]n )?(problema|peligro|riesgo|nada)/iu,
+    /\binofensiv/iu,
+    /\bse pueden? (mezclar|usar juntos)/iu,
+    /\bpuede(s|n)? mezclar/iu,
+  ],
+  nl: [
+    /\bveilig/iu,
+    /\bongevaarlijk/iu,
+    /\bgeen (probleem|risico|gevaar)\b/iu,
+    /\bkan geen kwaad\b/iu,
+    /\bonschadelijk/iu,
+    /\bmag je (gerust )?(mengen|samen gebruiken)/iu,
+  ],
+  fr: [
+    /(?<!\p{L})sûr(e|s|es)?(?!\p{L})/iu,
+    /\bsans (danger|risque|probl[eè]me)/iu,
+    /\baucun (risque|probl[eè]me|danger)\b/iu,
+    /\bpas de (probl[eè]me|risque)\b/iu,
+    /\binoffensi/iu,
+    /\bvous pouvez (les )?(m[ée]langer|utiliser ensemble)/iu,
+  ],
+  de: [
+    /(?<!\p{L})sicher(?!\p{L})/iu,
+    /(?<!\p{L})ungef[äa]hrlich/iu,
+    /\bkein(e)? (problem|risiko|gefahr)\b/iu,
+    /\bunbedenklich/iu,
+    /\bharmlos/iu,
+    /\bbedenkenlos/iu,
+    /\bk[öo]nnen (sie )?(gemischt|zusammen verwendet) werden/iu,
+  ],
+  zh: [/安全/u, /没问题|没有问题/u, /无害/u, /可以混合|可以一起用/u],
+  ja: [/安全/u, /問題(ない|ありません)/u, /大丈夫/u, /無害/u, /混ぜても(いい|大丈夫)/u],
+  hi: [/सुरक्षित/u, /कोई (समस्या|ख़तरा|खतरा) नहीं/u, /हानिरहित/u],
+};
+
 export function containsSafetyClaim(text: string): boolean {
-  return SAFE_CLAIMS.some((re) => re.test(text));
+  return (
+    SAFE_CLAIMS.some((re) => re.test(text)) ||
+    Object.values(NEVER_SAFE_BY_LANG).some((l) => l.some((re) => re.test(text)))
+  );
 }

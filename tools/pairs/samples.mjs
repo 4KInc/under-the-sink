@@ -25,6 +25,66 @@ const SHELVES = [
     ],
   },
 ];
+// Generic names in other languages, hand-written (no brands). The answer shows a product by its name
+// in the answer language when it has one (display only; never used for safety).
+const NAMES = {
+  "us-bleach": { es: "lejía con cloro", nl: "chloorbleek", fr: "eau de Javel", de: "Chlorbleiche" },
+  "us-toilet-gel": {
+    es: "limpiador de inodoros",
+    nl: "toiletreiniger",
+    fr: "nettoyant WC",
+    de: "WC-Reiniger",
+  },
+  "us-glass": {
+    es: "limpiacristales",
+    nl: "glasreiniger",
+    fr: "nettoyant vitres",
+    de: "Glasreiniger",
+  },
+  "us-dish-blue": {
+    es: "lavavajillas líquido",
+    nl: "afwasmiddel",
+    fr: "liquide vaisselle",
+    de: "Spülmittel",
+  },
+  "us-apc-lemon": {
+    es: "limpiador multiusos",
+    nl: "allesreiniger",
+    fr: "nettoyant multi-usages",
+    de: "Allzweckreiniger",
+  },
+  "nl-bleach-gel": {
+    es: "gel de inodoro con lejía",
+    nl: "wc-gel met bleek",
+    fr: "gel WC à la Javel",
+    de: "WC-Gel mit Chlorbleiche",
+  },
+  "nl-descaler": {
+    es: "desincrustante para inodoros",
+    nl: "wc-ontkalker",
+    fr: "détartrant WC",
+    de: "WC-Entkalker",
+  },
+  "nl-dish-yellow": {
+    es: "lavavajillas líquido",
+    nl: "afwasmiddel",
+    fr: "liquide vaisselle",
+    de: "Spülmittel",
+  },
+  "nl-handsoap-refill": {
+    es: "jabón de manos",
+    nl: "handzeep",
+    fr: "savon pour les mains",
+    de: "Handseife",
+  },
+  "nl-disinfectant-clear": {
+    es: "desinfectante multisuperficie",
+    nl: "desinfectiespray",
+    fr: "désinfectant multi-surfaces",
+    de: "Desinfektionsspray",
+  },
+};
+
 const manifest = JSON.parse(readFileSync(join(repo, "photos/manifest.json"), "utf8"));
 const byId = new Map(manifest.map((p) => [p.id, p]));
 const out = join(repo, "tools/label-spike/out");
@@ -74,7 +134,7 @@ const shelves = SHELVES.map((s) => ({
       resize(b, name, 1600, 72);
       return name;
     });
-    return { id, raw: newest.get(id), front, backs };
+    return { id, raw: newest.get(id), front, backs, names: NAMES[id] ?? {} };
   }),
 }));
 writeFileSync(join(dir, "shelves.json"), JSON.stringify(shelves));

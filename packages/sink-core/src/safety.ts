@@ -271,12 +271,24 @@ export function checkMix(products: readonly LabelRecord[]): MixAnswer {
 
 export type Route = "eyes" | "skin" | "swallowed" | "inhaled";
 
+/** Latin words as whole words (Unicode-aware); Chinese, Japanese and Hindi as written. */
+const routeWords = (latin: string, other: string) =>
+  new RegExp(`(?<![\\p{L}])(?:${latin})(?![\\p{L}])|${other}`, "iu");
+
 const ROUTE_WORDS: Readonly<Record<Route, RegExp>> = {
-  eyes: /\b(eyes?|ogen|oog|yeux|œil|augen?|ojos?)\b/i,
-  skin: /\b(skin|touch\w*|hands?|huid|aangeraakt|peau|haut|piel)\b/i,
-  swallowed:
-    /\b(swallow\w*|drank|drink\w*|ate|eaten|mouth|ingest\w*|inslik\w*|ingeslikt|gedronken|mond|verschluck\w*|bouche|boca)\b/i,
-  inhaled: /\b(inhal\w*|breath\w*|fumes?|smell\w*|inadem\w*|ingeademd|einatm\w*|respir\w*)\b/i,
+  eyes: routeWords("eyes?|ogen|oog|yeux|œil|oeil|augen?|ojos?", "眼睛|眼里|目に|目を|आँख|आंख"),
+  skin: routeWords(
+    "skin|touch\\p{L}*|hands?|huid|aangeraakt|handen|peau|mains|haut|h[äa]nde?|piel|(?<!(?:de|para) )manos?|toc[óo]|tocad[oa]|angefasst|ber[üu]hrt",
+    "皮肤|手上|碰到|皮膚|肌|手に|触っ|त्वचा|हाथ|छू",
+  ),
+  swallowed: routeWords(
+    "swallow\\p{L}*|drank|drink\\p{L}*|ate|eaten|mouth|ingest\\p{L}*|inslik\\p{L}*|ingeslikt|gedronken|mond|verschluck\\p{L}*|getrunken|geschluckt|mund|bouche|aval\\p{L}*|a bu|boca|trag\\p{L}*|beb[ií]\\p{L}*|ingiri\\p{L}*",
+    "吞|喝了|吃了|嘴|飲み込|飲んだ|口に|निगल|पी लिया|मुँह",
+  ),
+  inhaled: routeWords(
+    "inhal\\p{L}*|breath\\p{L}*|fumes?|smell\\p{L}*|inadem\\p{L}*|ingeademd|einatm\\p{L}*|eingeatmet|d[äa]mpfe|respir\\p{L}*|vapor(es)?|vapeurs?|humos?",
+    "吸入|闻到|吸い込|吸った|साँस|सांस",
+  ),
 };
 
 export function routesIn(text: string): Route[] {

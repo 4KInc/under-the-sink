@@ -3,9 +3,21 @@
  * question (a dangerous pair if there is one: the question people most need to ask), first aid,
  * what to be careful with, storage. Wording only; every answer still comes from the safety core.
  */
-import { checkMix, type LabelRecord, type MixVerdict } from "@sink/core";
+import {
+  checkMix,
+  fill,
+  LOCALES,
+  nameIn,
+  type AnswerLang,
+  type LabelRecord,
+  type MixVerdict,
+} from "@sink/core";
 
-const short = (r: LabelRecord) => r.name.replace(/\s+(and|with)\s.*$/i, "");
+/** The product's name in the question's language (its own name there, if the record has one). */
+const shortIn = (r: LabelRecord, lang: AnswerLang) => {
+  const own = nameIn(r, lang);
+  return own === r.name ? r.name.replace(/\s+(and|with)\s.*$/i, "") : own;
+};
 
 /** Most serious first; a pair with no printed danger is still worth asking about. */
 const RANK: Record<MixVerdict, number> = {
@@ -50,7 +62,10 @@ function partner(one: LabelRecord, shelf: readonly LabelRecord[]): LabelRecord |
 export function suggestions(
   shelf: readonly LabelRecord[],
   selected: readonly LabelRecord[] = [],
+  lang: AnswerLang = "en",
 ): string[] {
+  const ui = LOCALES[lang].ui;
+  const short = (r: LabelRecord) => shortIn(r, lang);
   const out: string[] = [];
   let pair: [LabelRecord, LabelRecord] | null = null;
   if (selected.length >= 2) pair = worstPair(selected);
@@ -62,10 +77,10 @@ export function suggestions(
     const p = worstPair(shelf);
     if (p && rank(p[0], p[1]) === 0) pair = p;
   }
-  if (pair) out.push(`Can I use the ${short(pair[0])} and the ${short(pair[1])} together?`);
+  if (pair) out.push(fill(ui.pairQuestion, { a: short(pair[0]), b: short(pair[1]) }));
   const about = selected[0] ?? shelf[0];
-  if (about) out.push(`What do I do if the ${short(about)} gets on someone's skin?`);
-  if (shelf.length >= 2) out.push("Anything on this shelf I should be careful with?");
-  if (shelf.length >= 2) out.push("Which of these shouldn't be stored together?");
+  if (about) out.push(fill(ui.skinQuestion, { a: short(about) }));
+  if (shelf.length >= 2) out.push(ui.careQuestion);
+  if (shelf.length >= 2) out.push(ui.storeQuestion);
   return out.slice(0, 4);
 }

@@ -702,8 +702,133 @@ button {
 
 .ask-bar {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   gap: var(--s2);
+}
+
+/* The answer language ("ES ▾") and the mic: 48 px targets, in the bar with the question. */
+.lang-pick {
+  position: relative;
+}
+
+.send svg {
+  display: none;
+}
+
+/* A phone: the send button is an arrow (its name stays for screen readers), so the question
+   box keeps its room next to the language chip and the mic. */
+@media (max-width: 40rem) {
+  .ask-bar {
+    gap: var(--s1);
+  }
+
+  .send {
+    min-width: 3.25rem;
+    padding: 0;
+  }
+
+  .send svg {
+    display: block;
+  }
+
+  .send-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.lang-chip,
+.mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: var(--target);
+  min-height: 3.25rem;
+  padding: 0 var(--s2);
+  border: 2px solid var(--rule-strong, var(--muted));
+  border-radius: var(--r-inner);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mic {
+  padding: 0;
+  width: 3.25rem;
+  color: var(--accent);
+}
+
+.mic.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.lang-menu {
+  position: absolute;
+  z-index: 31;
+  bottom: calc(100% + var(--s1));
+  left: 0;
+  display: grid;
+  min-width: 12rem;
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+  padding: var(--s1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-inner);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  list-style: none;
+  margin: 0;
+}
+
+.lang-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: calc(var(--r-inner) - 0.25rem);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lang-menu button:hover,
+.lang-menu button[aria-checked="true"] {
+  background: var(--accent-wash);
+}
+
+.lang-menu button[aria-checked="true"] {
+  font-weight: 700;
+}
+
+.lang-code {
+  min-width: 2rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.read {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.small {
+  font-size: var(--step-s);
 }
 
 .ask-bar input {

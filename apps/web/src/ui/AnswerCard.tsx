@@ -4,9 +4,11 @@
  * icon and the products' own photos; then the label lines it rests on.
  */
 import {
-  detectLanguage,
+  fill,
+  LOCALES,
+  safetyStrings,
   shownText,
-  WORDS,
+  type AnswerLang,
   type AskAnswer,
   type AskSection,
   type Citation,
@@ -15,6 +17,9 @@ import {
 } from "@sink/core";
 import { createContext } from "preact";
 import { useContext, useState } from "preact/hooks";
+import { pickVoice, type Segment, type VoiceInfo } from "../lang/speech";
+import type { Translate } from "../lang/translate";
+import { LangContext, useWords } from "./lang";
 import { PhotoContext, PhotoViewer, Quotes } from "./Quote";
 import { Shape } from "./ShelfScreen";
 
@@ -73,10 +78,11 @@ function ProductPhoto({ id }: { id: string }) {
 
 /** Two products side by side with a ✕ between them. */
 function Pair({ a, b, small = false }: { a: string; b: string; small?: boolean }) {
+  const { ui } = useWords();
   return (
     <div class={small ? "pair pair-small" : "pair"}>
       <ProductPhoto id={a} />
-      <span class="pair-x" aria-label="with">
+      <span class="pair-x" aria-label={ui.with}>
         ✕
       </span>
       <ProductPhoto id={b} />
@@ -113,15 +119,14 @@ function PairList({
   pairs: readonly { a: string; b: string; reason?: string | undefined }[];
 }) {
   const { name } = useContext(Products);
+  const { ui } = useWords();
   return (
     <ul class="pairs">
       {pairs.map((p) => (
         <li key={`${p.a}+${p.b}`}>
           <Pair a={p.a} b={p.b} small />
           <div>
-            <strong>
-              {name(p.a)} and {name(p.b)}
-            </strong>
+            <strong>{fill(ui.pairAnd, { a: name(p.a), b: name(p.b) })}</strong>
             {p.reason ? <span>{p.reason}</span> : null}
           </div>
         </li>
@@ -137,19 +142,20 @@ function Why({
   list: readonly Citation[];
   keep?: ((c: Citation) => boolean) | undefined;
 }) {
+  const { safety } = useWords();
   if (list.length === 0) return null;
   return (
     <section class="why">
-      <h3 class="why-title">Why: from the labels</h3>
+      <h3 class="why-title">{safety.why}</h3>
       <Quotes list={list} keep={keep} />
     </section>
   );
 }
 
-type Tel = readonly [RegExp, string, string];
-const CALL_911: Tel = [/911/, "911", "Call 911"];
-const CALL_112: Tel = [/112/, "112", "Call 112"];
-const POISON_US: Tel = [/1-800-222-1222/, "18002221222", "Call Poison Control"];
+type Tel = readonly [RegExp, string, "call911" | "call112" | "callPoison"];
+const CALL_911: Tel = [/911/, "911", "call911"];
+const CALL_112: Tel = [/112/, "112", "call112"];
+const POISON_US: Tel = [/1-800-222-1222/, "18002221222", "callPoison"];
 
 /** Both numbers always (we don't know where the user is); the label's region only sets the order. */
 function callOrder(region: ExposureAnswer["region"]): readonly Tel[] {
@@ -163,6 +169,7 @@ function Emergency({
   lines: readonly string[];
   region: ExposureAnswer["region"];
 }) {
+  const { ui } = useWords();
   return (
     <div class="emergency" role="note">
       {lines.map((l) => (
@@ -179,7 +186,7 @@ function Emergency({
                   fill="currentColor"
                 />
               </svg>
-              {label}
+              {ui[label]}
             </a>
           ))}
       </div>
@@ -219,7 +226,8 @@ function Section({
   lang: string;
   onChoose: (name: string) => void;
 }) {
-  const { front } = useContext(Products);
+  const { front, name } = useContext(Products);
+  const { safety, ui } = useWords();
   switch (s.kind) {
     case "exposure":
       return <ExposureView s={s} lang={lang} />;
@@ -233,10 +241,10 @@ function Section({
                 key={c.id}
                 type="button"
                 class={front(c.id) ? "chip chip-photo" : "chip"}
-                onClick={() => onChoose(c.name)}
+                onClick={() => onChoose(name(c.id))}
               >
                 {front(c.id) ? <img src={front(c.id) ?? ""} alt="" /> : null}
-                {c.name}
+                {name(c.id)}
               </button>
             ))}
           </div>
@@ -250,7 +258,7 @@ function Section({
         <section class="part">
           <VerdictCard
             tone={tone}
-            headline={tone === "danger" ? WORDS.dontUseTogether : s.headline}
+            headline={tone === "danger" ? safety.dontUseTogether : s.headline}
             pair={one}
             reason={one ? s.reasons[0] : s.pairs.length > 1 ? undefined : s.reasons[0]}
           />
@@ -283,7 +291,7 @@ function Section({
           <h2 class="part-title">{s.headline}</h2>
           {s.dangerousPairs.length > 0 ? (
             <>
-              <VerdictCard tone="danger" headline={WORDS.dontUseTogether} />
+              <VerdictCard tone="danger" headline={safety.dontUseTogether} />
               <PairList
                 pairs={s.dangerousPairs.map((p) => ({ a: p.a, b: p.b, reason: p.reasons[0] }))}
               />
@@ -291,12 +299,12 @@ function Section({
           ) : null}
           {s.signalProducts.length > 0 ? (
             <>
-              <p class="reason">{WORDS.careSignalWords}</p>
+              <p class="reason">{safety.careSignalWords}</p>
               <ul class="products">
                 {s.signalProducts.map((p) => (
                   <li key={p.id}>
                     <ProductPhoto id={p.id} />
-                    <span>Printed: {p.printed}</span>
+                    <span>{fill(ui.printed, { word: p.printed })}</span>
                   </li>
                 ))}
               </ul>
@@ -340,12 +348,32 @@ function Section({
   }
 }
 
-/** What read-aloud says: the core's words, then the English of each quoted line. */
-export function spokenText(a: AskAnswer): string {
-  const quotes = a.sections.flatMap((s) =>
-    "citations" in s ? s.citations.slice(0, 2).map((c) => `The label says: ${c.english}`) : [],
-  );
-  return [...shownText(a).slice(1), ...quotes].join(". ");
+/**
+ * What read-aloud says, as parts with their language: the answer in its language, then each quoted
+ * label line in its own language. A label line with no voice on this device is skipped (counted).
+ */
+export function spokenParts(
+  a: AskAnswer,
+  voices: readonly VoiceInfo[],
+): { parts: Segment[]; skipped: number } {
+  const lang: AnswerLang = a.lang ?? "en";
+  const parts: Segment[] = [{ text: shownText(a).slice(1).join(". "), lang }];
+  let skipped = 0;
+  for (const s of a.sections) {
+    if (!("citations" in s)) continue;
+    for (const c of s.citations.slice(0, 2)) {
+      if (c.field === "rule") continue;
+      if (!pickVoice(voices, c.language)) {
+        skipped++;
+        continue;
+      }
+      parts.push(
+        { text: safetyStrings(lang).labelSays, lang },
+        { text: c.original, lang: c.language },
+      );
+    }
+  }
+  return { parts, skipped };
 }
 
 export function AnswerCard({
@@ -355,48 +383,62 @@ export function AnswerCard({
   fronts = new Map(),
   onChoose,
   speak,
+  voices = [],
+  translate = null,
 }: {
   answer: AskAnswer;
   names: ReadonlyMap<string, string>;
   photos?: ReadonlyMap<string, readonly string[]>;
   fronts?: ReadonlyMap<string, string | null>;
   onChoose: (name: string) => void;
-  speak: ((text: string) => void) | null;
+  speak: ((parts: readonly Segment[]) => void) | null;
+  voices?: readonly VoiceInfo[];
+  translate?: Translate | null;
 }) {
   const [viewing, setViewing] = useState<{ urls: readonly string[]; title: string } | null>(null);
-  const lang = detectLanguage(answer.question);
+  const lang: AnswerLang = answer.lang ?? "en";
+  const ui = LOCALES[lang].ui;
+  const voice = pickVoice(voices, LOCALES[lang].tag);
+  const spoken = spokenParts(answer, voices);
   const products = {
     name: (id: string) => names.get(id) ?? id.replace(/^virtual:/, ""),
     front: (id: string) => fronts.get(id) ?? null,
   };
   return (
     <PhotoContext.Provider value={{ photos, open: (urls, title) => setViewing({ urls, title }) }}>
-      <Products.Provider value={products}>
-        {viewing ? <PhotoViewer {...viewing} onClose={() => setViewing(null)} /> : null}
-        <article class="answer" aria-live="polite">
-          <p class="asked">{answer.question}</p>
-          {answer.sections.map((s, i) => (
-            <Section key={i} s={s} lang={lang} onChoose={onChoose} />
-          ))}
-          <footer class="answer-foot">
-            <span class="source">{answer.source}</span>
-            {speak ? (
-              <button type="button" class="ghost" onClick={() => speak(spokenText(answer))}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-                  <path
-                    d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                </svg>
-                Read aloud
-              </button>
-            ) : null}
-          </footer>
-        </article>
-      </Products.Provider>
+      <LangContext.Provider value={{ lang, translate, nameOf: (id) => names.get(id) }}>
+        <Products.Provider value={products}>
+          {viewing ? <PhotoViewer {...viewing} onClose={() => setViewing(null)} /> : null}
+          <article class="answer" aria-live="polite" lang={LOCALES[lang].tag}>
+            <p class="asked">{answer.question}</p>
+            {answer.sections.map((s, i) => (
+              <Section key={i} s={s} lang={lang} onChoose={onChoose} />
+            ))}
+            <footer class="answer-foot">
+              <span class="source">{answer.source}</span>
+              {speak && voice ? (
+                <span class="read">
+                  <button type="button" class="ghost" onClick={() => speak(spoken.parts)}>
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                      <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+                      <path
+                        d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      />
+                    </svg>
+                    {ui.readAloud}
+                  </button>
+                  {spoken.skipped > 0 ? <span class="muted small">{ui.labelNotRead}</span> : null}
+                </span>
+              ) : speak ? (
+                <span class="muted small">{fill(ui.noVoice, { language: ui.name })}</span>
+              ) : null}
+            </footer>
+          </article>
+        </Products.Provider>
+      </LangContext.Provider>
     </PhotoContext.Provider>
   );
 }

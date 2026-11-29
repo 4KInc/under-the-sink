@@ -7,3 +7,5 @@ export * from "./question.js";
 export * from "./ask.js";
 export * from "./language.js";
 export * from "./badge.js";
+export * from "./locales.js";
+export * from "./localize.js";

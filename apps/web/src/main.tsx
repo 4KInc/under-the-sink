@@ -4,15 +4,10 @@ import "./styles.css";
 import { render } from "preact";
 import { App } from "./app";
 import { createServices } from "./ask/env";
+import { onDeviceDetector } from "./lang/choose";
+import { browserEars, browserVoice } from "./lang/speech";
+import { onDeviceTranslator } from "./lang/translate";
 import { labelPhoto, thumbnail } from "./scan/scan";
-
-function speaker(): ((text: string) => void) | null {
-  if (!("speechSynthesis" in window)) return null;
-  return (text) => {
-    speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-  };
-}
 
 const root = document.getElementById("app");
 if (root)
@@ -22,7 +17,11 @@ if (root)
         ...createServices(),
         thumbnail,
         labelPhoto,
-        speak: speaker(),
+        voice: browserVoice(),
+        ears: browserEars(),
+        detect: onDeviceDetector(),
+        translator: onDeviceTranslator(),
+        languages: navigator.languages,
         base: import.meta.env.BASE_URL,
       }}
     />,

@@ -1,6 +1,8 @@
-import { WORDS, type Citation } from "@sink/core";
+import { fill, type Citation } from "@sink/core";
 import { createContext } from "preact";
-import { useContext, useEffect, useRef } from "preact/hooks";
+import { useContext, useEffect, useRef, useState } from "preact/hooks";
+import { translateLine } from "../lang/translate";
+import { useWords } from "./lang";
 
 /** Back-label photos by product id, and how to open one big. */
 export const PhotoContext = createContext<{
@@ -29,37 +31,69 @@ export function Emphasis({ text }: { text: string }) {
   );
 }
 
-/** A label line as printed (in its own language), the English under it, and the label photo as proof. */
+const base = (tag: string) => tag.toLowerCase().split(/[-_]/)[0] ?? "";
+
+/**
+ * The printed line in the answer language, under the original: translated on this device when it
+ * can be (words only; numbers, units, phone numbers and chemical names kept as printed), otherwise
+ * the label's own English, each labelled. Nothing when the label is already in that language.
+ */
+function useSecondLine(c: Citation): { text: string; onDevice: boolean } | null {
+  const { lang, translate } = useWords();
+  const from = base(c.language);
+  const needed = c.field !== "rule" && from !== lang;
+  const [device, setDevice] = useState<string | null>(null);
+  useEffect(() => {
+    setDevice(null);
+    if (!needed || !translate || lang === "en") return;
+    let live = true;
+    void translateLine(c.original, from, lang, translate).then((t) => {
+      if (live) setDevice(t);
+    });
+    return () => {
+      live = false;
+    };
+  }, [c.original, from, lang, needed, translate]);
+  if (!needed) return null;
+  if (device) return { text: device, onDevice: true };
+  if (c.english && c.english !== c.original) return { text: c.english, onDevice: false };
+  return null;
+}
+
+/** A label line as printed (in its own language), its meaning in the answer language, and the label photo as proof. */
 export function Quote({ c }: { c: Citation }) {
   const { photos, open } = useContext(PhotoContext);
+  const { ui, safety, nameOf } = useWords();
   const rule = c.field === "rule";
-  const translated = !c.language.startsWith("en") && c.english && c.english !== c.original;
+  const second = useSecondLine(c);
   const backs = c.productId ? (photos.get(c.productId) ?? []) : [];
-  const name = c.productName ?? "product";
+  const name = (c.productId ? nameOf(c.productId) : undefined) ?? c.productName ?? "product";
   return (
     <figure class={rule ? "quote quote-rule" : "quote"}>
       {backs.length > 0 ? (
         <button
           type="button"
           class="proof"
-          onClick={() => open(backs, `The ${name} label`)}
-          aria-label={`See the photo of the ${name} label`}
+          onClick={() => open(backs, fill(safety.fromLabel, { name }))}
+          aria-label={fill(ui.seeLabelPhoto, { name })}
         >
           <img src={backs[0]} alt="" loading="lazy" />
           <span class="proof-cap" aria-hidden="true">
-            Label
+            {ui.labelCap}
           </span>
         </button>
       ) : null}
       <div class="quote-text">
-        <figcaption>{rule ? WORDS.generalRule : `From the ${name} label`}</figcaption>
+        <figcaption>{rule ? safety.generalRule : fill(safety.fromLabel, { name })}</figcaption>
         <blockquote lang={c.language}>
           <Emphasis text={c.original} />
         </blockquote>
-        {translated ? (
-          <p class="quote-english" lang="en">
-            <span class="muted">In English: </span>
-            <Emphasis text={c.english} />
+        {second ? (
+          <p class="quote-english" lang={second.onDevice ? undefined : "en"}>
+            <span class="muted">
+              {second.onDevice ? ui.translatedOnDevice : ui.translatedFromLabel}:{" "}
+            </span>
+            {second.onDevice ? second.text : <Emphasis text={second.text} />}
           </p>
         ) : null}
       </div>
@@ -80,6 +114,7 @@ export function Quotes({
   show?: number;
   keep?: ((c: Citation) => boolean) | undefined;
 }) {
+  const { ui } = useWords();
   if (list.length === 0) return null;
   const kept = keep ? list.filter(keep) : list;
   const first = (kept.length > 0 ? kept : list).slice(0, show);
@@ -92,7 +127,9 @@ export function Quotes({
       {rest.length > 0 ? (
         <details class="more">
           <summary>
-            Show all {list.length} label {list.length === 1 ? "line" : "lines"}
+            {rest.length === 1 && list.length === 2
+              ? ui.showOne
+              : fill(ui.showAll, { n: list.length })}
           </summary>
           <div class="quotes">
             {rest.map((c, i) => (

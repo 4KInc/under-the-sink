@@ -73,6 +73,16 @@ export interface SampleShelf {
 }
 
 /** The bundled sample shelves: raw label JSON as the scan returned it, re-read with today's rules. */
+/** A record's names in other languages ({ es: "…" }), strings only. */
+export function withNames(r: LabelRecord, names: unknown): LabelRecord {
+  if (typeof names !== "object" || names === null) return r;
+  const ok = Object.entries(names).filter(
+    (e): e is [string, string] =>
+      /^[a-z]{2}$/.test(e[0]) && typeof e[1] === "string" && e[1].trim() !== "",
+  );
+  return ok.length > 0 ? { ...r, names: Object.fromEntries(ok) } : r;
+}
+
 export function sampleShelves(json: unknown, base: string): SampleShelf[] {
   if (!Array.isArray(json)) return [];
   const url = (f: unknown) => (typeof f === "string" ? `${base}samples/${f}` : null);
@@ -89,11 +99,19 @@ export function sampleShelves(json: unknown, base: string): SampleShelf[] {
       name: s.name,
       items: s.items
         .filter(
-          (x): x is { id: string; raw: unknown; front?: unknown; backs?: unknown } =>
+          (
+            x,
+          ): x is {
+            id: string;
+            raw: unknown;
+            front?: unknown;
+            backs?: unknown;
+            names?: unknown;
+          } =>
             typeof x === "object" && x !== null && typeof (x as { id?: unknown }).id === "string",
         )
         .map((x) => ({
-          record: fromRawLabel(x.raw, x.id),
+          record: withNames(fromRawLabel(x.raw, x.id), x.names),
           front: url(x.front),
           backs: Array.isArray(x.backs)
             ? x.backs.map(url).filter((u): u is string => u !== null)

@@ -1,11 +1,23 @@
 /**
- * The question's language, by plain code (never the model): the script first, then a small
- * stop-word count for the Latin-script languages the app knows.
+ * The question's language, by plain code (never the model): the script first (Han, kana,
+ * Devanagari), then a small stop-word count for the Latin-script languages the app knows.
  */
-export const LANGUAGES = ["en", "nl", "de", "fr", "es", "it", "pt", "other"] as const;
+export const LANGUAGES = [
+  "en",
+  "nl",
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pt",
+  "zh",
+  "ja",
+  "hi",
+  "other",
+] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-const STOP: Readonly<Record<Exclude<Language, "other">, readonly string[]>> = {
+const STOP: Readonly<Record<Exclude<Language, "other" | "zh" | "ja" | "hi">, readonly string[]>> = {
   en: [
     "the",
     "and",
@@ -70,6 +82,22 @@ const STOP: Readonly<Record<Exclude<Language, "other">, readonly string[]>> = {
     "kind",
     "ein",
     "eine",
+    "den",
+    "dem",
+    "auf",
+    "wenn",
+    "tun",
+    "soll",
+    "sollte",
+    "diese",
+    "welche",
+    "man",
+    "es",
+    "in",
+    "etwas",
+    "hat",
+    "benutzen",
+    "verwenden",
   ],
   fr: [
     "le",
@@ -89,6 +117,23 @@ const STOP: Readonly<Record<Exclude<Language, "other">, readonly string[]>> = {
     "un",
     "une",
     "des",
+    "du",
+    "je",
+    "dois",
+    "faire",
+    "quoi",
+    "si",
+    "il",
+    "elle",
+    "dans",
+    "sur",
+    "ces",
+    "lesquels",
+    "quelque",
+    "chose",
+    "faut",
+    "utiliser",
+    "mélanger",
   ],
   es: [
     "el",
@@ -103,9 +148,32 @@ const STOP: Readonly<Record<Exclude<Language, "other">, readonly string[]>> = {
     "juntos",
     "puedo",
     "niño",
+    "niña",
+    "hijo",
+    "hija",
     "un",
     "una",
     "usar",
+    "qué",
+    "hago",
+    "si",
+    "del",
+    "las",
+    "estos",
+    "estas",
+    "cuáles",
+    "cuál",
+    "se",
+    "le",
+    "lo",
+    "pasa",
+    "debo",
+    "hay",
+    "algo",
+    "tengo",
+    "cuidado",
+    "mezclar",
+    "guardar",
   ],
   it: [
     "il",
@@ -143,27 +211,41 @@ const STOP: Readonly<Record<Exclude<Language, "other">, readonly string[]>> = {
   ],
 };
 
-export function detectLanguage(text: string): Language {
-  // Non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari…): not one we know.
+export interface LanguageGuess {
+  language: Language;
+  /** Stop words matched for it (non-Latin scripts: 9, a script is decisive). */
+  score: number;
+  /** How far ahead of the runner-up it is (0 = a tie: not decided). */
+  margin: number;
+}
+
+/** The language plus how sure plain code is ("short or ambiguous" = score < 2 or margin 0). */
+export function guessLanguage(text: string): LanguageGuess {
+  const none: LanguageGuess = { language: "other", score: 0, margin: 0 };
   const letters = text.replace(/[^\p{L}]/gu, "");
-  if (!letters) return "other";
-  const latin = letters.replace(/[^\p{Script=Latin}]/gu, "").length;
-  if (latin / letters.length < 0.5) return "other";
+  if (!letters) return none;
+  const count = (re: RegExp) => letters.replace(re, "").length;
+  const kana = letters.length - count(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu);
+  const han = letters.length - count(/\p{Script=Han}/gu);
+  const deva = letters.length - count(/\p{Script=Devanagari}/gu);
+  const latin = letters.length - count(/\p{Script=Latin}/gu);
+  if (deva / letters.length >= 0.5) return { language: "hi", score: 9, margin: 9 };
+  if ((kana + han) / letters.length >= 0.5)
+    return { language: kana > 0 ? "ja" : "zh", score: 9, margin: 9 };
+  // Other non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew…): not one we know.
+  if (latin / letters.length < 0.5) return none;
   const words = text
     .toLowerCase()
     .split(/[^\p{L}]+/u)
     .filter(Boolean);
-  let best: Language = "other";
-  let bestScore = 0;
-  for (const [lang, list] of Object.entries(STOP) as [
-    Exclude<Language, "other">,
-    readonly string[],
-  ][]) {
-    const score = words.filter((w) => list.includes(w)).length;
-    if (score > bestScore) {
-      best = lang;
-      bestScore = score;
-    }
-  }
-  return best;
+  const scores = (Object.entries(STOP) as [Language, readonly string[]][])
+    .map(([lang, list]) => ({ lang, score: words.filter((w) => list.includes(w)).length }))
+    .sort((x, y) => y.score - x.score);
+  const [first, second] = scores;
+  if (!first || first.score === 0) return none;
+  return { language: first.lang, score: first.score, margin: first.score - (second?.score ?? 0) };
+}
+
+export function detectLanguage(text: string): Language {
+  return guessLanguage(text).language;
 }

@@ -105,4 +105,6 @@ export interface LabelRecord {
   region: "US" | "EU" | "other";
   /** From the front photo (scans before 2026-11-28 don't have it). Never used for safety. */
   appearance?: Appearance;
+  /** Generic name in other languages ({ es: "lejía con cloro" }), when known. Display only. */
+  names?: Partial<Record<string, string>>;
 }

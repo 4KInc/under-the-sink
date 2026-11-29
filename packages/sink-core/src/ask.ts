@@ -6,6 +6,7 @@
  * builds the same understanding; an answer is never blocked on the model.
  */
 import { detectLanguage, type Language } from "./language.js";
+import type { AnswerLang } from "./locales.js";
 import { classifyQuestion, isStorageQuestion, resolveProducts } from "./question.js";
 import { SIGNAL_WORDS, type LabelRecord } from "./record.js";
 import { isUncertain, KIND_WORDS, kindsOf, type Kind } from "./rules.js";
@@ -122,7 +123,7 @@ export function parseUnderstanding(raw: unknown, shelf: readonly LabelRecord[]):
 }
 
 const GENERAL_CARE =
-  /\b(careful|danger\w*|hazard\w*|risk\w*|watch out|strongest|harshest|toxic|poisonous|opletten|gevaarlijk\w*|voorzichtig|sterkste|giftig)\b/i;
+  /\b(careful|danger\w*|hazard\w*|risk\w*|watch out|strongest|harshest|toxic|poisonous|opletten|letten|gevaarlijk\w*|voorzichtig|sterkste|giftig|cuidado|peligros\w*|t[óo]xic\w*|attention|dangereu\w*|vorsicht\w*|gef[äa]hrlich\w*|giftig\w*)\b|小心|危险|注意|気をつけ|危険|सावधान|खतरनाक/i;
 
 /** The plain-code understanding (the fallback, and the safety net under the model's). */
 export function keywordUnderstanding(
@@ -207,6 +208,8 @@ export interface AskAnswer {
   sections: AskSection[];
   /** "Instant · offline-ready" or "Answered online". */
   source: string;
+  /** The language the answer's words are in (set by localizeAnswer; English when absent). */
+  lang?: AnswerLang;
 }
 
 function infoAnswer(products: readonly LabelRecord[]): InfoAnswer {

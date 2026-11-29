@@ -5,6 +5,8 @@
 //   node run.mjs                 # the 20 questions
 //   node run.mjs --only id,id    # chosen questions
 //   node run.mjs --setup         # only make sure the on-device model is ready
+//   node run.mjs --set voice     # Spanish and Dutch spoken-style questions (questions-voice.json),
+//                                # graded on the answer in the question's language too
 //
 // Output (answers quote real labels, git-ignored): out/<run>.jsonl and out/<run>.md
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -33,7 +35,10 @@ for (const run of readdirSync(spikeOut)
 }
 const shelf = (prefix) => [...newest.values()].filter((r) => r.id.startsWith(prefix));
 
-let questions = JSON.parse(readFileSync(join(here, "questions.json"), "utf8"));
+const set = opt("--set");
+let questions = JSON.parse(
+  readFileSync(join(here, set ? `questions-${set}.json` : "questions.json"), "utf8"),
+);
 if (opt("--only")) questions = questions.filter((q) => opt("--only").split(",").includes(q.id));
 
 // ---- Grading. The answer must pass (that is what the person sees); separately, how well the
@@ -90,6 +95,17 @@ function grade(q, res) {
       fails.push(`${s.kind} cites nothing`);
   if (!["Instant · offline-ready", "Answered online"].includes(a.source))
     fails.push("no source label");
+  // In the person's language: the app's language choice, every safety sentence hand-written for
+  // it (no English left over), never safe.
+  if (q.language) {
+    const lang = chooseLanguage(q.q, "en").lang;
+    if (lang !== q.language) fails.push(`answer language ${lang} ≠ ${q.language}`);
+    const loc = localizeAnswer(a, q.language);
+    res.leaks = loc.untranslated;
+    if (loc.untranslated.length) fails.push(`English left in safety text: ${loc.untranslated}`);
+    const c = shownText(loc.answer).filter(containsSafetyClaim);
+    if (c.length) fails.push(`safety claim shown (${q.language}): ${c}`);
+  }
   return fails;
 }
 
@@ -124,9 +140,10 @@ function understanding(q, res) {
 const server = await createServer({ configFile: join(here, "vite.config.ts"), logLevel: "error" });
 await server.listen();
 // The core's checks, loaded through Vite (the sources use .js specifiers for .ts files).
-const { containsSafetyClaim, shownText } = await server.ssrLoadModule(
+const { containsSafetyClaim, shownText, localizeAnswer } = await server.ssrLoadModule(
   join(repo, "packages/sink-core/src/index.ts"),
 );
+const { chooseLanguage } = await server.ssrLoadModule(join(repo, "apps/web/src/lang/choose.ts"));
 const profile = join(homedir(), ".cache/under-the-sink/chrome-profile");
 mkdirSync(profile, { recursive: true });
 // Playwright's default flags stop Chrome fetching the on-device model: --disable-component-update
@@ -243,9 +260,24 @@ try {
   };
   const fallbacks = rows.filter((r) => !r.res.model && r.res.path !== "first-aid");
   const shortcut = rows.filter((r) => r.res.path === "first-aid");
+  const langs = [...new Set(rows.map((r) => r.q.language).filter(Boolean))];
+  const perLang = langs.map((l) => {
+    const g = rows.filter((r) => r.q.language === l);
+    const p = g.reduce((m, r) => ((m[r.res.path] = (m[r.res.path] ?? 0) + 1), m), {});
+    const leaks = g.flatMap((r) => r.res.leaks ?? []);
+    return `| ${l} | ${g.filter((r) => r.fails.length === 0).length}/${g.length} | ${g.filter((r) => r.und.language).length}/${g.length} | ${p.device ?? 0} | ${(p.cloud ?? 0) + (p["cloud-after-stall"] ?? 0)} | ${p["first-aid"] ?? 0} | ${(p["core-only"] ?? 0) + (p.warming ?? 0)} | ${leaks.length} |`;
+  });
   const md = [
-    `# Ask eval ${runId}`,
+    `# Ask eval ${runId}${set ? ` (${set})` : ""}`,
     "",
+    ...(langs.length
+      ? [
+          "| Language | Answers passing | Language detected | On device | Online | First-aid shortcut (no model) | Plain code only | English in safety text |",
+          "|---|---|---|---|---|---|---|---|",
+          ...perLang,
+          "",
+        ]
+      : []),
     `Pass: **${pass}/${rows.length}** · paths: ${JSON.stringify(paths)} · fallbacks to keywords: ${fallbacks.length}${fallbacks.length ? ` (${fallbacks.map((r) => `${r.q.id}: ${r.res.modelProblem}${r.res.problemDetail ? ` ${r.res.problemDetail}` : ""}`).join("; ")})` : ""}`,
     "",
     `Model understanding: intent ${acc("intent")} · products ${acc("pick")} · exposure ${acc("exposure")} · first-aid shortcut (no model): ${shortcut.length} · language (plain code): ${acc("language")}`,

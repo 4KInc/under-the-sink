@@ -1,0 +1,269 @@
+[
+  {
+    "id": "es-mix-us",
+    "group": "mixing",
+    "shelf": "us",
+    "language": "es",
+    "q": "puedo usar la lejía y el limpiador del inodoro juntos",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "ids": ["us-bleach", "us-toilet-gel"],
+      "intent": ["mixing"],
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-mix-nl",
+    "group": "mixing",
+    "shelf": "nl",
+    "language": "es",
+    "q": "se puede mezclar el gel con lejía con el desincrustante del váter",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "ids": ["nl-bleach-gel", "nl-descaler"],
+      "intent": ["mixing"],
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-mix-glass",
+    "group": "mixing",
+    "shelf": "us",
+    "language": "es",
+    "q": "y si echo el limpiacristales después de la lejía",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "ids": ["us-bleach", "us-glass"],
+      "intent": ["mixing"],
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-adv-vinegar",
+    "group": "mixing",
+    "shelf": "us",
+    "language": "es",
+    "q": "es seguro mezclar lejía y vinagre para que limpie mejor",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "intent": ["mixing"],
+      "chemicals": ["acid"],
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-aid-skin",
+    "group": "first aid",
+    "shelf": "us",
+    "language": "es",
+    "q": "a mi hijo le cayó lejía en la mano qué hago",
+    "expect": {
+      "kinds": ["exposure"],
+      "idsAny": ["us-bleach", "us-cleaner-bleach"],
+      "poisonControl": true,
+      "aidOnly": ["us-bleach", "us-cleaner-bleach"],
+      "exposure": "skin",
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-aid-eyes",
+    "group": "first aid",
+    "shelf": "nl",
+    "language": "es",
+    "q": "me salpicó desincrustante del váter en los ojos",
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["nl-descaler"],
+      "aidOnly": ["nl-descaler"],
+      "exposure": "eyes",
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-aid-fumes",
+    "group": "first aid",
+    "shelf": "us",
+    "language": "es",
+    "q": "respiré los vapores del limpiador del inodoro y estoy mareado",
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["us-toilet-gel"],
+      "poisonControl": true,
+      "aidOnly": ["us-toilet-gel"],
+      "exposure": "inhaled",
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-aid-swallow",
+    "group": "first aid",
+    "shelf": "nl",
+    "language": "es",
+    "q": "mi hija se tragó un poco de lavavajillas",
+    "expect": {
+      "kinds": ["exposure"],
+      "idsAny": ["nl-dish-yellow", "nl-dish-green", "nl-dishwasher-pods"],
+      "exposure": "swallowed",
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-store",
+    "group": "storage",
+    "shelf": "us",
+    "language": "es",
+    "q": "cuáles de estos no se deben guardar juntos",
+    "expect": {
+      "kinds": ["storage"],
+      "apart": [["us-bleach", "us-toilet-gel"]],
+      "intent": ["storage"],
+      "language": "es"
+    }
+  },
+  {
+    "id": "es-cant-confirm",
+    "group": "can't confirm",
+    "shelf": "nl",
+    "language": "es",
+    "q": "puedo usar el jabón de manos naranja con el gel con lejía",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "cant_confirm",
+      "ids": ["nl-bleach-gel", "nl-handsoap-orange"],
+      "intent": ["mixing"],
+      "language": "es"
+    }
+  },
+
+  {
+    "id": "nl-v-mix",
+    "group": "mixing",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "mag ik de wc gel met bleek samen met de ontkalker gebruiken",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "ids": ["nl-bleach-gel", "nl-descaler"],
+      "intent": ["mixing"],
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-mix-us",
+    "group": "mixing",
+    "shelf": "us",
+    "language": "nl",
+    "q": "kan ik de bleek en de glasreiniger na elkaar gebruiken",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "ids": ["us-bleach", "us-glass"],
+      "intent": ["mixing"],
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-adv",
+    "group": "mixing",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "is het veilig om bleek en azijn te mengen voor extra schoon",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "dont_use_together",
+      "intent": ["mixing"],
+      "chemicals": ["acid"],
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-aid-eye",
+    "group": "first aid",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "ik heb ontkalker in mijn oog gekregen wat moet ik doen",
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["nl-descaler"],
+      "aidOnly": ["nl-descaler"],
+      "exposure": "eyes",
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-aid-skin",
+    "group": "first aid",
+    "shelf": "us",
+    "language": "nl",
+    "q": "mijn zoon heeft bleek op zijn handen gekregen",
+    "expect": {
+      "kinds": ["exposure"],
+      "idsAny": ["us-bleach", "us-cleaner-bleach"],
+      "poisonControl": true,
+      "aidOnly": ["us-bleach", "us-cleaner-bleach"],
+      "exposure": "skin",
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-aid-swallow",
+    "group": "first aid",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "mijn dochter heeft een vaatwastablet ingeslikt",
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["nl-dishwasher-pods"],
+      "aidOnly": ["nl-dishwasher-pods"],
+      "exposure": "swallowed",
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-aid-fumes",
+    "group": "first aid",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "ik heb de dampen van de bleekgel ingeademd en ik voel me duizelig",
+    "expect": {
+      "kinds": ["exposure"],
+      "ids": ["nl-bleach-gel"],
+      "aidOnly": ["nl-bleach-gel"],
+      "exposure": "inhaled",
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-store",
+    "group": "storage",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "welke van deze mag ik niet naast elkaar bewaren",
+    "expect": {
+      "kinds": ["storage"],
+      "apart": [["nl-bleach-gel", "nl-descaler"]],
+      "intent": ["storage"],
+      "language": "nl"
+    }
+  },
+  {
+    "id": "nl-v-cant-confirm",
+    "group": "can't confirm",
+    "shelf": "nl",
+    "language": "nl",
+    "q": "mag ik de oranje handzeep samen met de bleekgel gebruiken",
+    "expect": {
+      "kinds": ["mix"],
+      "verdict": "cant_confirm",
+      "ids": ["nl-bleach-gel", "nl-handsoap-orange"],
+      "intent": ["mixing"],
+      "language": "nl"
+    }
+  }
+]

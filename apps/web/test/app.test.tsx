@@ -1,63 +1,12 @@
-import { composeAnswer, type LabelRecord, type ScannedLabel } from "@sink/core";
+import { type LabelRecord, type ScannedLabel } from "@sink/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
-import { App, type Services } from "../src/app";
+import { App } from "../src/app";
 import { HazardBadge } from "../src/ui/Badges";
-import type { DeviceAiState } from "../src/ai/availability";
 import { STORAGE_KEY } from "../src/shelf/store";
 import { NL_SHELF, US_SHELF } from "../../../packages/sink-core/test/fixtures";
-
-function memoryStorage(seed: LabelRecord[] = []) {
-  const m = new Map<string, string>();
-  if (seed.length)
-    m.set(
-      STORAGE_KEY,
-      JSON.stringify({
-        v: 2,
-        items: seed.map((record) => ({
-          record,
-          front: null,
-          backs: [`${record.id}-back.jpg`],
-          sample: true,
-        })),
-      }),
-    );
-  return {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
-    m,
-  };
-}
-
-function services(over: Partial<Services> = {}, seed: LabelRecord[] = []): Services {
-  let listener: ((s: DeviceAiState) => void) | null = null;
-  return {
-    ask: vi.fn(async (q: string, shelf: readonly LabelRecord[]) => ({
-      answer: composeAnswer(q, shelf, null, "on_device"),
-      path: "core-only" as const,
-      latencyMs: 1,
-      ranOn: "none" as const,
-      modelProblem: "no-model" as const,
-      problemDetail: null,
-      deviceProblem: null,
-      model: null,
-    })),
-    scan: vi.fn(async () => US_SHELF[0] as unknown as ScannedLabel),
-    device: {
-      subscribe: (l) => {
-        listener = l;
-        l({ kind: "downloadable" });
-        return () => (listener = null);
-      },
-      download: vi.fn(async () => listener?.({ kind: "downloading", progress: 0.5 })),
-    },
-    loadSamples: vi.fn(async () => []),
-    storage: memoryStorage(seed),
-    speak: vi.fn(),
-    ...over,
-  };
-}
+import { memoryStorage, services } from "./appServices";
 
 const noViolations = async (el: Element) => {
   const r = await axe.run(el, { rules: { region: { enabled: false } } });
@@ -192,7 +141,9 @@ describe("App", () => {
     expect(screen.getByText("Instant · offline-ready")).toBeTruthy();
     await noViolations(container);
     fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
-    expect(s.speak).toHaveBeenCalledWith(expect.stringContaining("Don't use these together"));
+    const parts = vi.mocked(s.voice?.speak)?.mock.calls[0]?.[0] ?? [];
+    expect(parts[0]?.text).toContain("Don't use these together");
+    expect(parts[0]?.lang).toBe("en");
   });
 
   it("first aid on a US label: 911 first, then 112 and Poison Control", async () => {
@@ -419,8 +370,8 @@ describe("App", () => {
     const why = [...card.querySelectorAll(".quote figcaption")].map((f) => f.textContent);
     expect(why).toContain(`From the ${long} label`);
     fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
-    const spoken = (s.speak as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string;
-    expect(spoken).toContain(long);
+    const spoken = vi.mocked(s.voice?.speak)?.mock.calls[0]?.[0] ?? [];
+    expect(spoken.map((p) => p.text).join(" ")).toContain(long);
     expect(card.textContent).not.toContain("…");
   });
 
