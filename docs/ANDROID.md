@@ -69,7 +69,8 @@ no Firebase, no App Check, no model (questions are answered by the core, as offl
 
 The APK is sideloaded, so Play Integrity can't attest it. The release build uses the App Check
 **debug provider** with **one** pre-registered token, injected at build time, so every judge's
-install passes App Check for label reading and the online fallback. It is revoked after judging.
+install passes App Check for label reading and the online fallback. It stays registered (not
+revoked after judging), so the APK keeps working.
 Questions on the phone and first aid never need App Check.
 
 Git-ignored files in `android/` (never committed, never printed):
@@ -109,7 +110,6 @@ Sink Android** → **Register** → **Play Integrity** → **Save**. The judge k
 is already on the Firebase app (Project settings → Your apps), so the console accepts it. The
 debug token is what the sideloaded APK uses either way.
 
-**Revoke it after judging (after 2026-12-16):** the same menu → **Manage debug tokens** → delete
-`sink-judge-2026`. From then on the judge APK can no longer read labels or fall back to the cloud
-(questions on the phone and first aid keep working). Delete `android/appcheck-debug-token.txt` and
-its copy in `~/Secure/sink-signing/` too, so a later build can't carry a revoked token.
+**The token stays registered:** it is not revoked after judging, so the judge APK keeps reading
+labels and falling back to the cloud. Only if the token ever leaks: the same menu → **Manage debug
+tokens** → delete `sink-judge-2026`, then build with a new token.
