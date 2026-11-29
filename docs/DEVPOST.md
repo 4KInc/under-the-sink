@@ -13,8 +13,9 @@ Under the Sink: can I use these together?
 ## 2. Elevator pitch
 
 Snap your cleaning products once. Ask anytime: can I use these together? What do I do if it got on
-my kid's hand? The answer quotes the label, in any language, instantly and offline with on-device
-Gemini Nano, and it never says a mix is safe.
+my kid's hand? The answer quotes the label, in any language, instantly and offline: Gemini Nano on
+the device works out what you asked (first aid needs no model at all), and it never says a mix is
+safe.
 
 ---
 
@@ -102,8 +103,9 @@ labels, but cleaners shouldn't be mixed. Use one, rinse, then the other."
 - **30-pair matrix** (15 dangerous, 3 of them US × Dutch): **30/30**, and **15/15** dangerous pairs
   say "Don't use these together".
 - **27 real questions on device** (mixing, first aid, storage, Dutch, adversarial, not on the shelf,
-  vague, "which one"): **27/27** in each of three runs, 0 fallbacks, **0 safety claims**. Model call
-  median 2.2 s (p90 4.8 s).
+  vague, "which one"): **27/27** in each of six runs, 0 fallbacks, **0 safety claims**. Model call
+  median 2.1–2.3 s (p90 4.5–5.0 s) across runs; the model's intent guess was right 18–21 of 21
+  times, and a wrong guess never changed a verdict.
 - **Live site, fresh Chrome profile:** both sample shelves load with their photos; the Dutch and US
   hero questions answer "Don't use these together" with the printed line and label photo; first aid
   appears in **27 ms**. With the on-device model: **2.9 s** (Dutch) and **1.9 s** (US), labelled

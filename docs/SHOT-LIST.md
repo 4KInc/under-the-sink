@@ -20,8 +20,8 @@ Before recording: Panel quiet, Wi-Fi on for scene 3 only, the on-device model al
 ## Lines to say (or caption)
 
 - "Snap your cleaning products once. Ask anytime."
-- "Scanning uses Gemini in the cloud, once per product. Questions are answered on your device with
-  Gemini Nano, so it works with no signal."
+- "Scanning uses Gemini in the cloud, once per product. Gemini Nano works out your question on your
+  device, and first aid needs no model at all, so it works with no signal."
 - "The model never writes the answer. It tells plain safety code what you asked; the code answers
   and quotes the label."
 - "It will never tell you a combination is safe."

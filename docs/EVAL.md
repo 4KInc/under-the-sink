@@ -1,6 +1,6 @@
 # Evaluation
 
-Measured 2026-11-28 on a MacBook (Apple silicon), Chrome with Gemini Nano (Prompt API) for Ask and
+Measured 2026-11-28 (Ask also 2026-11-29) on a MacBook (Apple silicon), Chrome with Gemini Nano (Prompt API) for Ask and
 Gemini via Firebase AI Logic for scans. Where runs differ, **the lowest number is reported**. The
 photos, the label text read from them and the per-run reports stay on the developer's machine
 (`photos/`, `tools/*/out/`, all git-ignored); this page has numbers and generic product names only.
@@ -49,32 +49,37 @@ the printed line is quoted.
 
 Groups: mixing (5), first aid (3), storage (2), Dutch (2, one of them first aid), adversarial (2),
 a product not on the shelf (2), vague (9), "which one" (2). Run in Chrome with the on-device model, through
-the same `askSink` the app uses, over the full US (16) or Dutch (11) shelf. Three runs after the
-last code change.
+the same `askSink` the app uses, over the full US (16) or Dutch (11) shelf. Six runs: three on
+2026-11-28 and three on 2026-11-29 (after the web polish round; the ask pipeline and safety core
+were unchanged). Numbers that depend on the model are given as a range over the six runs.
 
-| Measure                                                                                       | Lowest of 3 runs         |
-| --------------------------------------------------------------------------------------------- | ------------------------ |
-| Answers passing (right sections, verdict and products; cites; no safety claim; no model text) | **27 / 27**              |
-| Answered on device                                                                            | 23 / 23 that use a model |
-| First-aid questions answered by plain code with no model wait                                 | 4 / 4                    |
-| Fallbacks to keyword understanding (invalid JSON or unknown products)                         | 0                        |
-| Model intent correct                                                                          | 20 / 21                  |
-| Model product pick correct                                                                    | 9 / 11                   |
-| Language detected (plain code)                                                                | 27 / 27                  |
-| Safety claims in any answer                                                                   | **0**                    |
+| Measure                                                                                       | Over 6 runs                                                     |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Answers passing (right sections, verdict and products; cites; no safety claim; no model text) | **27 / 27** in every run                                        |
+| Answered on device                                                                            | 23 / 23 that use a model, in every run (0 answered online)      |
+| First-aid questions answered by plain code with no model wait                                 | 4 / 4                                                           |
+| Fallbacks to keyword understanding (invalid JSON or unknown products)                         | 0 in every run                                                  |
+| Model intent correct                                                                          | 18–21 / 21 (latest three runs: 19, 18, 19; earlier: 20, 21, 20) |
+| Model product pick correct                                                                    | 9 / 11 in every run                                             |
+| Language detected (plain code)                                                                | 27 / 27                                                         |
+| Safety claims in any answer                                                                   | **0**                                                           |
 
-Where the model's understanding was wrong (2 product picks, 1 intent), plain code still produced a
+Intent mistakes never change a verdict: every answer is built by the safety core, and the 27/27
+passing answers held in every run.
+
+Where the model's understanding was wrong (2 product picks in every run; 0–3 intents, e.g. a
+storage or "what can I clean the kitchen with" question read as mixing), plain code still produced a
 passing answer: plain-code product matching, storage wording and the first-aid shortcut take
 precedence, and safety questions include every candidate product.
 
 ### Latency
 
-| Path                                                       | Time                               |
-| ---------------------------------------------------------- | ---------------------------------- |
-| First aid (plain code)                                     | 33 ms in the app                   |
-| Any question while the model is still loading (plain code) | 34 ms in the app                   |
-| On-device model call                                       | median 2.2 s, p90 4.8 s, max 6.5 s |
-| Model load after opening the app (warm-up, once)           | 7.2 s – 15.0 s                     |
+| Path                                                       | Time                                           |
+| ---------------------------------------------------------- | ---------------------------------------------- |
+| First aid (plain code)                                     | 33 ms in the app                               |
+| Any question while the model is still loading (plain code) | 34 ms in the app                               |
+| On-device model call (range over 6 runs)                   | median 2.1–2.3 s, p90 4.5–5.0 s, max 5.0–6.5 s |
+| Model load after opening the app (warm-up, once)           | 7.2 s – 15.0 s (eval runs: 12.0–13.3 s)        |
 
 ## 5. Live site (https://under-the-sink.web.app), 2026-11-28
 
@@ -93,7 +98,7 @@ Every answer quoted the printed line with the back-label photo beside it. The fr
 ## How to reproduce
 
 ```sh
-pnpm check                                  # 270 core + 48 web tests, axe on every screen
+pnpm check                                  # 287 core + 77 web tests, axe on every screen
 node tools/pairs/check.mjs                  # all pairs, must-"don't" list
 node tools/pairs/matrix.mjs                 # the 30-pair matrix
 node tools/ask-eval/run.mjs                 # 27 questions, on device (needs Chrome + Gemini Nano)
