@@ -69,8 +69,8 @@ no Firebase, no App Check, no model (questions are answered by the core, as offl
 
 The APK is sideloaded, so Play Integrity can't attest it. The release build uses the App Check
 **debug provider** with **one** pre-registered token, injected at build time, so every judge's
-install passes App Check for label reading and the online fallback. It stays registered (not
-revoked after judging), so the APK keeps working.
+install passes App Check for label reading and the online fallback. It is revoked after
+2026-12-16 (below).
 Questions on the phone and first aid never need App Check.
 
 Git-ignored files in `android/` (never committed, never printed):
@@ -90,9 +90,11 @@ installing the provider (the same mechanism as Panel). The app never logs it.
 
 ### Register the judge token (owner, once)
 
-**Status: registered 2026-11-28** as `sink-judge-2026` in App Check for **Under the Sink Android**
-(`com.heartlinmachado.underthesink`). Not yet verified on a phone: the first Pixel check is a label
-read in the cloud, which only works if App Check passes.
+**Status: registered 2026-11-29** as `sink-judge-2026b` in App Check for **Under the Sink Android**
+(`com.heartlinmachado.underthesink`), through the App Check API from
+`android/appcheck-debug-token.txt` (value never printed). The first registration, `sink-judge-2026`,
+held a different value (the server rejected the APK's token: `403 App attestation failed`) and was
+deleted.
 
 Firebase app: **Under the Sink Android**, `1:470074965309:android:7f603791bd073976181954`, project
 `second-look-3ed8c`.
@@ -100,7 +102,7 @@ Firebase app: **Under the Sink Android**, `1:470074965309:android:7f603791bd0739
 **Console:** [Firebase console](https://console.firebase.google.com/) → project
 **second-look-3ed8c** → **Build → App Check** → **Apps** tab → **Under the Sink Android**
 (`com.heartlinmachado.underthesink`) → its **⋮** menu → **Manage debug tokens** → **Add debug
-token** → name it `sink-judge-2026` → paste the token → **Save**.
+token** → name it `sink-judge-2026b` → paste the token → **Save**.
 
 Copy the token without showing it on screen:
 `tr -d '\n' < android/appcheck-debug-token.txt | pbcopy`
@@ -110,6 +112,7 @@ Sink Android** → **Register** → **Play Integrity** → **Save**. The judge k
 is already on the Firebase app (Project settings → Your apps), so the console accepts it. The
 debug token is what the sideloaded APK uses either way.
 
-**The token stays registered:** it is not revoked after judging, so the judge APK keeps reading
-labels and falling back to the cloud. Only if the token ever leaks: the same menu → **Manage debug
-tokens** → delete `sink-judge-2026`, then build with a new token.
+**Revoke it after judging (after 2026-12-16):** the same menu → **Manage debug tokens** → delete
+`sink-judge-2026b`. From then on the judge APK can no longer read labels or fall back to the cloud
+(questions on the phone and first aid keep working). Delete `android/appcheck-debug-token.txt` and
+its copy in `~/Secure/sink-signing/` too, so a later build can't carry a revoked token.
