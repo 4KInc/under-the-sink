@@ -160,7 +160,7 @@ const ALIASES: readonly [RegExp, string][] = [
     /(?<![\p{L}\p{N}])all-purpose(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])multi-surface(?![\p{L}\p{N}])/iu,
     "multiusos multi-usages allzweckreiniger",
   ],
-  [/(?<![\p{L}\p{N}])hand soap(?![\p{L}\p{N}])/iu, "jabón savon handseife"],
+  [/(?<![\p{L}\p{N}])hand soap(?![\p{L}\p{N}])/iu, "jabón manos handzeep savon handseife"],
   [/(?<![\p{L}\p{N}])disinfectant(?![\p{L}\p{N}])/iu, "desinfectante désinfectant desinfektion"],
   [
     /(?<![\p{L}\p{N}])dishwasher(?![\p{L}\p{N}])/iu,

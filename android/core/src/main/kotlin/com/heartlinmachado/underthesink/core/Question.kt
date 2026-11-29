@@ -103,7 +103,7 @@ private val ALIASES: List<Pair<Regex, String>> = listOf(
     Js.re("""(?<![\p{L}\p{N}])glass(?![\p{L}\p{N}])""", "iu") to "cristales limpiacristales vidrio vitres glasreiniger",
     Js.re("""(?<![\p{L}\p{N}])descaler(?![\p{L}\p{N}])""", "iu") to "desincrustante descalcificador antical détartrant entkalker",
     Js.re("""(?<![\p{L}\p{N}])all-purpose(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])multi-surface(?![\p{L}\p{N}])""", "iu") to "multiusos multi-usages allzweckreiniger",
-    Js.re("""(?<![\p{L}\p{N}])hand soap(?![\p{L}\p{N}])""", "iu") to "jabón savon handseife",
+    Js.re("""(?<![\p{L}\p{N}])hand soap(?![\p{L}\p{N}])""", "iu") to "jabón manos handzeep savon handseife",
     Js.re("""(?<![\p{L}\p{N}])disinfectant(?![\p{L}\p{N}])""", "iu") to "desinfectante désinfectant desinfektion",
     Js.re("""(?<![\p{L}\p{N}])dishwasher(?![\p{L}\p{N}])""", "iu") to "vaatwas vaatwastablet lavaplatos lave-vaisselle geschirrspüler",
 )

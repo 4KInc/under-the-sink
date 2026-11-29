@@ -120,3 +120,44 @@ describe("units and question words at accented edges", () => {
     expect(mix && "verdict" in mix ? mix.verdict : null).toBe("dont_use_together");
   });
 });
+
+describe("two hand soaps: the one asked about is never dropped", () => {
+  // The Pixel gate shelf: the Dutch sample's hand soap (names written out) plus an orange one from
+  // a cloud read, whose contents are unknown. "the orange hand soap" in Spanish or Dutch must keep
+  // the unknown one, so the answer says "I can't confirm what's in …", not only the known soap's.
+  const bleachGel = product({
+    id: "x-bleach-gel",
+    name: "bleach toilet cleaner gel",
+    classes: ["hypochlorite"],
+    language: "nl",
+    region: "EU",
+  });
+  const refill = {
+    ...product({
+      id: "x-soap-refill",
+      name: "hand soap",
+      classes: ["enzyme_or_surfactant"],
+      language: "nl",
+      region: "EU",
+    }),
+    names: { es: "jabón de manos", nl: "handzeep" },
+  };
+  const orange = product({
+    id: "x-soap-orange",
+    name: "liquid hand soap",
+    classes: ["unknown"],
+    language: "nl",
+    region: "EU",
+  });
+  for (const q of [
+    "puedo usar el jabón de manos naranja con el gel con lejía",
+    "mag ik de oranje handzeep samen met de bleekgel gebruiken",
+  ]) {
+    it(q, () => {
+      const a = composeAnswer(q, [bleachGel, refill, orange], null);
+      const mix = a.sections[0];
+      expect(mix?.kind).toBe("mix");
+      expect(mix && "verdict" in mix ? mix.verdict : null).toBe("cant_confirm");
+    });
+  }
+});

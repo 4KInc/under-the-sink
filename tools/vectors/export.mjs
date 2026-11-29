@@ -215,6 +215,17 @@ const SHELVES = {
   LOOKS: [bleach, sprayGlass, blueDish, orangeDish, greenPump],
   NAMED: [namedBleach, namedToilet, namedDescaler, namedDish, rubbingAlcohol],
   MIXED: [signalBleach, signalGel, multiLang, toiletTyped, drainLye, drainAcid, pods, peroxide],
+  // Two hand soaps: a sample one with names written out and an unknown one from a cloud read.
+  SOAPS: [
+    fx.bleachGel,
+    {
+      ...fx.dishNL,
+      id: "x-soap-refill",
+      name: "hand soap",
+      names: { es: "jabón de manos", nl: "handzeep" },
+    },
+    { ...fx.handSoapUnknown, id: "x-soap-orange", name: "liquid hand soap" },
+  ],
 };
 const products = new Map();
 for (const list of Object.values(SHELVES)) for (const r of list) products.set(r.id, r);
@@ -787,6 +798,12 @@ const BAD_MODELS = (shelf) => {
     { intent: "mixing", products: [], chemicals: ["acid", "toString"], exposure: "unknown" },
   ];
 };
+for (const q of [
+  "puedo usar el jabón de manos naranja con el gel con lejía",
+  "mag ik de oranje handzeep samen met de bleekgel gebruiken",
+  "can I use the orange hand soap with the bleach gel?",
+])
+  composeInputs.push({ q, shelf: "SOAPS", model: null, source: null });
 for (const q of [
   "can I use the bleach and the toilet cleaner together?",
   "¿Puedo mezclar la lejía con ácido?",
