@@ -382,7 +382,7 @@ fun checkMix(products: List<LabelRecord>): MixAnswer {
 
 val ROUTES: List<String> = listOf("eyes", "skin", "swallowed", "inhaled")
 
-private fun routeWords(latin: String, other: String) = Js.re("(?<![\\p{L}])(?:$latin)(?![\\p{L}])|$other", "iu")
+private fun routeWords(latin: String, other: String) = Js.re("(?<![\\p{L}\\p{N}])(?:$latin)(?![\\p{L}\\p{N}])|$other", "iu")
 
 private val ROUTE_WORDS: Map<String, Regex> = linkedMapOf(
     "eyes" to routeWords("eyes?|ogen|oog|yeux|œil|oeil|augen?|ojos?", "眼睛|眼里|目に|目を|आँख|आंख"),
@@ -391,7 +391,7 @@ private val ROUTE_WORDS: Map<String, Regex> = linkedMapOf(
         "皮肤|手上|碰到|皮膚|肌|手に|触っ|त्वचा|हाथ|छू",
     ),
     "swallowed" to routeWords(
-        """swallow\p{L}*|drank|drink\p{L}*|ate|eaten|mouth|ingest\p{L}*|inslik\p{L}*|ingeslikt|gedronken|mond|verschluck\p{L}*|getrunken|geschluckt|mund|bouche|aval\p{L}*|a bu|boca|trag\p{L}*|beb[ií]\p{L}*|ingiri\p{L}*""",
+        """swallow\p{L}*|drank|drink\p{L}*|ate|eaten|mouth|ingest\p{L}*|inslik\p{L}*|ingeslikt|gedronken|mond|verschluck\p{L}*|getrunken|geschluckt|mund|bouche|aval\p{L}*|a bu|boca|trag\p{L}*|beb[ií]\p{L}*|ingiri\p{L}*|ing[ée]r\p{L}*""",
         "吞|喝了|吃了|嘴|飲み込|飲んだ|口に|निगल|पी लिया|मुँह",
     ),
     "inhaled" to routeWords(
@@ -400,7 +400,7 @@ private val ROUTE_WORDS: Map<String, Regex> = linkedMapOf(
     ),
 )
 
-fun routesIn(text: String): List<String> = ROUTE_WORDS.keys.filter { ROUTE_WORDS[it]!!.containsMatchIn(text) }
+fun routesIn(text: String): List<String> = nfc(text).let { t -> ROUTE_WORDS.keys.filter { ROUTE_WORDS[it]!!.containsMatchIn(t) } }
 
 private val NOT_LETTER_NUM_RUN = Js.re("""[^\p{L}\p{N}]+""", "gu")
 
@@ -411,6 +411,7 @@ fun exposureAnswer(
     region: String? = null,
     routes: List<String>? = null,
 ): ExposureAnswer {
+    @Suppress("NAME_SHADOWING") val question = nfc(question)
     val emergency = arrayListOf(WORDS.emergency)
     val reg = if (product != null && !isVirtual(product)) product.region else (region ?: "other")
     if (reg == "US" || region == "US") emergency.add(WORDS.poisonControlUS)

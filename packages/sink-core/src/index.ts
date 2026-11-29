@@ -9,3 +9,4 @@ export * from "./language.js";
 export * from "./badge.js";
 export * from "./locales.js";
 export * from "./localize.js";
+export * from "./text.js";

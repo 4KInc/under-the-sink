@@ -134,12 +134,13 @@ fun parseUnderstanding(raw: JsonElement?, shelf: List<LabelRecord>): ParseResult
 }
 
 private val GENERAL_CARE = Js.re(
-    """\b(careful|danger\w*|hazard\w*|risk\w*|watch out|strongest|harshest|toxic|poisonous|opletten|letten|gevaarlijk\w*|voorzichtig|sterkste|giftig|cuidado|peligros\w*|t[óo]xic\w*|attention|dangereu\w*|vorsicht\w*|gef[äa]hrlich\w*|giftig\w*)\b|小心|危险|注意|気をつけ|危険|सावधान|खतरनाक""",
-    "i",
+    """(?<![\p{L}\p{N}])(careful|danger[\p{L}\p{N}_]*|hazard[\p{L}\p{N}_]*|risk[\p{L}\p{N}_]*|watch out|strongest|harshest|toxic|poisonous|opletten|letten|gevaarlijk[\p{L}\p{N}_]*|voorzichtig|sterkste|giftig|cuidado|peligros[\p{L}\p{N}_]*|t[óo]xic[\p{L}\p{N}_]*|attention|dangereu[\p{L}\p{N}_]*|vorsicht[\p{L}\p{N}_]*|gef[äa]hrlich[\p{L}\p{N}_]*|giftig[\p{L}\p{N}_]*)(?![\p{L}\p{N}])|小心|危险|注意|気をつけ|危険|सावधान|खतरनाक""",
+    "iu",
 )
 
 /** The plain-code understanding (the fallback, and the safety net under the model's). */
 fun keywordUnderstanding(question: String, shelf: List<LabelRecord>): Understanding {
+    @Suppress("NAME_SHADOWING") val question = nfc(question)
     val kinds = classifyQuestion(question)
     val resolved = resolveProducts(question, shelf)
     val intent = when {
@@ -329,6 +330,7 @@ fun composeAnswer(
     model: ModelUnderstanding?,
     source: String? = "on_device",
 ): AskAnswer {
+    @Suppress("NAME_SHADOWING") val question = nfc(question)
     val words = keywordUnderstanding(question, shelf)
     val m: Understanding? = model?.let { mo ->
         Understanding(

@@ -2,6 +2,7 @@
  * The fixed chemistry: which hazard kinds must never meet, and how to spot a kind named in printed
  * label text or in a question (English, Dutch, French, German, Spanish keywords).
  */
+import { nfc } from "./text.js";
 import { LOW_CONFIDENCE, type HazardClass, type LabelRecord } from "./record.js";
 
 /** A hazard class, or the drain-cleaner flag (any two drain cleaners are a dangerous pair). */
@@ -97,27 +98,30 @@ export function matchPairRules(a: LabelRecord, b: LabelRecord): PairRule[] {
 const NAMED: readonly { kind: Kind; re: RegExp }[] = [
   {
     kind: "hypochlorite",
-    re: /\b(bleach\w*|chlorine|hypochlori\w*|javel\w*|bleek\w*|chloor\w*|chlore|chlor|lej[ií]a|cloro|bleichmittel|chlorbleiche)\b/i,
+    re: /(?<![\p{L}\p{N}])(bleach[\p{L}\p{N}_]*|chlorine|hypochlori[\p{L}\p{N}_]*|javel[\p{L}\p{N}_]*|bleek[\p{L}\p{N}_]*|chloor[\p{L}\p{N}_]*|chlore|chlor|lej[ií]a|cloro|bleichmittel|chlorbleiche)(?![\p{L}\p{N}])/iu,
   },
   {
     kind: "acid",
-    re: /\b(acids?|acidic|vinegar|zuur|zuren|zure|azijn|acides?|vinaigre|s[äa]uren?|essig|[áa]cidos?|vinagre|descal\w*|ontkalk\w*|d[ée]tartrant\w*|entkalk\w*|kalkreiniger|kalkaanslag ?reiniger)\b/i,
+    re: /(?<![\p{L}\p{N}])(acids?|acidic|vinegar|zuur|zuren|zure|azijn|acides?|vinaigre|s[äa]uren?|essig|[áa]cidos?|vinagre|descal[\p{L}\p{N}_]*|ontkalk[\p{L}\p{N}_]*|d[ée]tartrant[\p{L}\p{N}_]*|entkalk[\p{L}\p{N}_]*|kalkreiniger|kalkaanslag ?reiniger)(?![\p{L}\p{N}])/iu,
   },
   {
     kind: "ammonia",
-    re: /\b(ammonia|ammoniak|ammoniaque|amon[ií]aco|ammonium hydroxide|ammoniumhydroxide)\b/i,
+    re: /(?<![\p{L}\p{N}])(ammonia|ammoniak|ammoniaque|amon[ií]aco|ammonium hydroxide|ammoniumhydroxide)(?![\p{L}\p{N}])/iu,
   },
-  { kind: "alcohol", re: /\b(rubbing alcohol|alcohol|alkohol|spiritus|isopropanol|ethanol)\b/i },
+  {
+    kind: "alcohol",
+    re: /(?<![\p{L}\p{N}])(rubbing alcohol|alcohol|alkohol|spiritus|isopropanol|ethanol)(?![\p{L}\p{N}])/iu,
+  },
   {
     kind: "hydrogen_peroxide",
-    re: /\b(hydrogen peroxide|peroxide|waterstofperoxide|eau oxyg[ée]n[ée]e|wasserstoffperoxid|per[óo]xido)\b/i,
+    re: /(?<![\p{L}\p{N}])(hydrogen peroxide|peroxide|waterstofperoxide|eau oxyg[ée]n[ée]e|wasserstoffperoxid|per[óo]xido)(?![\p{L}\p{N}])/iu,
   },
   {
     kind: "drain_cleaner",
-    re: /\b(drain (cleaners?|openers?)|ontstopp\w*|d[ée]boucheur\w*|abflussreiniger|destapacaños)\b/i,
+    re: /(?<![\p{L}\p{N}])(drain (cleaners?|openers?)|ontstopp[\p{L}\p{N}_]*|d[ée]boucheur[\p{L}\p{N}_]*|abflussreiniger|destapacaños)(?![\p{L}\p{N}])/iu,
   },
-  { kind: "enzyme_or_surfactant", re: /\b(detergents?)\b/i },
-  { kind: "quaternary_ammonium", re: /\b(quaternary|quats?)\b/i },
+  { kind: "enzyme_or_surfactant", re: /(?<![\p{L}\p{N}])(detergents?)(?![\p{L}\p{N}])/iu },
+  { kind: "quaternary_ammonium", re: /(?<![\p{L}\p{N}])(quaternary|quats?)(?![\p{L}\p{N}])/iu },
 ];
 
 /**
@@ -126,11 +130,12 @@ const NAMED: readonly { kind: Kind; re: RegExp }[] = [
  */
 const GAS_MENTIONS = [
   /\(\s*(chlorine|chloor|chlore|chlor|cloro)\s*\)/gi,
-  /\b(chlorine|chloor|chlor|cloro)[\s-]?gas\w*/gi,
-  /\b(such as|like|zoals|comme|wie|como)\s+(chlorine|chloor|chlore|chlor|cloro)\b/gi,
+  /(?<![\p{L}\p{N}])(chlorine|chloor|chlor|cloro)[\s-]?gas[\p{L}\p{N}_]*/giu,
+  /(?<![\p{L}\p{N}])(such as|like|zoals|comme|wie|como)\s+(chlorine|chloor|chlore|chlor|cloro)(?![\p{L}\p{N}])/giu,
 ];
 
 export function namedKinds(text: string): Set<Kind> {
+  text = nfc(text);
   let t = text;
   for (const re of GAS_MENTIONS) t = t.replace(re, " ");
   const out = new Set<Kind>();
@@ -140,13 +145,23 @@ export function namedKinds(text: string): Set<Kind> {
 
 /** Product types a warning may name ("Do not use with toilet bowl cleaners"). */
 const TYPE_WORDS: readonly { re: RegExp; matches: RegExp }[] = [
-  { re: /\btoilet ?(bowl )?cleaners?\b|\btoiletreinig\w*|\bwc-?reinig\w*/i, matches: /toilet|wc/i },
-  { re: /\brust removers?\b|\broestverwijder\w*/i, matches: /rust|roest/i },
-  { re: /\boven cleaners?\b|\bovenreinig\w*/i, matches: /oven/i },
+  {
+    re: /(?<![\p{L}\p{N}])toilet ?(bowl )?cleaners?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])toiletreinig[\p{L}\p{N}_]*|(?<![\p{L}\p{N}])wc-?reinig[\p{L}\p{N}_]*/iu,
+    matches: /toilet|wc/i,
+  },
+  {
+    re: /(?<![\p{L}\p{N}])rust removers?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])roestverwijder[\p{L}\p{N}_]*/iu,
+    matches: /rust|roest/i,
+  },
+  {
+    re: /(?<![\p{L}\p{N}])oven cleaners?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])ovenreinig[\p{L}\p{N}_]*/iu,
+    matches: /oven/i,
+  },
 ];
 
 /** True when the text names the other product's own type (by its name or product type). */
 export function namesProductType(text: string, other: LabelRecord): boolean {
+  text = nfc(text);
   const otherType = `${other.name} ${other.productType.value}`;
   return TYPE_WORDS.some((t) => t.re.test(text) && t.matches.test(otherType));
 }

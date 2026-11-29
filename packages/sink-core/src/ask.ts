@@ -5,6 +5,7 @@
  * If the model's JSON is invalid or its products don't resolve, the plain-code keyword path below
  * builds the same understanding; an answer is never blocked on the model.
  */
+import { nfc } from "./text.js";
 import { detectLanguage, type Language } from "./language.js";
 import type { AnswerLang } from "./locales.js";
 import { classifyQuestion, isStorageQuestion, resolveProducts } from "./question.js";
@@ -123,13 +124,14 @@ export function parseUnderstanding(raw: unknown, shelf: readonly LabelRecord[]):
 }
 
 const GENERAL_CARE =
-  /\b(careful|danger\w*|hazard\w*|risk\w*|watch out|strongest|harshest|toxic|poisonous|opletten|letten|gevaarlijk\w*|voorzichtig|sterkste|giftig|cuidado|peligros\w*|t[óo]xic\w*|attention|dangereu\w*|vorsicht\w*|gef[äa]hrlich\w*|giftig\w*)\b|小心|危险|注意|気をつけ|危険|सावधान|खतरनाक/i;
+  /(?<![\p{L}\p{N}])(careful|danger[\p{L}\p{N}_]*|hazard[\p{L}\p{N}_]*|risk[\p{L}\p{N}_]*|watch out|strongest|harshest|toxic|poisonous|opletten|letten|gevaarlijk[\p{L}\p{N}_]*|voorzichtig|sterkste|giftig|cuidado|peligros[\p{L}\p{N}_]*|t[óo]xic[\p{L}\p{N}_]*|attention|dangereu[\p{L}\p{N}_]*|vorsicht[\p{L}\p{N}_]*|gef[äa]hrlich[\p{L}\p{N}_]*|giftig[\p{L}\p{N}_]*)(?![\p{L}\p{N}])|小心|危险|注意|気をつけ|危険|सावधान|खतरनाक/iu;
 
 /** The plain-code understanding (the fallback, and the safety net under the model's). */
 export function keywordUnderstanding(
   question: string,
   shelf: readonly LabelRecord[],
 ): Understanding {
+  question = nfc(question);
   const kinds = classifyQuestion(question);
   const resolved = resolveProducts(question, shelf);
   const intent: Intent = kinds.includes("exposure")
@@ -406,6 +408,7 @@ export function composeAnswer(
   modelOut: ModelUnderstanding | null,
   inferenceSource?: string,
 ): AskAnswer {
+  question = nfc(question);
   const words = keywordUnderstanding(question, shelf);
   // Plain code decides the language, and storage when the question plainly says "store".
   const model: Understanding | null = modelOut

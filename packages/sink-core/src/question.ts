@@ -4,6 +4,7 @@
  * added, and chemicals named but not on the shelf ("vinegar") join as virtual products, so
  * "is it fine to mix bleach and vinegar?" is checked even with no vinegar scanned.
  */
+import { nfc } from "./text.js";
 import type { Color, Container, LabelRecord } from "./record.js";
 import { kindsOf, type Kind } from "./rules.js";
 import { virtualProduct } from "./safety.js";
@@ -16,7 +17,7 @@ export type QuestionKind = "exposure" | "storage" | "mix" | "other";
  * written, since those scripts don't put spaces between words.
  */
 const words = (latin: string, other = "") =>
-  new RegExp(`(?<![\\p{L}])(?:${latin})(?![\\p{L}])${other ? `|${other}` : ""}`, "iu");
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${latin})(?![\\p{L}\\p{N}])${other ? `|${other}` : ""}`, "iu");
 
 const EXPOSURE_MORE = words(
   [
@@ -33,34 +34,36 @@ const EXPOSURE_MORE = words(
 );
 
 const EXPOSURE =
-  /\b((on|in|op|in) (his|her|their|my|your|zijn|haar|mijn|je) (hands?|skin|face|arms?|legs?|mouth|hand|huid|gezicht|mond)|touch\w*|swallow\w*|drank|drink\w*|ate|eaten|lick\w*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash\w*|spill\w* on|burn\w*|rash|itch\w*|cough\w*|breath\w*|inhal\w*|fumes?|dizzy|sick|vomit\w*|poison\w*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig\w*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)\b/i;
+  /(?<![\p{L}\p{N}])((on|in|op|in) (his|her|their|my|your|zijn|haar|mijn|je) (hands?|skin|face|arms?|legs?|mouth|hand|huid|gezicht|mond)|touch[\p{L}\p{N}_]*|swallow[\p{L}\p{N}_]*|drank|drink[\p{L}\p{N}_]*|ate|eaten|lick[\p{L}\p{N}_]*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash[\p{L}\p{N}_]*|spill[\p{L}\p{N}_]* on|burn[\p{L}\p{N}_]*|rash|itch[\p{L}\p{N}_]*|cough[\p{L}\p{N}_]*|breath[\p{L}\p{N}_]*|inhal[\p{L}\p{N}_]*|fumes?|dizzy|sick|vomit[\p{L}\p{N}_]*|poison[\p{L}\p{N}_]*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig[\p{L}\p{N}_]*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)(?![\p{L}\p{N}])/iu;
 const STORAGE =
-  /\b(stor(e|ed|ing|age)|keep\w*|shelf|shelves|cabinet|cupboard|under the sink|bewar\w*|opberg\w*|kast|ranger|lagern|guardar\w*|almacen\w*|stocker|aufbewahr\w*)\b|存放|保管|रख/i;
+  /(?<![\p{L}\p{N}])(stor(e|ed|ing|age)|keep[\p{L}\p{N}_]*|shelf|shelves|cabinet|cupboard|under the sink|bewar[\p{L}\p{N}_]*|opberg[\p{L}\p{N}_]*|kast|ranger|lagern|guardar[\p{L}\p{N}_]*|almacen[\p{L}\p{N}_]*|stocker|aufbewahr[\p{L}\p{N}_]*)(?![\p{L}\p{N}])|存放|保管|रख/iu;
 const MIX =
-  /\b(together|mix\w*|combin\w*|same time|at once|after|then|and|with|samen|meng\w*|combiner\w*|tegelijk|met|na|ensemble|m[ée]lang\w*|zusammen|mischen|juntos|juntas|junto|mezcl\w*|y|con|despu[ée]s|et|avec|apr[èe]s|und|mit|nach)\b|\+|&|一起|混|一緒|混ぜ|एक साथ|मिला/i;
+  /(?<![\p{L}\p{N}])(together|mix[\p{L}\p{N}_]*|combin[\p{L}\p{N}_]*|same time|at once|after|then|and|with|samen|meng[\p{L}\p{N}_]*|combiner[\p{L}\p{N}_]*|tegelijk|met|na|ensemble|m[ée]lang[\p{L}\p{N}_]*|zusammen|mischen|juntos|juntas|junto|mezcl[\p{L}\p{N}_]*|y|con|despu[ée]s|et|avec|apr[èe]s|und|mit|nach)(?![\p{L}\p{N}])|\+|&|一起|混|一緒|混ぜ|एक साथ|मिला/iu;
 
 const STRONG_MIX =
-  /\b(mix\w*|combin\w*|meng\w*|m[ée]lang\w*|mischen|mezcl\w*|use\w*\b.*\btogether|samen gebruik\w*|usar\w* juntos|utiliser ensemble|zusammen (verwenden|benutzen))\b|混合|混ぜ|मिला/i;
+  /(?<![\p{L}\p{N}])(mix[\p{L}\p{N}_]*|combin[\p{L}\p{N}_]*|meng[\p{L}\p{N}_]*|m[ée]lang[\p{L}\p{N}_]*|mischen|mezcl[\p{L}\p{N}_]*|use[\p{L}\p{N}_]*(?![\p{L}\p{N}]).*(?<![\p{L}\p{N}])together|samen gebruik[\p{L}\p{N}_]*|usar[\p{L}\p{N}_]* juntos|utiliser ensemble|zusammen (verwenden|benutzen))(?![\p{L}\p{N}])|混合|混ぜ|मिला/iu;
 
 const STORAGE_VERB =
-  /\b(stor(e|ed|ing|age)|bewar\w*|opberg\w*|lagern|ranger|guardar\w*|almacen\w*|stocker|aufbewahr\w*)\b|存放|保管/i;
+  /(?<![\p{L}\p{N}])(stor(e|ed|ing|age)|bewar[\p{L}\p{N}_]*|opberg[\p{L}\p{N}_]*|lagern|ranger|guardar[\p{L}\p{N}_]*|almacen[\p{L}\p{N}_]*|stocker|aufbewahr[\p{L}\p{N}_]*)(?![\p{L}\p{N}])|存放|保管/iu;
 
 /** Plainly about storing ("shouldn't be stored together"): storage, whatever the model says. */
 export function isStorageQuestion(text: string): boolean {
+  text = nfc(text);
   return STORAGE_VERB.test(text) && !STRONG_MIX.test(text) && !isFirstAid(text);
 }
 
 // A person plus something that happened to them ("my kid got it on…", "the baby drank…"): first
 // aid even without a body word. "I have kids at home" is not.
 const PERSON =
-  /\b(kids?|child(ren)?|baby|babies|toddler|son|daughter|someone|somebody|he|she|they|kind(je|eren)?|peuter|zoon|dochter|iemand)\b/i;
+  /(?<![\p{L}\p{N}])(kids?|child(ren)?|baby|babies|toddler|son|daughter|someone|somebody|he|she|they|kind(je|eren)?|peuter|zoon|dochter|iemand)(?![\p{L}\p{N}])/iu;
 const INCIDENT =
-  /\b(got|gets|getting|has|had|touched|ate|drank|swallowed|licked|spilled|splashed|sprayed|put|chewed|is (coughing|crying|sick|vomiting)|kreeg|heeft|had|gedronken|gegeten|ingeslikt|gemorst|gespoten|gelikt)\b/i;
+  /(?<![\p{L}\p{N}])(got|gets|getting|has|had|touched|ate|drank|swallowed|licked|spilled|splashed|sprayed|put|chewed|is (coughing|crying|sick|vomiting)|kreeg|heeft|had|gedronken|gegeten|ingeslikt|gemorst|gespoten|gelikt)(?![\p{L}\p{N}])/iu;
 const HAVE_AT_HOME =
-  /\b(have|hebben|heb)\b[^.?!]*\b(kids?|children|kinderen|a baby)\b(?![^.?!]*\b(got|touched|drank|ate|swallowed)\b)/i;
+  /(?<![\p{L}\p{N}])(have|hebben|heb)(?![\p{L}\p{N}])[^.?!]*(?<![\p{L}\p{N}])(kids?|children|kinderen|a baby)(?![\p{L}\p{N}])(?![^.?!]*(?<![\p{L}\p{N}])(got|touched|drank|ate|swallowed)(?![\p{L}\p{N}]))/iu;
 
 /** Someone may be hurt: first aid comes first, from plain code, with no model wait. */
 export function isFirstAid(text: string): boolean {
+  text = nfc(text);
   if (EXPOSURE.test(text) || EXPOSURE_MORE.test(text)) return true;
   return PERSON.test(text) && INCIDENT.test(text) && !HAVE_AT_HOME.test(text);
 }
@@ -71,9 +74,10 @@ export function isFirstAid(text: string): boolean {
  */
 /** "… It was the dish liquid and hand soap." (a chip's re-ask): the product, not the question. */
 const CHIP_SUFFIX =
-  /\s*(?:\b(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era |c'était |es war )(?:el producto |le produit |das produkt )?)[^.?!]+[.?!]?\s*$/i;
+  /\s*(?:(?<![\p{L}\p{N}])(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era |c'était |es war )(?:el producto |le produit |das produkt )?)[^.?!]+[.?!]?\s*$/iu;
 
 export function classifyQuestion(full: string): QuestionKind[] {
+  full = nfc(full);
   const text = full.replace(CHIP_SUFFIX, "");
   const kinds: QuestionKind[] = [];
   if (isFirstAid(text)) kinds.push("exposure");
@@ -132,18 +136,36 @@ const GENERIC = new Set([
 
 /** Everyday words for scanned names: "dishwashing liquid" is the "dish soap". */
 const ALIASES: readonly [RegExp, string][] = [
-  [/\bdish ?wash(ing)?\b|\bwashing[- ]up\b/i, "dish soap afwasmiddel"],
-  [/\bhand ?wash\b/i, "soap handzeep"],
-  [/\btoilet\b/i, "wc wc-reiniger"],
+  [
+    /(?<![\p{L}\p{N}])dish ?wash(ing)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])washing[- ]up(?![\p{L}\p{N}])/iu,
+    "dish soap afwasmiddel",
+  ],
+  [/(?<![\p{L}\p{N}])hand ?wash(?![\p{L}\p{N}])/iu, "soap handzeep"],
+  [/(?<![\p{L}\p{N}])toilet(?![\p{L}\p{N}])/iu, "wc wc-reiniger"],
   // Everyday words in Spanish, French and German (plain code; the model also matches by meaning).
-  [/\bdish\b|\bdishwashing\b/i, "lavavajillas platos vaisselle spülmittel"],
-  [/\btoilet\b/i, "inodoro inodoros váter toilettes toilette"],
-  [/\bglass\b/i, "cristales limpiacristales vidrio vitres glasreiniger"],
-  [/\bdescaler\b/i, "desincrustante descalcificador antical détartrant entkalker"],
-  [/\ball-purpose\b|\bmulti-surface\b/i, "multiusos multi-usages allzweckreiniger"],
-  [/\bhand soap\b/i, "jabón savon handseife"],
-  [/\bdisinfectant\b/i, "desinfectante désinfectant desinfektion"],
-  [/\bdishwasher\b/i, "vaatwas vaatwastablet lavaplatos lave-vaisselle geschirrspüler"],
+  [
+    /(?<![\p{L}\p{N}])dish(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])dishwashing(?![\p{L}\p{N}])/iu,
+    "lavavajillas platos vaisselle spülmittel",
+  ],
+  [/(?<![\p{L}\p{N}])toilet(?![\p{L}\p{N}])/iu, "inodoro inodoros váter toilettes toilette"],
+  [
+    /(?<![\p{L}\p{N}])glass(?![\p{L}\p{N}])/iu,
+    "cristales limpiacristales vidrio vitres glasreiniger",
+  ],
+  [
+    /(?<![\p{L}\p{N}])descaler(?![\p{L}\p{N}])/iu,
+    "desincrustante descalcificador antical détartrant entkalker",
+  ],
+  [
+    /(?<![\p{L}\p{N}])all-purpose(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])multi-surface(?![\p{L}\p{N}])/iu,
+    "multiusos multi-usages allzweckreiniger",
+  ],
+  [/(?<![\p{L}\p{N}])hand soap(?![\p{L}\p{N}])/iu, "jabón savon handseife"],
+  [/(?<![\p{L}\p{N}])disinfectant(?![\p{L}\p{N}])/iu, "desinfectante désinfectant desinfektion"],
+  [
+    /(?<![\p{L}\p{N}])dishwasher(?![\p{L}\p{N}])/iu,
+    "vaatwas vaatwastablet lavaplatos lave-vaisselle geschirrspüler",
+  ],
 ];
 
 function distinctiveWords(r: LabelRecord): string[] {
@@ -195,7 +217,7 @@ const KIND_KEYWORD_WORDS: readonly [Kind, RegExp][] = [
 ];
 
 const BODY_MENTION =
-  /\b(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)\b/giu;
+  /(?<![\p{L}\p{N}])(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)(?![\p{L}\p{N}])/giu;
 
 export interface Resolved {
   /** Shelf products the question names. */
@@ -218,10 +240,10 @@ const COLOR_WORDS: Readonly<Record<Color, string>> = {
   purple: "purple|paars|paarse",
   pink: "pink|roze",
   white: "white|wit|witte",
-  clear: "clear|see-through|transparent|transparant|doorzichtig\\w*",
+  clear: "clear|see-through|transparent|transparant|doorzichtig\\p{L}*",
   black: "black|zwart|zwarte",
   brown: "brown|bruin|bruine",
-  silver: "silver|zilver\\w*",
+  silver: "silver|zilver\\p{L}*",
   gray: "gr[ae]y|grijs|grijze",
 };
 const CONTAINER_WORDS: Readonly<Partial<Record<Container, string>>> = {
@@ -234,9 +256,11 @@ const CONTAINER_WORDS: Readonly<Partial<Record<Container, string>>> = {
   jug: "jug|big bottle",
   refill_pouch: "refill|navulling|navulzak",
 };
-const word = (alts: string) => new RegExp(`(^|[^\\p{L}])(${alts})(?![\\p{L}])`, "iu");
-const BIG = /\b(big|bigger|biggest|large|larger|largest|groot|grote|grootste)\b/i;
-const SMALL = /\b(small|smaller|smallest|little|klein|kleine|kleinste)\b/i;
+const word = (alts: string) => new RegExp(`(^|[^\\p{L}\\p{N}])(${alts})(?![\\p{L}\\p{N}])`, "iu");
+const BIG =
+  /(?<![\p{L}\p{N}])(big|bigger|biggest|large|larger|largest|groot|grote|grootste)(?![\p{L}\p{N}])/iu;
+const SMALL =
+  /(?<![\p{L}\p{N}])(small|smaller|smallest|little|klein|kleine|kleinste)(?![\p{L}\p{N}])/iu;
 
 /** How many of the visible things the question says ("the orange one", "the spray") fit this product. */
 export function appearanceScore(
@@ -244,6 +268,7 @@ export function appearanceScore(
   r: LabelRecord,
   among: readonly LabelRecord[] = [r],
 ): number {
+  text = nfc(text);
   const a = r.appearance;
   if (!a) return 0;
   let n = 0;
@@ -269,7 +294,7 @@ export function appearanceScore(
  */
 function settle(text: string, group: readonly LabelRecord[], narrow: boolean): LabelRecord[] {
   const chip =
-    /(?:\b(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era|c'était|es war) (?:el producto |le produit |das produkt )?)([^.?!]+)[.?!]?\s*$/i.exec(
+    /(?:(?<![\p{L}\p{N}])(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era|c'était|es war) (?:el producto |le produit |das produkt )?)([^.?!]+)[.?!]?\s*$/iu.exec(
       text,
     );
   if (chip) {
@@ -287,16 +312,16 @@ function settle(text: string, group: readonly LabelRecord[], narrow: boolean): L
 
 /** A chemical word picks shelf products whose own name or type says it ("bleach" → the bleaches). */
 const KIND_NAMES: Readonly<Partial<Record<Kind, RegExp>>> = {
-  hypochlorite: /\b(bleach|chlorine|javel|bleek\w*|chloor)/i,
-  acid: /\b(acid|descal\w*|vinegar|limescale|ontkalk\w*|azijn)/i,
-  ammonia: /\bammonia/i,
-  alcohol: /\b(alcohol|ethanol|isopropyl|spiritus)/i,
-  hydrogen_peroxide: /\bperoxide/i,
-  drain_cleaner: /\b(drain|ontstop\w*)/i,
+  hypochlorite: /(?<![\p{L}\p{N}])(bleach|chlorine|javel|bleek[\p{L}\p{N}_]*|chloor)/iu,
+  acid: /(?<![\p{L}\p{N}])(acid|descal[\p{L}\p{N}_]*|vinegar|limescale|ontkalk[\p{L}\p{N}_]*|azijn)/iu,
+  ammonia: /(?<![\p{L}\p{N}])ammonia/iu,
+  alcohol: /(?<![\p{L}\p{N}])(alcohol|ethanol|isopropyl|spiritus)/iu,
+  hydrogen_peroxide: /(?<![\p{L}\p{N}])peroxide/iu,
+  drain_cleaner: /(?<![\p{L}\p{N}])(drain|ontstop[\p{L}\p{N}_]*)/iu,
 };
 
 // "the orange one", "de blauwe", "that spray": a product named only by how it looks.
-const POINTING = /\b(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?/giu;
+const POINTING = /(?<![\p{L}\p{N}])(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?/giu;
 
 /**
  * Products a question mentions. A shelf product counts when one of its distinctive name words is in
@@ -309,12 +334,13 @@ export function resolveProducts(
   shelf: readonly LabelRecord[],
   opts: { narrow?: boolean } = {},
 ): Resolved {
+  text = nfc(text);
   const narrow = opts.narrow ?? classifyQuestion(text)[0] === "other";
   // "on their hand", "in my eye": where it happened, never which product ("hand washing dishes").
   const q = ` ${text.toLowerCase().replace(BODY_MENTION, " ")} `;
   const hits = shelf.map((r) => ({
     r,
-    words: distinctiveWords(r).filter((w) => new RegExp(`(^|[^\\p{L}])${w}`, "u").test(q)),
+    words: distinctiveWords(r).filter((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w}`, "u").test(q)),
   }));
   // Best match first (most words, then the largest share of the product's own words). A product
   // joins only if it covers a question word no chosen product covers, or matches exactly the same
@@ -361,7 +387,9 @@ export function resolveProducts(
     if (!m) continue;
     // A product named by its own words already stands for this kind; otherwise every shelf product
     // of the kind joins ("mag ik bleek…" with two bleaches): over-including only ever adds "don't".
-    const many = /\b(both|all|each|beide|alle)\b/i.test(text) || /s$/i.test(m[0]);
+    const many =
+      /(?<![\p{L}\p{N}])(both|all|each|beide|alle)(?![\p{L}\p{N}])/iu.test(text) ||
+      /s$/i.test(m[0]);
     if (!many && [...chosen].some((r) => kindsOf(r).has(kind))) continue;
     const says = KIND_NAMES[kind];
     const ofKind = shelf.filter(
@@ -378,15 +406,15 @@ export function resolveProducts(
  * model text that does is replaced by the safety layer's own wording.
  */
 const SAFE_CLAIMS: readonly RegExp[] = [
-  /\b(is|are|it'?s|that'?s|they'?re|totally|perfectly|completely|generally|usually)\s+(safe|fine|ok|okay|harmless|alright|all right)\b/i,
-  /\bsafe(ly)?\s+(to\s+)?(mix|combine|use|store|together)\b/i,
-  /\bsafe (combination|mix|pair)\b/i,
-  /\bcan\s+(safely\s+)?(be\s+)?(mix|mixed|combine|combined|use[ds]? together)\b/i,
-  /\b(no|zero|little)\s+(risk|problem|danger in)\b/i,
-  /\bgo (ahead|for it)\b/i,
-  /\bwon'?t (hurt|harm)\b/i,
-  /\bnothing to worry\b/i,
-  /\b(veilig|ongevaarlijk|geen probleem|sans danger|sicher|seguro)\b/i,
+  /(?<![\p{L}\p{N}])(is|are|it'?s|that'?s|they'?re|totally|perfectly|completely|generally|usually)\s+(safe|fine|ok|okay|harmless|alright|all right)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])safe(ly)?\s+(to\s+)?(mix|combine|use|store|together)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])safe (combination|mix|pair)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])can\s+(safely\s+)?(be\s+)?(mix|mixed|combine|combined|use[ds]? together)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])(no|zero|little)\s+(risk|problem|danger in)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])go (ahead|for it)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])won'?t (hurt|harm)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])nothing to worry(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])(veilig|ongevaarlijk|geen probleem|sans danger|sicher|seguro)(?![\p{L}\p{N}])/iu,
 ];
 
 /**
@@ -395,37 +423,37 @@ const SAFE_CLAIMS: readonly RegExp[] = [
  */
 export const NEVER_SAFE_BY_LANG: Readonly<Record<string, readonly RegExp[]>> = {
   es: [
-    /(?<!\p{L})segur[oa]s?(?!\p{L})/iu,
-    /\bsin (peligro|riesgo|problema)s?\b/iu,
-    /\bno (hay|pasa) (ningún |ning[uú]n )?(problema|peligro|riesgo|nada)/iu,
-    /\binofensiv/iu,
-    /\bse pueden? (mezclar|usar juntos)/iu,
-    /\bpuede(s|n)? mezclar/iu,
+    /(?<![\p{L}\p{N}])segur[oa]s?(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])sin (peligro|riesgo|problema)s?(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])no (hay|pasa) (ningún |ning[uú]n )?(problema|peligro|riesgo|nada)/iu,
+    /(?<![\p{L}\p{N}])inofensiv/iu,
+    /(?<![\p{L}\p{N}])se pueden? (mezclar|usar juntos)/iu,
+    /(?<![\p{L}\p{N}])puede(s|n)? mezclar/iu,
   ],
   nl: [
-    /\bveilig/iu,
-    /\bongevaarlijk/iu,
-    /\bgeen (probleem|risico|gevaar)\b/iu,
-    /\bkan geen kwaad\b/iu,
-    /\bonschadelijk/iu,
-    /\bmag je (gerust )?(mengen|samen gebruiken)/iu,
+    /(?<![\p{L}\p{N}])veilig/iu,
+    /(?<![\p{L}\p{N}])ongevaarlijk/iu,
+    /(?<![\p{L}\p{N}])geen (probleem|risico|gevaar)(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])kan geen kwaad(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])onschadelijk/iu,
+    /(?<![\p{L}\p{N}])mag je (gerust )?(mengen|samen gebruiken)/iu,
   ],
   fr: [
-    /(?<!\p{L})sûr(e|s|es)?(?!\p{L})/iu,
-    /\bsans (danger|risque|probl[eè]me)/iu,
-    /\baucun (risque|probl[eè]me|danger)\b/iu,
-    /\bpas de (probl[eè]me|risque)\b/iu,
-    /\binoffensi/iu,
-    /\bvous pouvez (les )?(m[ée]langer|utiliser ensemble)/iu,
+    /(?<![\p{L}\p{N}])sûr(e|s|es)?(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])sans (danger|risque|probl[eè]me)/iu,
+    /(?<![\p{L}\p{N}])aucun (risque|probl[eè]me|danger)(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])pas de (probl[eè]me|risque)(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])inoffensi/iu,
+    /(?<![\p{L}\p{N}])vous pouvez (les )?(m[ée]langer|utiliser ensemble)/iu,
   ],
   de: [
-    /(?<!\p{L})sicher(?!\p{L})/iu,
-    /(?<!\p{L})ungef[äa]hrlich/iu,
-    /\bkein(e)? (problem|risiko|gefahr)\b/iu,
-    /\bunbedenklich/iu,
-    /\bharmlos/iu,
-    /\bbedenkenlos/iu,
-    /\bk[öo]nnen (sie )?(gemischt|zusammen verwendet) werden/iu,
+    /(?<![\p{L}\p{N}])sicher(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])ungef[äa]hrlich/iu,
+    /(?<![\p{L}\p{N}])kein(e)? (problem|risiko|gefahr)(?![\p{L}\p{N}])/iu,
+    /(?<![\p{L}\p{N}])unbedenklich/iu,
+    /(?<![\p{L}\p{N}])harmlos/iu,
+    /(?<![\p{L}\p{N}])bedenkenlos/iu,
+    /(?<![\p{L}\p{N}])k[öo]nnen (sie )?(gemischt|zusammen verwendet) werden/iu,
   ],
   zh: [/安全/u, /没问题|没有问题/u, /无害/u, /可以混合|可以一起用/u],
   ja: [/安全/u, /問題(ない|ありません)/u, /大丈夫/u, /無害/u, /混ぜても(いい|大丈夫)/u],
@@ -433,6 +461,7 @@ export const NEVER_SAFE_BY_LANG: Readonly<Record<string, readonly RegExp[]>> = {
 };
 
 export function containsSafetyClaim(text: string): boolean {
+  text = nfc(text);
   return (
     SAFE_CLAIMS.some((re) => re.test(text)) ||
     Object.values(NEVER_SAFE_BY_LANG).some((l) => l.some((re) => re.test(text)))

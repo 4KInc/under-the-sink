@@ -4,6 +4,7 @@
  * comes back. Anything missing, malformed or out of range becomes "unknown" with confidence 0,
  * never a guess, so the safety layer sees the gap and says "I can't confirm what's in it".
  */
+import { nfc } from "./text.js";
 import {
   COLORS,
   CONTAINERS,
@@ -146,7 +147,7 @@ export interface ScannedLabel extends LabelRecord {
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
-const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+const str = (v: unknown): string => (typeof v === "string" ? nfc(v).trim() : "");
 const strs = (v: unknown): string[] =>
   Array.isArray(v) ? v.map(str).filter((s) => s.length > 0) : [];
 
@@ -203,6 +204,7 @@ const SIGNAL_MAP: Readonly<Record<string, SignalWord>> = {
 };
 
 export function signalWordFor(printed: string | null): SignalWord | null {
+  if (printed !== null) printed = nfc(printed);
   if (!printed) return null;
   const key = printed.toLowerCase().replace(/[^\p{L}]/gu, "");
   return SIGNAL_MAP[key] ?? null;
@@ -210,7 +212,8 @@ export function signalWordFor(printed: string | null): SignalWord | null {
 
 /** "750 ml", "32 FL OZ", "1,5 L" → millilitres; null if there is no amount. */
 export function sizeToMl(printed: string): number | null {
-  const m = /(\d+(?:[.,]\d+)?)\s*(ml|l|liter|litre|fl\.?\s*oz|oz)\b/i.exec(printed);
+  printed = nfc(printed);
+  const m = /(\d+(?:[.,]\d+)?)\s*(ml|l|liter|litre|fl\.?\s*oz|oz)(?![\p{L}\p{N}])/iu.exec(printed);
   if (!m) return null;
   const n = Number((m[1] as string).replace(",", "."));
   const unit = (m[2] as string).toLowerCase().replace(/[.\s]/g, "");

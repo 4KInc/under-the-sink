@@ -221,6 +221,7 @@ export interface LanguageGuess {
 
 /** The language plus how sure plain code is ("short or ambiguous" = score < 2 or margin 0). */
 export function guessLanguage(text: string): LanguageGuess {
+  text = nfc(text);
   const none: LanguageGuess = { language: "other", score: 0, margin: 0 };
   const letters = text.replace(/[^\p{L}]/gu, "");
   if (!letters) return none;
@@ -247,5 +248,7 @@ export function guessLanguage(text: string): LanguageGuess {
 }
 
 export function detectLanguage(text: string): Language {
+  text = nfc(text);
   return guessLanguage(text).language;
 }
+import { nfc } from "./text.js";

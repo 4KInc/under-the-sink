@@ -110,24 +110,25 @@ fun matchPairRules(a: LabelRecord, b: LabelRecord): List<PairRule> {
 }
 
 private val NAMED: List<Pair<Kind, Regex>> = listOf(
-    "hypochlorite" to Js.re("""\b(bleach\w*|chlorine|hypochlori\w*|javel\w*|bleek\w*|chloor\w*|chlore|chlor|lej[ií]a|cloro|bleichmittel|chlorbleiche)\b""", "i"),
-    "acid" to Js.re("""\b(acids?|acidic|vinegar|zuur|zuren|zure|azijn|acides?|vinaigre|s[äa]uren?|essig|[áa]cidos?|vinagre|descal\w*|ontkalk\w*|d[ée]tartrant\w*|entkalk\w*|kalkreiniger|kalkaanslag ?reiniger)\b""", "i"),
-    "ammonia" to Js.re("""\b(ammonia|ammoniak|ammoniaque|amon[ií]aco|ammonium hydroxide|ammoniumhydroxide)\b""", "i"),
-    "alcohol" to Js.re("""\b(rubbing alcohol|alcohol|alkohol|spiritus|isopropanol|ethanol)\b""", "i"),
-    "hydrogen_peroxide" to Js.re("""\b(hydrogen peroxide|peroxide|waterstofperoxide|eau oxyg[ée]n[ée]e|wasserstoffperoxid|per[óo]xido)\b""", "i"),
-    "drain_cleaner" to Js.re("""\b(drain (cleaners?|openers?)|ontstopp\w*|d[ée]boucheur\w*|abflussreiniger|destapacaños)\b""", "i"),
-    "enzyme_or_surfactant" to Js.re("""\b(detergents?)\b""", "i"),
-    "quaternary_ammonium" to Js.re("""\b(quaternary|quats?)\b""", "i"),
+    "hypochlorite" to Js.re("""(?<![\p{L}\p{N}])(bleach[\p{L}\p{N}_]*|chlorine|hypochlori[\p{L}\p{N}_]*|javel[\p{L}\p{N}_]*|bleek[\p{L}\p{N}_]*|chloor[\p{L}\p{N}_]*|chlore|chlor|lej[ií]a|cloro|bleichmittel|chlorbleiche)(?![\p{L}\p{N}])""", "iu"),
+    "acid" to Js.re("""(?<![\p{L}\p{N}])(acids?|acidic|vinegar|zuur|zuren|zure|azijn|acides?|vinaigre|s[äa]uren?|essig|[áa]cidos?|vinagre|descal[\p{L}\p{N}_]*|ontkalk[\p{L}\p{N}_]*|d[ée]tartrant[\p{L}\p{N}_]*|entkalk[\p{L}\p{N}_]*|kalkreiniger|kalkaanslag ?reiniger)(?![\p{L}\p{N}])""", "iu"),
+    "ammonia" to Js.re("""(?<![\p{L}\p{N}])(ammonia|ammoniak|ammoniaque|amon[ií]aco|ammonium hydroxide|ammoniumhydroxide)(?![\p{L}\p{N}])""", "iu"),
+    "alcohol" to Js.re("""(?<![\p{L}\p{N}])(rubbing alcohol|alcohol|alkohol|spiritus|isopropanol|ethanol)(?![\p{L}\p{N}])""", "iu"),
+    "hydrogen_peroxide" to Js.re("""(?<![\p{L}\p{N}])(hydrogen peroxide|peroxide|waterstofperoxide|eau oxyg[ée]n[ée]e|wasserstoffperoxid|per[óo]xido)(?![\p{L}\p{N}])""", "iu"),
+    "drain_cleaner" to Js.re("""(?<![\p{L}\p{N}])(drain (cleaners?|openers?)|ontstopp[\p{L}\p{N}_]*|d[ée]boucheur[\p{L}\p{N}_]*|abflussreiniger|destapacaños)(?![\p{L}\p{N}])""", "iu"),
+    "enzyme_or_surfactant" to Js.re("""(?<![\p{L}\p{N}])(detergents?)(?![\p{L}\p{N}])""", "iu"),
+    "quaternary_ammonium" to Js.re("""(?<![\p{L}\p{N}])(quaternary|quats?)(?![\p{L}\p{N}])""", "iu"),
 )
 
 private val GAS_MENTIONS: List<Regex> = listOf(
     Js.re("""\(\s*(chlorine|chloor|chlore|chlor|cloro)\s*\)""", "gi"),
-    Js.re("""\b(chlorine|chloor|chlor|cloro)[\s-]?gas\w*""", "gi"),
-    Js.re("""\b(such as|like|zoals|comme|wie|como)\s+(chlorine|chloor|chlore|chlor|cloro)\b""", "gi"),
+    Js.re("""(?<![\p{L}\p{N}])(chlorine|chloor|chlor|cloro)[\s-]?gas[\p{L}\p{N}_]*""", "giu"),
+    Js.re("""(?<![\p{L}\p{N}])(such as|like|zoals|comme|wie|como)\s+(chlorine|chloor|chlore|chlor|cloro)(?![\p{L}\p{N}])""", "giu"),
 )
 
 /** Kinds named in text, in table order. */
 fun namedKinds(text: String): Set<Kind> {
+    @Suppress("NAME_SHADOWING") val text = nfc(text)
     var t = text
     for (re in GAS_MENTIONS) t = Js.replaceAll(t, re, " ")
     val out = LinkedHashSet<Kind>()
@@ -136,13 +137,14 @@ fun namedKinds(text: String): Set<Kind> {
 }
 
 private val TYPE_WORDS: List<Pair<Regex, Regex>> = listOf(
-    Js.re("""\btoilet ?(bowl )?cleaners?\b|\btoiletreinig\w*|\bwc-?reinig\w*""", "i") to Js.re("toilet|wc", "i"),
-    Js.re("""\brust removers?\b|\broestverwijder\w*""", "i") to Js.re("rust|roest", "i"),
-    Js.re("""\boven cleaners?\b|\bovenreinig\w*""", "i") to Js.re("oven", "i"),
+    Js.re("""(?<![\p{L}\p{N}])toilet ?(bowl )?cleaners?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])toiletreinig[\p{L}\p{N}_]*|(?<![\p{L}\p{N}])wc-?reinig[\p{L}\p{N}_]*""", "iu") to Js.re("toilet|wc", "i"),
+    Js.re("""(?<![\p{L}\p{N}])rust removers?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])roestverwijder[\p{L}\p{N}_]*""", "iu") to Js.re("rust|roest", "i"),
+    Js.re("""(?<![\p{L}\p{N}])oven cleaners?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])ovenreinig[\p{L}\p{N}_]*""", "iu") to Js.re("oven", "i"),
 )
 
 /** True when the text names the other product's own type (by its name or product type). */
 fun namesProductType(text: String, other: LabelRecord): Boolean {
+    @Suppress("NAME_SHADOWING") val text = nfc(text)
     val otherType = "${other.name} ${other.productType.value}"
     return TYPE_WORDS.any { (re, matches) -> re.containsMatchIn(text) && matches.containsMatchIn(otherType) }
 }

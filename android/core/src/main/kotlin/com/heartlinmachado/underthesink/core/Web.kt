@@ -18,8 +18,8 @@ import kotlin.coroutines.cancellation.CancellationException
 const val LINE_CHARS = 13
 
 private val MORE_CHEMICALS = Js.re(
-    """^(lye|loog|hydroxides?|hydroxyde|hidr[óo]xido|hydroxid|ammonium|ammoniak\w*|amonio|solvents?|solvant|oplosmiddel\w*|disolvente|l[öo]sungsmittel|enzymes?|enzym\w*|enzima\w*|quats?|caustic|bijtend\w*|soude|sosa|natron\w*|citric|citroenzuur|zitronens[äa]ure|[áa]cido|chlor\w*|cloro)$""",
-    "i",
+    """^(lye|loog|hydroxides?|hydroxyde|hidr[óo]xido|hydroxid|ammonium|ammoniak[\p{L}\p{N}_]*|amonio|solvents?|solvant|oplosmiddel[\p{L}\p{N}_]*|disolvente|l[öo]sungsmittel|enzymes?|enzym[\p{L}\p{N}_]*|enzima[\p{L}\p{N}_]*|quats?|caustic|bijtend[\p{L}\p{N}_]*|soude|sosa|natron[\p{L}\p{N}_]*|citric|citroenzuur|zitronens[äa]ure|[áa]cido|chlor[\p{L}\p{N}_]*|cloro)$""",
+    "iu",
 )
 private val WS_RUN = Js.re("\\s+")
 private fun cardWords(t: String) = Js.split(t, WS_RUN).filter { it.isNotEmpty() }
@@ -27,6 +27,7 @@ private val NOT_WORDISH = Js.re("[^\\p{L}\\p{N}-]", "gu")
 
 /** Does this word name an active ingredient or hazard? Uses the safety core's own vocabulary. */
 fun isChemicalWord(w: String): Boolean {
+    @Suppress("NAME_SHADOWING") val w = nfc(w)
     val bare = Js.replaceAll(w, NOT_WORDISH, "")
     return bare.isNotEmpty() &&
         (

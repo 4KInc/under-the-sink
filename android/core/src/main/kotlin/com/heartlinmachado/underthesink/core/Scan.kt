@@ -107,7 +107,7 @@ val LABEL_SCHEMA: JsonObject = obj(
     ),
 )
 
-private fun jstr(v: JsonElement?): String = JsonUtil.stringOrNull(v)?.let { Js.trim(it) } ?: ""
+private fun jstr(v: JsonElement?): String = JsonUtil.stringOrNull(v)?.let { Js.trim(nfc(it)) } ?: ""
 private fun jstrs(v: JsonElement?): List<String> =
     if (v is JsonArray) v.map { jstr(it) }.filter { it.isNotEmpty() } else emptyList()
 
@@ -145,16 +145,18 @@ private val NOT_LETTER = Js.re("[^\\p{L}]", "gu")
 
 /** Printed signal words → the US scale; anything not listed is null. */
 fun signalWordFor(printed: String?): String? {
+    @Suppress("NAME_SHADOWING") val printed = printed?.let(::nfc)
     if (printed.isNullOrEmpty()) return null
     val key = Js.replaceAll(Js.lower(printed), NOT_LETTER, "")
     return SIGNAL_MAP[key]
 }
 
-private val SIZE = Js.re("""(\d+(?:[.,]\d+)?)\s*(ml|l|liter|litre|fl\.?\s*oz|oz)\b""", "i")
+private val SIZE = Js.re("""(\d+(?:[.,]\d+)?)\s*(ml|l|liter|litre|fl\.?\s*oz|oz)(?![\p{L}\p{N}])""", "iu")
 private val DOT_SPACE = Js.re("""[.\s]""", "g")
 
 /** "750 ml", "32 FL OZ", "1,5 L" → millilitres; null if there is no amount. */
 fun sizeToMl(printed: String): Double? {
+    @Suppress("NAME_SHADOWING") val printed = nfc(printed)
     val m = SIZE.find(printed) ?: return null
     val n = Js.replaceFirst(m.groupValues[1], ",", ".").toDouble()
     val unit = Js.replaceAll(Js.lower(m.groupValues[2]), DOT_SPACE, "")

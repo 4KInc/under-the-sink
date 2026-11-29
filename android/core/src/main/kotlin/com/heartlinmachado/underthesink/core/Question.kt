@@ -8,7 +8,7 @@ import com.heartlinmachado.underthesink.core.JsonUtil.strs
 import kotlinx.serialization.json.JsonObject
 
 private fun words(latin: String, other: String = "") =
-    Js.re("(?<![\\p{L}])(?:$latin)(?![\\p{L}])" + (if (other.isNotEmpty()) "|$other" else ""), "iu")
+    Js.re("(?<![\\p{L}\\p{N}])(?:$latin)(?![\\p{L}\\p{N}])" + (if (other.isNotEmpty()) "|$other" else ""), "iu")
 
 private val EXPOSURE_MORE = words(
     listOf(
@@ -25,56 +25,59 @@ private val EXPOSURE_MORE = words(
 )
 
 private val EXPOSURE = Js.re(
-    """\b((on|in|op|in) (his|her|their|my|your|zijn|haar|mijn|je) (hands?|skin|face|arms?|legs?|mouth|hand|huid|gezicht|mond)|touch\w*|swallow\w*|drank|drink\w*|ate|eaten|lick\w*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash\w*|spill\w* on|burn\w*|rash|itch\w*|cough\w*|breath\w*|inhal\w*|fumes?|dizzy|sick|vomit\w*|poison\w*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig\w*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)\b""",
-    "i",
+    """(?<![\p{L}\p{N}])((on|in|op|in) (his|her|their|my|your|zijn|haar|mijn|je) (hands?|skin|face|arms?|legs?|mouth|hand|huid|gezicht|mond)|touch[\p{L}\p{N}_]*|swallow[\p{L}\p{N}_]*|drank|drink[\p{L}\p{N}_]*|ate|eaten|lick[\p{L}\p{N}_]*|in (his|her|their|my|your) (eyes?|mouth)|eyes?|skin|splash[\p{L}\p{N}_]*|spill[\p{L}\p{N}_]* on|burn[\p{L}\p{N}_]*|rash|itch[\p{L}\p{N}_]*|cough[\p{L}\p{N}_]*|breath[\p{L}\p{N}_]*|inhal[\p{L}\p{N}_]*|fumes?|dizzy|sick|vomit[\p{L}\p{N}_]*|poison[\p{L}\p{N}_]*|what (do|should|can) i do|help|emergency|aangeraakt|ingeslikt|gedronken|ogen|huid|ingeademd|wat moet ik doen|vergiftig[\p{L}\p{N}_]*|touch[ée]|aval[ée]|yeux|verschluckt|augen|ojos|tragado)(?![\p{L}\p{N}])""",
+    "iu",
 )
 private val STORAGE = Js.re(
-    """\b(stor(e|ed|ing|age)|keep\w*|shelf|shelves|cabinet|cupboard|under the sink|bewar\w*|opberg\w*|kast|ranger|lagern|guardar\w*|almacen\w*|stocker|aufbewahr\w*)\b|存放|保管|रख""",
-    "i",
+    """(?<![\p{L}\p{N}])(stor(e|ed|ing|age)|keep[\p{L}\p{N}_]*|shelf|shelves|cabinet|cupboard|under the sink|bewar[\p{L}\p{N}_]*|opberg[\p{L}\p{N}_]*|kast|ranger|lagern|guardar[\p{L}\p{N}_]*|almacen[\p{L}\p{N}_]*|stocker|aufbewahr[\p{L}\p{N}_]*)(?![\p{L}\p{N}])|存放|保管|रख""",
+    "iu",
 )
 private val MIX = Js.re(
-    """\b(together|mix\w*|combin\w*|same time|at once|after|then|and|with|samen|meng\w*|combiner\w*|tegelijk|met|na|ensemble|m[ée]lang\w*|zusammen|mischen|juntos|juntas|junto|mezcl\w*|y|con|despu[ée]s|et|avec|apr[èe]s|und|mit|nach)\b|\+|&|一起|混|一緒|混ぜ|एक साथ|मिला""",
-    "i",
+    """(?<![\p{L}\p{N}])(together|mix[\p{L}\p{N}_]*|combin[\p{L}\p{N}_]*|same time|at once|after|then|and|with|samen|meng[\p{L}\p{N}_]*|combiner[\p{L}\p{N}_]*|tegelijk|met|na|ensemble|m[ée]lang[\p{L}\p{N}_]*|zusammen|mischen|juntos|juntas|junto|mezcl[\p{L}\p{N}_]*|y|con|despu[ée]s|et|avec|apr[èe]s|und|mit|nach)(?![\p{L}\p{N}])|\+|&|一起|混|一緒|混ぜ|एक साथ|मिला""",
+    "iu",
 )
 private val STRONG_MIX = Js.re(
-    """\b(mix\w*|combin\w*|meng\w*|m[ée]lang\w*|mischen|mezcl\w*|use\w*\b.*\btogether|samen gebruik\w*|usar\w* juntos|utiliser ensemble|zusammen (verwenden|benutzen))\b|混合|混ぜ|मिला""",
-    "i",
+    """(?<![\p{L}\p{N}])(mix[\p{L}\p{N}_]*|combin[\p{L}\p{N}_]*|meng[\p{L}\p{N}_]*|m[ée]lang[\p{L}\p{N}_]*|mischen|mezcl[\p{L}\p{N}_]*|use[\p{L}\p{N}_]*(?![\p{L}\p{N}]).*(?<![\p{L}\p{N}])together|samen gebruik[\p{L}\p{N}_]*|usar[\p{L}\p{N}_]* juntos|utiliser ensemble|zusammen (verwenden|benutzen))(?![\p{L}\p{N}])|混合|混ぜ|मिला""",
+    "iu",
 )
 private val STORAGE_VERB = Js.re(
-    """\b(stor(e|ed|ing|age)|bewar\w*|opberg\w*|lagern|ranger|guardar\w*|almacen\w*|stocker|aufbewahr\w*)\b|存放|保管""",
-    "i",
+    """(?<![\p{L}\p{N}])(stor(e|ed|ing|age)|bewar[\p{L}\p{N}_]*|opberg[\p{L}\p{N}_]*|lagern|ranger|guardar[\p{L}\p{N}_]*|almacen[\p{L}\p{N}_]*|stocker|aufbewahr[\p{L}\p{N}_]*)(?![\p{L}\p{N}])|存放|保管""",
+    "iu",
 )
 
 /** Plainly about storing ("shouldn't be stored together"): storage, whatever the model says. */
-fun isStorageQuestion(text: String): Boolean =
+fun isStorageQuestion(text: String): Boolean = nfc(text).let { text ->
     STORAGE_VERB.containsMatchIn(text) && !STRONG_MIX.containsMatchIn(text) && !isFirstAid(text)
+}
 
 private val PERSON = Js.re(
-    """\b(kids?|child(ren)?|baby|babies|toddler|son|daughter|someone|somebody|he|she|they|kind(je|eren)?|peuter|zoon|dochter|iemand)\b""",
-    "i",
+    """(?<![\p{L}\p{N}])(kids?|child(ren)?|baby|babies|toddler|son|daughter|someone|somebody|he|she|they|kind(je|eren)?|peuter|zoon|dochter|iemand)(?![\p{L}\p{N}])""",
+    "iu",
 )
 private val INCIDENT = Js.re(
-    """\b(got|gets|getting|has|had|touched|ate|drank|swallowed|licked|spilled|splashed|sprayed|put|chewed|is (coughing|crying|sick|vomiting)|kreeg|heeft|had|gedronken|gegeten|ingeslikt|gemorst|gespoten|gelikt)\b""",
-    "i",
+    """(?<![\p{L}\p{N}])(got|gets|getting|has|had|touched|ate|drank|swallowed|licked|spilled|splashed|sprayed|put|chewed|is (coughing|crying|sick|vomiting)|kreeg|heeft|had|gedronken|gegeten|ingeslikt|gemorst|gespoten|gelikt)(?![\p{L}\p{N}])""",
+    "iu",
 )
 private val HAVE_AT_HOME = Js.re(
-    """\b(have|hebben|heb)\b[^.?!]*\b(kids?|children|kinderen|a baby)\b(?![^.?!]*\b(got|touched|drank|ate|swallowed)\b)""",
-    "i",
+    """(?<![\p{L}\p{N}])(have|hebben|heb)(?![\p{L}\p{N}])[^.?!]*(?<![\p{L}\p{N}])(kids?|children|kinderen|a baby)(?![\p{L}\p{N}])(?![^.?!]*(?<![\p{L}\p{N}])(got|touched|drank|ate|swallowed)(?![\p{L}\p{N}]))""",
+    "iu",
 )
 
 /** Someone may be hurt: first aid comes first, from plain code, with no model wait. */
 fun isFirstAid(text: String): Boolean {
+    @Suppress("NAME_SHADOWING") val text = nfc(text)
     if (EXPOSURE.containsMatchIn(text) || EXPOSURE_MORE.containsMatchIn(text)) return true
     return PERSON.containsMatchIn(text) && INCIDENT.containsMatchIn(text) && !HAVE_AT_HOME.containsMatchIn(text)
 }
 
 private val CHIP_SUFFIX = Js.re(
-    """\s*(?:\b(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era |c'était |es war )(?:el producto |le produit |das produkt )?)[^.?!]+[.?!]?\s*$""",
-    "i",
+    """\s*(?:(?<![\p{L}\p{N}])(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era |c'était |es war )(?:el producto |le produit |das produkt )?)[^.?!]+[.?!]?\s*$""",
+    "iu",
 )
 
 /** Every kind the question could be, most urgent first: exposure, storage, mix, else other. */
 fun classifyQuestion(full: String): List<String> {
+    @Suppress("NAME_SHADOWING") val full = nfc(full)
     val text = Js.replaceFirst(full, CHIP_SUFFIX, "")
     val kinds = ArrayList<String>()
     if (isFirstAid(text)) kinds.add("exposure")
@@ -92,17 +95,17 @@ private val GENERIC = setOf(
 )
 
 private val ALIASES: List<Pair<Regex, String>> = listOf(
-    Js.re("""\bdish ?wash(ing)?\b|\bwashing[- ]up\b""", "i") to "dish soap afwasmiddel",
-    Js.re("""\bhand ?wash\b""", "i") to "soap handzeep",
-    Js.re("""\btoilet\b""", "i") to "wc wc-reiniger",
-    Js.re("""\bdish\b|\bdishwashing\b""", "i") to "lavavajillas platos vaisselle spülmittel",
-    Js.re("""\btoilet\b""", "i") to "inodoro inodoros váter toilettes toilette",
-    Js.re("""\bglass\b""", "i") to "cristales limpiacristales vidrio vitres glasreiniger",
-    Js.re("""\bdescaler\b""", "i") to "desincrustante descalcificador antical détartrant entkalker",
-    Js.re("""\ball-purpose\b|\bmulti-surface\b""", "i") to "multiusos multi-usages allzweckreiniger",
-    Js.re("""\bhand soap\b""", "i") to "jabón savon handseife",
-    Js.re("""\bdisinfectant\b""", "i") to "desinfectante désinfectant desinfektion",
-    Js.re("""\bdishwasher\b""", "i") to "vaatwas vaatwastablet lavaplatos lave-vaisselle geschirrspüler",
+    Js.re("""(?<![\p{L}\p{N}])dish ?wash(ing)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])washing[- ]up(?![\p{L}\p{N}])""", "iu") to "dish soap afwasmiddel",
+    Js.re("""(?<![\p{L}\p{N}])hand ?wash(?![\p{L}\p{N}])""", "iu") to "soap handzeep",
+    Js.re("""(?<![\p{L}\p{N}])toilet(?![\p{L}\p{N}])""", "iu") to "wc wc-reiniger",
+    Js.re("""(?<![\p{L}\p{N}])dish(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])dishwashing(?![\p{L}\p{N}])""", "iu") to "lavavajillas platos vaisselle spülmittel",
+    Js.re("""(?<![\p{L}\p{N}])toilet(?![\p{L}\p{N}])""", "iu") to "inodoro inodoros váter toilettes toilette",
+    Js.re("""(?<![\p{L}\p{N}])glass(?![\p{L}\p{N}])""", "iu") to "cristales limpiacristales vidrio vitres glasreiniger",
+    Js.re("""(?<![\p{L}\p{N}])descaler(?![\p{L}\p{N}])""", "iu") to "desincrustante descalcificador antical détartrant entkalker",
+    Js.re("""(?<![\p{L}\p{N}])all-purpose(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])multi-surface(?![\p{L}\p{N}])""", "iu") to "multiusos multi-usages allzweckreiniger",
+    Js.re("""(?<![\p{L}\p{N}])hand soap(?![\p{L}\p{N}])""", "iu") to "jabón savon handseife",
+    Js.re("""(?<![\p{L}\p{N}])disinfectant(?![\p{L}\p{N}])""", "iu") to "desinfectante désinfectant desinfektion",
+    Js.re("""(?<![\p{L}\p{N}])dishwasher(?![\p{L}\p{N}])""", "iu") to "vaatwas vaatwastablet lavaplatos lave-vaisselle geschirrspüler",
 )
 
 private val PARENS = Js.re("[()]", "g")
@@ -138,7 +141,7 @@ private val KIND_KEYWORD_WORDS: List<Pair<Kind, Regex>> = listOf(
 )
 
 private val BODY_MENTION = Js.re(
-    """\b(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)\b""",
+    """(?<![\p{L}\p{N}])(on|in|into|op) (his|her|their|my|your|the|a|zijn|haar|hun|mijn|je|de) (hands?|skin|face|arms?|legs?|mouth|eyes?|huid|gezicht|mond|ogen|oog|handen)(?![\p{L}\p{N}])""",
     "giu",
 )
 
@@ -168,10 +171,10 @@ private val COLOR_WORDS: Map<String, String> = mapOf(
     "purple" to "purple|paars|paarse",
     "pink" to "pink|roze",
     "white" to "white|wit|witte",
-    "clear" to """clear|see-through|transparent|transparant|doorzichtig\w*""",
+    "clear" to """clear|see-through|transparent|transparant|doorzichtig\p{L}*""",
     "black" to "black|zwart|zwarte",
     "brown" to "brown|bruin|bruine",
-    "silver" to """silver|zilver\w*""",
+    "silver" to """silver|zilver\p{L}*""",
     "gray" to "gr[ae]y|grijs|grijze",
 )
 private val CONTAINER_WORDS: Map<String, String> = mapOf(
@@ -185,13 +188,14 @@ private val CONTAINER_WORDS: Map<String, String> = mapOf(
     "refill_pouch" to "refill|navulling|navulzak",
 )
 
-private fun word(alts: String) = Js.re("(^|[^\\p{L}])($alts)(?![\\p{L}])", "iu")
-private val BIG = Js.re("""\b(big|bigger|biggest|large|larger|largest|groot|grote|grootste)\b""", "i")
-private val SMALL = Js.re("""\b(small|smaller|smallest|little|klein|kleine|kleinste)\b""", "i")
+private fun word(alts: String) = Js.re("(^|[^\\p{L}\\p{N}])($alts)(?![\\p{L}\\p{N}])", "iu")
+private val BIG = Js.re("""(?<![\p{L}\p{N}])(big|bigger|biggest|large|larger|largest|groot|grote|grootste)(?![\p{L}\p{N}])""", "iu")
+private val SMALL = Js.re("""(?<![\p{L}\p{N}])(small|smaller|smallest|little|klein|kleine|kleinste)(?![\p{L}\p{N}])""", "iu")
 private val NOT_LETTER_SPACE = Js.re("[^\\p{L} ]", "gu")
 
 /** How many visible things the question says ("the orange one", "the spray") fit this product. */
 fun appearanceScore(text: String, r: LabelRecord, among: List<LabelRecord> = listOf(r)): Int {
+    @Suppress("NAME_SHADOWING") val text = nfc(text)
     val a = r.appearance ?: return 0
     var n = 0
     for (c in a.colors) if (word(COLOR_WORDS[c]!!).containsMatchIn(text)) n++
@@ -207,8 +211,8 @@ fun appearanceScore(text: String, r: LabelRecord, among: List<LabelRecord> = lis
 }
 
 private val CHIP = Js.re(
-    """(?:\b(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era|c'était|es war) (?:el producto |le produit |das produkt )?)([^.?!]+)[.?!]?\s*$""",
-    "i",
+    """(?:(?<![\p{L}\p{N}])(?:it was|het was) (?:the |de |het )?|(?<=[.?!]\s*)(?:era|c'était|es war) (?:el producto |le produit |das produkt )?)([^.?!]+)[.?!]?\s*$""",
+    "iu",
 )
 
 private fun settle(text: String, group: List<LabelRecord>, narrow: Boolean): List<LabelRecord> {
@@ -225,28 +229,29 @@ private fun settle(text: String, group: List<LabelRecord>, narrow: Boolean): Lis
 }
 
 private val KIND_NAMES: Map<Kind, Regex> = mapOf(
-    "hypochlorite" to Js.re("""\b(bleach|chlorine|javel|bleek\w*|chloor)""", "i"),
-    "acid" to Js.re("""\b(acid|descal\w*|vinegar|limescale|ontkalk\w*|azijn)""", "i"),
-    "ammonia" to Js.re("""\bammonia""", "i"),
-    "alcohol" to Js.re("""\b(alcohol|ethanol|isopropyl|spiritus)""", "i"),
-    "hydrogen_peroxide" to Js.re("""\bperoxide""", "i"),
-    "drain_cleaner" to Js.re("""\b(drain|ontstop\w*)""", "i"),
+    "hypochlorite" to Js.re("""(?<![\p{L}\p{N}])(bleach|chlorine|javel|bleek[\p{L}\p{N}_]*|chloor)""", "iu"),
+    "acid" to Js.re("""(?<![\p{L}\p{N}])(acid|descal[\p{L}\p{N}_]*|vinegar|limescale|ontkalk[\p{L}\p{N}_]*|azijn)""", "iu"),
+    "ammonia" to Js.re("""(?<![\p{L}\p{N}])ammonia""", "iu"),
+    "alcohol" to Js.re("""(?<![\p{L}\p{N}])(alcohol|ethanol|isopropyl|spiritus)""", "iu"),
+    "hydrogen_peroxide" to Js.re("""(?<![\p{L}\p{N}])peroxide""", "iu"),
+    "drain_cleaner" to Js.re("""(?<![\p{L}\p{N}])(drain|ontstop[\p{L}\p{N}_]*)""", "iu"),
 )
 
-private val POINTING = Js.re("""\b(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?""", "giu")
-private val MANY = Js.re("""\b(both|all|each|beide|alle)\b""", "i")
+private val POINTING = Js.re("""(?<![\p{L}\p{N}])(the|that|this|de|het|die|deze|dat)\s+(\p{L}+\s+)?""", "giu")
+private val MANY = Js.re("""(?<![\p{L}\p{N}])(both|all|each|beide|alle)(?![\p{L}\p{N}])""", "iu")
 private val ENDS_S = Js.re("s$", "i")
 
 private val wordRes = HashMap<String, Regex>()
 
 @Synchronized
-private fun wordAt(w: String): Regex = wordRes.getOrPut(w) { Js.re("(^|[^\\p{L}])$w", "u") }
+private fun wordAt(w: String): Regex = wordRes.getOrPut(w) { Js.re("(^|[^\\p{L}\\p{N}])$w", "u") }
 
 /**
  * Products a question mentions. `narrow` defaults to "the question is not a safety question" (TS
  * `opts.narrow ?? classifyQuestion(text)[0] === "other"`).
  */
 fun resolveProducts(text: String, shelf: List<LabelRecord>, narrow: Boolean? = null): Resolved {
+    @Suppress("NAME_SHADOWING") val text = nfc(text)
     val nar = narrow ?: (classifyQuestion(text)[0] == "other")
     val q = " ${Js.replaceAll(Js.lower(text), BODY_MENTION, " ")} "
     class Hit(val r: LabelRecord, val words: List<String>, val share: Double)
@@ -297,15 +302,15 @@ fun resolveProducts(text: String, shelf: List<LabelRecord>, narrow: Boolean? = n
 }
 
 private val SAFE_CLAIMS: List<Regex> = listOf(
-    Js.re("""\b(is|are|it'?s|that'?s|they'?re|totally|perfectly|completely|generally|usually)\s+(safe|fine|ok|okay|harmless|alright|all right)\b""", "i"),
-    Js.re("""\bsafe(ly)?\s+(to\s+)?(mix|combine|use|store|together)\b""", "i"),
-    Js.re("""\bsafe (combination|mix|pair)\b""", "i"),
-    Js.re("""\bcan\s+(safely\s+)?(be\s+)?(mix|mixed|combine|combined|use[ds]? together)\b""", "i"),
-    Js.re("""\b(no|zero|little)\s+(risk|problem|danger in)\b""", "i"),
-    Js.re("""\bgo (ahead|for it)\b""", "i"),
-    Js.re("""\bwon'?t (hurt|harm)\b""", "i"),
-    Js.re("""\bnothing to worry\b""", "i"),
-    Js.re("""\b(veilig|ongevaarlijk|geen probleem|sans danger|sicher|seguro)\b""", "i"),
+    Js.re("""(?<![\p{L}\p{N}])(is|are|it'?s|that'?s|they'?re|totally|perfectly|completely|generally|usually)\s+(safe|fine|ok|okay|harmless|alright|all right)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])safe(ly)?\s+(to\s+)?(mix|combine|use|store|together)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])safe (combination|mix|pair)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])can\s+(safely\s+)?(be\s+)?(mix|mixed|combine|combined|use[ds]? together)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])(no|zero|little)\s+(risk|problem|danger in)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])go (ahead|for it)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])won'?t (hurt|harm)(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])nothing to worry(?![\p{L}\p{N}])""", "iu"),
+    Js.re("""(?<![\p{L}\p{N}])(veilig|ongevaarlijk|geen probleem|sans danger|sicher|seguro)(?![\p{L}\p{N}])""", "iu"),
 )
 
 /** A banned phrase: its JS source and flags (kept so tests can compare with the TS), compiled. */
@@ -316,37 +321,37 @@ class SafetyPattern(val source: String, val flags: String) {
 /** Phrases that claim something is safe, per answer language (checked for every text). */
 val NEVER_SAFE_BY_LANG: Map<String, List<SafetyPattern>> = linkedMapOf(
     "es" to listOf(
-        SafetyPattern("""(?<!\p{L})segur[oa]s?(?!\p{L})""", "iu"),
-        SafetyPattern("""\bsin (peligro|riesgo|problema)s?\b""", "iu"),
-        SafetyPattern("""\bno (hay|pasa) (ningún |ning[uú]n )?(problema|peligro|riesgo|nada)""", "iu"),
-        SafetyPattern("""\binofensiv""", "iu"),
-        SafetyPattern("""\bse pueden? (mezclar|usar juntos)""", "iu"),
-        SafetyPattern("""\bpuede(s|n)? mezclar""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])segur[oa]s?(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])sin (peligro|riesgo|problema)s?(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])no (hay|pasa) (ningún |ning[uú]n )?(problema|peligro|riesgo|nada)""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])inofensiv""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])se pueden? (mezclar|usar juntos)""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])puede(s|n)? mezclar""", "iu"),
     ),
     "nl" to listOf(
-        SafetyPattern("""\bveilig""", "iu"),
-        SafetyPattern("""\bongevaarlijk""", "iu"),
-        SafetyPattern("""\bgeen (probleem|risico|gevaar)\b""", "iu"),
-        SafetyPattern("""\bkan geen kwaad\b""", "iu"),
-        SafetyPattern("""\bonschadelijk""", "iu"),
-        SafetyPattern("""\bmag je (gerust )?(mengen|samen gebruiken)""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])veilig""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])ongevaarlijk""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])geen (probleem|risico|gevaar)(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])kan geen kwaad(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])onschadelijk""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])mag je (gerust )?(mengen|samen gebruiken)""", "iu"),
     ),
     "fr" to listOf(
-        SafetyPattern("""(?<!\p{L})sûr(e|s|es)?(?!\p{L})""", "iu"),
-        SafetyPattern("""\bsans (danger|risque|probl[eè]me)""", "iu"),
-        SafetyPattern("""\baucun (risque|probl[eè]me|danger)\b""", "iu"),
-        SafetyPattern("""\bpas de (probl[eè]me|risque)\b""", "iu"),
-        SafetyPattern("""\binoffensi""", "iu"),
-        SafetyPattern("""\bvous pouvez (les )?(m[ée]langer|utiliser ensemble)""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])sûr(e|s|es)?(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])sans (danger|risque|probl[eè]me)""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])aucun (risque|probl[eè]me|danger)(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])pas de (probl[eè]me|risque)(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])inoffensi""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])vous pouvez (les )?(m[ée]langer|utiliser ensemble)""", "iu"),
     ),
     "de" to listOf(
-        SafetyPattern("""(?<!\p{L})sicher(?!\p{L})""", "iu"),
-        SafetyPattern("""(?<!\p{L})ungef[äa]hrlich""", "iu"),
-        SafetyPattern("""\bkein(e)? (problem|risiko|gefahr)\b""", "iu"),
-        SafetyPattern("""\bunbedenklich""", "iu"),
-        SafetyPattern("""\bharmlos""", "iu"),
-        SafetyPattern("""\bbedenkenlos""", "iu"),
-        SafetyPattern("""\bk[öo]nnen (sie )?(gemischt|zusammen verwendet) werden""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])sicher(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])ungef[äa]hrlich""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])kein(e)? (problem|risiko|gefahr)(?![\p{L}\p{N}])""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])unbedenklich""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])harmlos""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])bedenkenlos""", "iu"),
+        SafetyPattern("""(?<![\p{L}\p{N}])k[öo]nnen (sie )?(gemischt|zusammen verwendet) werden""", "iu"),
     ),
     "zh" to listOf(
         SafetyPattern("安全", "u"),
@@ -369,5 +374,6 @@ val NEVER_SAFE_BY_LANG: Map<String, List<SafetyPattern>> = linkedMapOf(
 )
 
 /** True when the text claims a combination (or a product) is safe, in any language. */
-fun containsSafetyClaim(text: String): Boolean =
+fun containsSafetyClaim(text: String): Boolean = nfc(text).let { text ->
     SAFE_CLAIMS.any { it.containsMatchIn(text) } || NEVER_SAFE_BY_LANG.values.any { l -> l.any { it.regex.containsMatchIn(text) } }
+}

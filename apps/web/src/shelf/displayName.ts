@@ -9,19 +9,19 @@
  * About 13 characters fit on a card line at the app's 19 px bold type (phone and desktop).
  * Display only: answers, quotes and Read aloud always use the full name.
  */
-import { namedKinds } from "@sink/core";
+import { namedKinds, nfc } from "@sink/core";
 
 export const LINE_CHARS = 13;
 
 /** Words the core's vocabulary doesn't name on their own (UI only; the core is unchanged). */
 const MORE_CHEMICALS =
-  /^(lye|loog|hydroxides?|hydroxyde|hidr[óo]xido|hydroxid|ammonium|ammoniak\w*|amonio|solvents?|solvant|oplosmiddel\w*|disolvente|l[öo]sungsmittel|enzymes?|enzym\w*|enzima\w*|quats?|caustic|bijtend\w*|soude|sosa|natron\w*|citric|citroenzuur|zitronens[äa]ure|[áa]cido|chlor\w*|cloro)$/i;
+  /^(lye|loog|hydroxides?|hydroxyde|hidr[óo]xido|hydroxid|ammonium|ammoniak[\p{L}\p{N}_]*|amonio|solvents?|solvant|oplosmiddel[\p{L}\p{N}_]*|disolvente|l[öo]sungsmittel|enzymes?|enzym[\p{L}\p{N}_]*|enzima[\p{L}\p{N}_]*|quats?|caustic|bijtend[\p{L}\p{N}_]*|soude|sosa|natron[\p{L}\p{N}_]*|citric|citroenzuur|zitronens[äa]ure|[áa]cido|chlor[\p{L}\p{N}_]*|cloro)$/iu;
 
 const words = (t: string) => t.split(/\s+/).filter(Boolean);
 
 /** Does this word name an active ingredient or hazard? Uses the safety core's own vocabulary. */
 export function isChemicalWord(w: string): boolean {
-  const bare = w.replace(/[^\p{L}\p{N}-]/gu, "");
+  const bare = nfc(w).replace(/[^\p{L}\p{N}-]/gu, "");
   return (
     bare.length > 0 &&
     (namedKinds(bare).size > 0 ||

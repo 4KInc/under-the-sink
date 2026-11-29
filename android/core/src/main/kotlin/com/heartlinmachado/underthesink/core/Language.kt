@@ -56,6 +56,7 @@ private val NOT_LETTER_RUN = Js.re("[^\\p{L}]+", "u")
 
 /** The language plus how sure plain code is ("short or ambiguous" = score < 2 or margin 0). */
 fun guessLanguage(text: String): LanguageGuess {
+    @Suppress("NAME_SHADOWING") val text = nfc(text)
     val none = LanguageGuess("other", 0, 0)
     val letters = Js.replaceAll(text, NOT_LETTER, "")
     if (letters.isEmpty()) return none

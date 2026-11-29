@@ -10,6 +10,7 @@
  * There is no "safe" verdict. Every printed mixing warning of every product in the question is
  * quoted. Rules only ever add a "don't"; nothing removes one.
  */
+import { nfc } from "./text.js";
 import { detectLanguage } from "./language.js";
 import type { LabelRecord, PrintedLine } from "./record.js";
 import {
@@ -273,7 +274,7 @@ export type Route = "eyes" | "skin" | "swallowed" | "inhaled";
 
 /** Latin words as whole words (Unicode-aware); Chinese, Japanese and Hindi as written. */
 const routeWords = (latin: string, other: string) =>
-  new RegExp(`(?<![\\p{L}])(?:${latin})(?![\\p{L}])|${other}`, "iu");
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${latin})(?![\\p{L}\\p{N}])|${other}`, "iu");
 
 const ROUTE_WORDS: Readonly<Record<Route, RegExp>> = {
   eyes: routeWords("eyes?|ogen|oog|yeux|œil|oeil|augen?|ojos?", "眼睛|眼里|目に|目を|आँख|आंख"),
@@ -282,7 +283,7 @@ const ROUTE_WORDS: Readonly<Record<Route, RegExp>> = {
     "皮肤|手上|碰到|皮膚|肌|手に|触っ|त्वचा|हाथ|छू",
   ),
   swallowed: routeWords(
-    "swallow\\p{L}*|drank|drink\\p{L}*|ate|eaten|mouth|ingest\\p{L}*|inslik\\p{L}*|ingeslikt|gedronken|mond|verschluck\\p{L}*|getrunken|geschluckt|mund|bouche|aval\\p{L}*|a bu|boca|trag\\p{L}*|beb[ií]\\p{L}*|ingiri\\p{L}*",
+    "swallow\\p{L}*|drank|drink\\p{L}*|ate|eaten|mouth|ingest\\p{L}*|inslik\\p{L}*|ingeslikt|gedronken|mond|verschluck\\p{L}*|getrunken|geschluckt|mund|bouche|aval\\p{L}*|a bu|boca|trag\\p{L}*|beb[ií]\\p{L}*|ingiri\\p{L}*|ing[ée]r\\p{L}*",
     "吞|喝了|吃了|嘴|飲み込|飲んだ|口に|निगल|पी लिया|मुँह",
   ),
   inhaled: routeWords(
@@ -292,6 +293,7 @@ const ROUTE_WORDS: Readonly<Record<Route, RegExp>> = {
 };
 
 export function routesIn(text: string): Route[] {
+  text = nfc(text);
   return (Object.keys(ROUTE_WORDS) as Route[]).filter((r) => ROUTE_WORDS[r].test(text));
 }
 
@@ -314,6 +316,7 @@ export function exposureAnswer(
   question = "",
   opts: { region?: "US" | "EU" | "other"; routes?: readonly Route[] } = {},
 ): ExposureAnswer {
+  question = nfc(question);
   const emergency: string[] = [WORDS.emergency];
   const region = product && !isVirtual(product) ? product.region : (opts.region ?? "other");
   if (region === "US" || opts.region === "US") emergency.push(WORDS.poisonControlUS);
