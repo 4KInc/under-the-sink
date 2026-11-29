@@ -817,6 +817,20 @@ for (const q of [
   "can I use the orange hand soap with the bleach gel?",
 ])
   composeInputs.push({ q, shelf: "SOAPS", model: null, source: null });
+// Selected products settle a name the words can't tell apart ("the hand soap" with two soaps).
+for (const q of [
+  "can I use the bleach gel and the hand soap together?",
+  "mag ik de handzeep met de bleekgel gebruiken?",
+  "my kid got hand soap in her eyes",
+  "how much hand soap should I use?",
+])
+  for (const selected of [
+    ["x-soap-orange"],
+    ["x-soap-refill"],
+    ["x-soap-orange", "x-soap-refill"],
+    ["nl-bleach-gel"],
+  ])
+    composeInputs.push({ q, shelf: "SOAPS", model: null, source: null, selected });
 for (const q of [
   "can I use the bleach and the toilet cleaner together?",
   "¿Puedo mezclar la lejía con ácido?",
@@ -832,7 +846,13 @@ for (const c of composeInputs) {
   const k = JSON.stringify(c);
   if (seenCompose.has(k)) continue;
   seenCompose.add(k);
-  const answer = core.composeAnswer(c.q, shelfOf(c.shelf), c.model, c.source ?? undefined);
+  const answer = core.composeAnswer(
+    c.q,
+    shelfOf(c.shelf),
+    c.model,
+    c.source ?? undefined,
+    c.selected ?? [],
+  );
   composed.push({ c, answer });
   add("composeAnswer", c, { answer, shownText: core.shownText(answer) });
 }

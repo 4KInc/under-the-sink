@@ -23,7 +23,7 @@ interface Services {
     /** The phone's languages (best first), for the first answer language. */
     val languages: List<String>
     fun samples(): List<SampleShelf>
-    suspend fun ask(question: String, shelf: List<LabelRecord>): AskResult
+    suspend fun ask(question: String, shelf: List<LabelRecord>, selected: List<String> = emptyList()): AskResult
     /** Front + back photos (JPEG, already downscaled) → the raw label JSON. Throws [ScanError]. */
     suspend fun scan(photos: List<ByteArray>): JsonElement
 }

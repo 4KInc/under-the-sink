@@ -64,8 +64,8 @@ class RealServices(private val app: SinkApp, override val speaker: Speaker) : Se
         override suspend fun cloudEnabled() = app.remote.cloudEnabled()
     }
 
-    override suspend fun ask(question: String, shelf: List<LabelRecord>): AskResult {
-        val r = askSink(question, shelf, env)
+    override suspend fun ask(question: String, shelf: List<LabelRecord>, selected: List<String>): AskResult {
+        val r = askSink(question, shelf, env, selected = selected)
         Log.i(TAG, "ASK path=${r.path} ranOn=${r.ranOn} ms=${r.latencyMs} problem=${r.modelProblem}")
         return r
     }

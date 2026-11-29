@@ -329,6 +329,8 @@ fun composeAnswer(
     shelf: List<LabelRecord>,
     model: ModelUnderstanding?,
     source: String? = "on_device",
+    /** Shelf ids the person selected before asking. They settle a name the words can't. */
+    selected: List<String> = emptyList(),
 ): AskAnswer {
     @Suppress("NAME_SHADOWING") val question = nfc(question)
     // Defence in depth (port of ask.ts): the model's output is checked here too, not only by
@@ -354,8 +356,15 @@ fun composeAnswer(
     val byId = HashMap<String, LabelRecord>()
     for (r in shelf) byId[r.id] = r
     fun recs(ids: List<String>) = ids.mapNotNull { byId[it] }
-    val named = recs(words.products)
-    val modelPicked = recs(m?.products ?: emptyList())
+    // Products the person selected settle a name the words can't tell apart ("the hand soap" with
+    // two on the shelf): the group's other candidates drop out. A selection never adds a product, and
+    // a group with nothing selected is left as it is (every candidate checked).
+    val sel = selected.toSet()
+    val allTies = resolveProducts(question, shelf).ambiguous
+    val notMeant = allTies.filter { g -> g.any { it.id in sel } }.flatten().map { it.id }.filter { it !in sel }.toSet()
+    fun meant(rs: List<LabelRecord>) = rs.filter { it.id !in notMeant }
+    val named = meant(recs(words.products))
+    val modelPicked = meant(recs(m?.products ?: emptyList()))
 
     fun withVirtual(real: List<LabelRecord>, chems: List<String>): List<LabelRecord> {
         val have = real.flatMap { kindsOf(it) }.toSet()
@@ -363,7 +372,7 @@ fun composeAnswer(
         return real + v
     }
     val union = uniqById(modelPicked + named)
-    val ties = resolveProducts(question, shelf).ambiguous
+    val ties = allTies.map { meant(it) }.filter { it.size > 1 }
     val refs = named.size - ties.sumOf { it.size - 1 } + words.chemicals.size
     val mixBase = if (refs >= 2) named else union
     val modelChems = if (mixBase.size < 2 && (m?.chemicals?.size ?: 0) <= MAX_MODEL_CHEMICALS) m?.chemicals ?: emptyList() else emptyList()

@@ -170,7 +170,7 @@ fun AskScreen(
                     val pairs = shelf.map { it.language.lowercase().split('-', '_').first() to answerLang }.filter { it.first != it.second }.toSet()
                     scope.launch { runCatching { t.prepare(pairs) } }
                 }
-                val raw = services.ask(question, shelf).answer
+                val raw = services.ask(question, shelf, selected.toList()).answer
                 val byName = shelf.associate { it.name to nameIn(it, answerLang) }
                 val answer = localizeAnswer(raw, answerLang, byName).answer
                 answers.add(0, Asked(answer, selected, earlierLabel(answer, namesIn(answerLang)), ++nextKey))

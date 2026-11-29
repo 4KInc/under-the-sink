@@ -16,7 +16,16 @@ import {
   fill,
   type ModelUnderstanding,
 } from "../src/index.js";
-import { ALL, bleach, descaler, NL_SHELF, US_SHELF } from "./fixtures.js";
+import {
+  ALL,
+  bleach,
+  bleachGel,
+  descaler,
+  dishNL,
+  handSoapUnknown,
+  NL_SHELF,
+  US_SHELF,
+} from "./fixtures.js";
 
 const find = <K extends AskSection["kind"]>(
   a: { sections: AskSection[] },
@@ -413,5 +422,43 @@ describe("fill uses own keys only", () => {
   });
   it("an own key of that name still fills", () => {
     expect(fill("{constructor}", { constructor: "c" })).toBe("c");
+  });
+});
+
+describe("selected products settle a name the words can't tell apart", () => {
+  // Two hand soaps: "the hand soap" could be either, so with nothing selected both are checked.
+  const refill = { ...dishNL, id: "soap-refill", name: "hand soap" };
+  const orange = { ...handSoapUnknown, id: "soap-orange", name: "liquid hand soap" };
+  const shelf = [bleachGel, refill, orange];
+  const q = "Can I use the bleach gel and the hand soap together?";
+
+  it("nothing selected: every candidate is checked", () => {
+    expect(composeAnswer(q, shelf, null).productIds.sort()).toEqual(
+      [bleachGel.id, refill.id, orange.id].sort(),
+    );
+  });
+  it("the selected soap is the one meant; the other drops out", () => {
+    const a = composeAnswer(q, shelf, null, undefined, [bleachGel.id, orange.id]);
+    expect(a.productIds.sort()).toEqual([bleachGel.id, orange.id].sort());
+    const mix = a.sections.find((s) => s.kind === "mix");
+    expect(mix && "headline" in mix ? mix.headline : "").toBe(WORDS.dontMix);
+  });
+  it("a selection never adds a product and leaves other groups alone", () => {
+    const a = composeAnswer(q, shelf, null, undefined, [bleachGel.id]);
+    expect(a.productIds.sort()).toEqual([bleachGel.id, refill.id, orange.id].sort());
+    const b = composeAnswer(
+      "Can I use the bleach gel and the hand soap together?",
+      shelf,
+      null,
+      undefined,
+      [descaler.id],
+    );
+    expect(b.productIds).not.toContain(descaler.id);
+  });
+  it("first aid narrows the same way", () => {
+    const a = composeAnswer("my kid got hand soap in her eyes", shelf, null, undefined, [
+      refill.id,
+    ]);
+    expect(a.productIds).toEqual([refill.id]);
   });
 });

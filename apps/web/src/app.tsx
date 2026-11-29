@@ -35,7 +35,11 @@ export interface DeviceLike {
 }
 
 export interface Services {
-  ask(question: string, shelf: readonly LabelRecord[]): Promise<AskResult>;
+  ask(
+    question: string,
+    shelf: readonly LabelRecord[],
+    selected?: readonly string[],
+  ): Promise<AskResult>;
   scan(photos: readonly Blob[], id: string): Promise<ScannedLabel>;
   device: DeviceLike;
   loadSamples(): Promise<unknown>;
@@ -162,7 +166,7 @@ export function App({ services }: { services: Services }) {
       onDownload={() => void services.device.download()}
       onClearSelection={() => setSelected([])}
       speak={services.voice ? (parts) => services.voice?.speak(parts) : null}
-      ask={async (q) => (await services.ask(q, shelf)).answer}
+      ask={async (q) => (await services.ask(q, shelf, selected)).answer}
       lang={lang}
       onLang={setLang}
       detect={services.detect ?? null}

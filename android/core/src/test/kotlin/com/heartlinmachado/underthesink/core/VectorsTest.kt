@@ -247,7 +247,8 @@ class VectorsTest {
     fun compose() {
         check("composeAnswer") { input ->
             val o = input.jsonObject
-            val a = composeAnswer(s(o["q"])!!, shelf(o["shelf"]), model(o["model"]), s(o["source"]))
+            val selected = o["selected"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
+            val a = composeAnswer(s(o["q"])!!, shelf(o["shelf"]), model(o["model"]), s(o["source"]), selected)
             val json = a.toJson()
             assertTrue(JsonUtil.same(json, AskAnswer.fromJson(json).toJson()), "answer JSON round trip")
             JsonUtil.obj("answer" to json, "shownText" to jl(shownText(a)))

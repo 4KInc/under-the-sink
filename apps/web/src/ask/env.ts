@@ -23,13 +23,13 @@ export function createServices(): Services {
   return {
     // Wait for Chrome's availability check and the model loading (warm-up), so the first question
     // goes to the device instead of the cloud while the device is still getting ready.
-    ask: async (q: string, shelf: readonly LabelRecord[]) => {
-      if (isFirstAid(q)) return askSink(q, shelf, env);
+    ask: async (q: string, shelf: readonly LabelRecord[], selected: readonly string[] = []) => {
+      if (isFirstAid(q)) return askSink(q, shelf, env, {}, selected);
       if (device.current.kind === "checking") await device.refresh().catch(() => undefined);
       // Still loading the on-device model (first time only): answer now from plain code, the same
       // safety core, instead of making the person wait ~10 s.
-      if (device.current.kind === "warming") return plainAnswer(q, shelf, "warming");
-      const r = await askSink(q, shelf, env);
+      if (device.current.kind === "warming") return plainAnswer(q, shelf, "warming", selected);
+      const r = await askSink(q, shelf, env, {}, selected);
       // Local console only (no analytics): say why an answer didn't come from the device.
       if (r.path !== "device")
         console.warn(

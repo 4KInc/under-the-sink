@@ -63,9 +63,10 @@ export function plainAnswer(
   question: string,
   shelf: readonly LabelRecord[],
   path: "first-aid" | "warming",
+  selected: readonly string[] = [],
 ): AskResult {
   return {
-    answer: composeAnswer(question, shelf, null, "on_device"),
+    answer: composeAnswer(question, shelf, null, "on_device", selected),
     path,
     latencyMs: 0,
     ranOn: "none",
@@ -133,11 +134,13 @@ export async function askSink(
   shelf: readonly LabelRecord[],
   env: AskEnv,
   limits: { deviceMs?: number; cloudMs?: number; now?: () => number } = {},
+  /** Shelf ids the person selected: they settle a name the words can't tell apart. */
+  selected: readonly string[] = [],
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
   // First aid never waits for a model: the emergency line, the named products' printed first aid
   // (or "Which product was it?") all come from plain code.
-  if (isFirstAid(question)) return plainAnswer(question, shelf, "first-aid");
+  if (isFirstAid(question)) return plainAnswer(question, shelf, "first-aid", selected);
   const prompt = askPrompt(question, shelf);
   const schema = askSchema(shelf);
   const t0 = now();
@@ -201,7 +204,7 @@ export async function askSink(
     console.warn(`[sink] ask: keyword fallback (${problem}${detail ? `: ${detail}` : ""})`);
   const source = path === "cloud" || path === "cloud-after-stall" ? "in_cloud" : "on_device";
   return {
-    answer: composeAnswer(question, shelf, model, source),
+    answer: composeAnswer(question, shelf, model, source, selected),
     path,
     latencyMs,
     ranOn: model && result ? result.ranOn : "none",

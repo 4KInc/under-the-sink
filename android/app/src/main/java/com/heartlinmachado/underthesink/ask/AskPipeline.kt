@@ -77,10 +77,12 @@ suspend fun askSink(
     env: AskEnv,
     deviceMs: Long = DEVICE_CALL_MS,
     cloudMs: Long = CLOUD_CALL_MS,
+    /** Shelf ids the person selected: they settle a name the words can't tell apart. */
+    selected: List<String> = emptyList(),
 ): AskResult {
     // First aid never waits for a model: the emergency line and the printed first aid come from code.
     if (isFirstAid(question)) {
-        return AskResult(composeAnswer(question, shelf, null, "on_device"), AskPath.FIRST_AID, 0, null, null, null)
+        return AskResult(composeAnswer(question, shelf, null, "on_device", selected), AskPath.FIRST_AID, 0, null, null, null)
     }
     val prompt = askPrompt(question, shelf)
     val schema = askSchema(shelf)
@@ -124,5 +126,5 @@ suspend fun askSink(
     if (model == null) path = AskPath.CORE_ONLY else problem = null
     if (problem != null) Log.w(TAG, "ask: keyword fallback ($problem)")
     val ranOn = if (model != null) reply?.ranOn else null
-    return AskResult(composeAnswer(question, shelf, model, sourceFor(ranOn)), path, latencyMs, ranOn, problem, model)
+    return AskResult(composeAnswer(question, shelf, model, sourceFor(ranOn), selected), path, latencyMs, ranOn, problem, model)
 }

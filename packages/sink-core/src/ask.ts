@@ -407,6 +407,8 @@ export function composeAnswer(
   shelf: readonly LabelRecord[],
   modelOut: ModelUnderstanding | null,
   inferenceSource?: string,
+  /** Shelf ids the person selected before asking. They settle a name the words can't. */
+  selected: readonly string[] = [],
 ): AskAnswer {
   question = nfc(question);
   // Defence in depth: the model's output is checked here too, not only by callers. Anything
@@ -437,8 +439,21 @@ export function composeAnswer(
   const byId = new Map(shelf.map((r) => [r.id, r]));
   const recs = (ids: readonly string[]) =>
     ids.map((id) => byId.get(id)).filter((r): r is LabelRecord => r !== undefined);
-  const named = recs(words.products);
-  const modelPicked = recs(model?.products ?? []);
+  // Products the person selected settle a name the words can't tell apart ("the hand soap" with
+  // two on the shelf): the group's other candidates drop out. A selection never adds a product, and
+  // a group with nothing selected is left as it is (every candidate checked).
+  const sel = new Set(selected);
+  const allTies = resolveProducts(question, shelf).ambiguous;
+  const notMeant = new Set(
+    allTies
+      .filter((g) => g.some((r) => sel.has(r.id)))
+      .flat()
+      .filter((r) => !sel.has(r.id))
+      .map((r) => r.id),
+  );
+  const meant = (rs: LabelRecord[]) => rs.filter((r) => !notMeant.has(r.id));
+  const named = meant(recs(words.products));
+  const modelPicked = meant(recs(model?.products ?? []));
 
   // Chemicals named but not among the chosen products' kinds join as virtual products.
   const withVirtual = (real: LabelRecord[], chems: readonly Chemical[]) => {
@@ -452,7 +467,7 @@ export function composeAnswer(
   // The person's own words win: two or more products named → exactly those are checked; the
   // model's pick only fills in when fewer are named ("the spray for the windows and the bleach").
   // Two "disinfecting wipes" the words can't tell apart are one thing the person named, not two.
-  const ties = resolveProducts(question, shelf).ambiguous;
+  const ties = allTies.map((g) => meant(g)).filter((g) => g.length > 1);
   // A chemical the words name ("rubbing alcohol") is a thing named too.
   const refs = named.length - ties.reduce((n, g) => n + g.length - 1, 0) + words.chemicals.length;
   const mixBase = refs >= 2 ? named : union;

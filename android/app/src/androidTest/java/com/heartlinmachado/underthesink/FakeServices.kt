@@ -81,7 +81,7 @@ class FakeServices(
         SampleShelf("nl", "Dutch sample shelf", TestShelf.NL.map(::item)),
     )
 
-    override suspend fun ask(question: String, shelf: List<LabelRecord>): AskResult {
+    override suspend fun ask(question: String, shelf: List<LabelRecord>, selected: List<String>): AskResult {
         val reply = understanding
         val env = object : AskEnv {
             override val deviceCall = AskCall { _, _, _ -> CallReply(reply ?: "{}", ranOn ?: RanOn.DEVICE, 5) }
@@ -90,7 +90,7 @@ class FakeServices(
             override fun online() = false
             override suspend fun cloudEnabled() = false
         }
-        return askSink(question, shelf, env)
+        return askSink(question, shelf, env, selected = selected)
     }
 
     override suspend fun scan(photos: List<ByteArray>): JsonElement {
