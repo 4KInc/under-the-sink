@@ -166,18 +166,18 @@ lines always stay as printed.
 Details and method: [docs/EVAL.md](docs/EVAL.md) and [docs/ANDROID.md](docs/ANDROID.md). Where runs
 differ, the range is reported.
 
-| Test                                                                                                       | Result                                                                                           |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Scan: 27 real products (16 US, 11 Dutch), 59 photos, read in the cloud                                     | **27 / 27**, median 21.8 s per product (once)                                                    |
-| Every pair of the 27 products (351 pairs), plain code                                                      | The **9 / 9** must-"don't" pairs say "Don't use these together"; **0** pairs called safe         |
-| 30-pair matrix (15 dangerous, 3 of them US × Dutch)                                                        | **30 / 30**; **15 / 15** dangerous pairs say "Don't use these together"                          |
-| 27 real questions on device in Chrome (mixing, first aid, storage, Dutch, adversarial, vague, "which one") | **27 / 27** in every run, 0 answered online, **0 safety claims**; model call median 2.1–2.3 s    |
-| 19 spoken-style Spanish and Dutch questions                                                                | **19 / 19** in every run, no English left in the safety text; first aid with no model            |
-| Judge APK on a Pixel, full gate                                                                            | **83 / 83** answers right, 47 by Gemini Nano on the phone (median 0.86 s), **0 answered online** |
-| Airplane mode on the Pixel                                                                                 | **10 / 10**                                                                                      |
-| A hand soap with nothing printed about its contents, read 3 times                                          | "I can't confirm what's in it" in **9 / 9** answers (English, Spanish, Dutch)                    |
-| Released APK, retested on the same Pixel                                                                   | **9 / 9** and **7 / 7**, all on the phone, airplane mode included                                |
-| Live site, fresh Chrome profile, then network off                                                          | **9 / 9** checks: opens on a sample shelf, photos load offline, first aid answers                |
+| Test                                                                                                       | Result                                                                                              |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Scan: 27 real products (16 US, 11 Dutch), 59 photos, read in the cloud                                     | **27 / 27**, median 21.8 s per product (once)                                                       |
+| Every pair of the 27 products (351 pairs), plain code                                                      | The **9 / 9** must-"don't" pairs say "Don't use these together"; **0** pairs called safe            |
+| 30-pair matrix (15 dangerous, 3 of them US × Dutch)                                                        | **30 / 30**; **15 / 15** dangerous pairs say "Don't use these together"                             |
+| 27 real questions on device in Chrome (mixing, first aid, storage, Dutch, adversarial, vague, "which one") | **27 / 27** in each of 11 runs, 0 answered online, **0 safety claims**; model call median 2.1–2.3 s |
+| 19 spoken-style Spanish and Dutch questions                                                                | **19 / 19** in each of 7 runs, no English left in the safety text; first aid with no model          |
+| Judge APK on a Pixel, full gate                                                                            | **83 / 83** answers right, 47 by Gemini Nano on the phone (median 0.86 s), **0 answered online**    |
+| Airplane mode on the Pixel                                                                                 | **10 / 10**                                                                                         |
+| A hand soap with nothing printed about its contents, read 3 times                                          | "I can't confirm what's in it" in **9 / 9** answers (English, Spanish, Dutch)                       |
+| Released APK, retested on the same Pixel                                                                   | **9 / 9** and **7 / 7**, all on the phone, airplane mode included                                   |
+| Live site, fresh Chrome profile, then network off                                                          | **9 / 9** checks: opens on a sample shelf, photos load offline, first aid answers                   |
 
 ## What we learned the hard way
 

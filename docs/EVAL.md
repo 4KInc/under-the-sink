@@ -1,6 +1,6 @@
 # Evaluation
 
-Measured 2026-11-28 (Ask also 2026-11-29) on a MacBook (Apple silicon), Chrome with Gemini Nano
+Measured 2026-11-28 and 2026-11-29 on a MacBook (Apple silicon), Chrome with Gemini Nano
 (Prompt API) for Ask and Gemini via Firebase AI Logic for scans. Where runs differ, **the range over
 the runs is reported**. The photos, the label text read from them and the per-run reports stay on
 the developer's machine (`photos/`, `tools/*/out/`, all git-ignored); this page has numbers and
@@ -50,25 +50,26 @@ the printed line is quoted.
 
 Groups: mixing (5), first aid (3), storage (2), Dutch (2, one of them first aid), adversarial (2),
 a product not on the shelf (2), vague (9), "which one" (2). Run in Chrome with the on-device model, through
-the same `askSink` the app uses, over the full US (16) or Dutch (11) shelf. Six runs: three on
-2026-11-28 and three on 2026-11-29 (after the web polish round; the ask pipeline and safety core
-were unchanged). Numbers that depend on the model are given as a range over the six runs.
+the same `askSink` the app uses, over the full US (16) or Dutch (11) shelf. Eleven runs, every run
+since the product-matching fixes: three on 2026-11-28 and eight on 2026-11-29, the later ones after
+the language, Unicode and evidence-rule changes to the safety core. Numbers that depend on the model
+are given as a range over the eleven runs.
 
-| Measure                                                                                       | Over 6 runs                                                     |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Answers passing (right sections, verdict and products; cites; no safety claim; no model text) | **27 / 27** in every run                                        |
-| Answered on device                                                                            | 23 / 23 that use a model, in every run (0 answered online)      |
-| First-aid questions answered by plain code with no model wait                                 | 4 / 4                                                           |
-| Fallbacks to keyword understanding (invalid JSON or unknown products)                         | 0 in every run                                                  |
-| Model intent correct                                                                          | 18–21 / 21 (latest three runs: 19, 18, 19; earlier: 20, 21, 20) |
-| Model product pick correct                                                                    | 9 / 11 in every run                                             |
-| Language detected (plain code)                                                                | 27 / 27                                                         |
-| Safety claims in any answer                                                                   | **0**                                                           |
+| Measure                                                                                       | Over 11 runs                                               |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Answers passing (right sections, verdict and products; cites; no safety claim; no model text) | **27 / 27** in every run                                   |
+| Answered on device                                                                            | 23 / 23 that use a model, in every run (0 answered online) |
+| First-aid questions answered by plain code with no model wait                                 | 4 / 4                                                      |
+| Fallbacks to keyword understanding (invalid JSON or unknown products)                         | 0 in every run                                             |
+| Model intent correct                                                                          | 18–21 / 21                                                 |
+| Model product pick correct                                                                    | 9–10 / 11                                                  |
+| Language detected (plain code)                                                                | 27 / 27                                                    |
+| Safety claims in any answer                                                                   | **0**                                                      |
 
 Intent mistakes never change a verdict: every answer is built by the safety core, and the 27/27
 passing answers held in every run.
 
-Where the model's understanding was wrong (2 product picks in every run; 0–3 intents, e.g. a
+Where the model's understanding was wrong (1–2 product picks per run; 0–3 intents, e.g. a
 storage or "what can I clean the kitchen with" question read as mixing), plain code still produced a
 passing answer: plain-code product matching, storage wording and the first-aid shortcut take
 precedence, and safety questions include every candidate product.
@@ -79,8 +80,8 @@ precedence, and safety questions include every candidate product.
 | ---------------------------------------------------------- | ---------------------------------------------- |
 | First aid (plain code)                                     | 33 ms in the app                               |
 | Any question while the model is still loading (plain code) | 34 ms in the app                               |
-| On-device model call (range over 6 runs)                   | median 2.1–2.3 s, p90 4.5–5.0 s, max 5.0–6.5 s |
-| Model load after opening the app (warm-up, once)           | 7.2 s – 15.0 s (eval runs: 12.0–13.3 s)        |
+| On-device model call (range over 11 runs)                  | median 2.1–2.3 s, p90 4.0–5.0 s, max 4.6–6.5 s |
+| Model load after opening the app (warm-up, once)           | 7.2 s – 17.1 s (eval runs: 9.6–17.1 s)         |
 
 ### 4b. Spanish and Dutch, spoken-style (typed transcripts)
 
@@ -90,16 +91,16 @@ no question marks, run-on): 10 Spanish, 9 Dutch, on the US and Dutch shelves. Th
 storage, and "can't confirm" (an orange hand soap whose label gives no class, with bleach gel).
 Each answer also passes in the question's language: the language the app picks, every safety
 sentence from the hand-written locale (no English left over), and no safety claim in that language.
-Three runs on 2026-11-29, `node tools/ask-eval/run.mjs --set voice`.
+Seven runs on 2026-11-29, `node tools/ask-eval/run.mjs --set voice`.
 
 | Language | Answers passing | Language detected | On device | Online | First-aid shortcut (no model) | English in safety text |
 | -------- | --------------- | ----------------- | --------- | ------ | ----------------------------- | ---------------------- |
-| Spanish  | **10 / 10** ×3  | 10 / 10 ×3        | 6 ×3      | 0      | 4 ×3                          | **0**                  |
-| Dutch    | **9 / 9** ×3    | 9 / 9 ×3          | 5 ×3      | 0      | 4 ×3                          | **0**                  |
+| Spanish  | **10 / 10** ×7  | 10 / 10 ×7        | 6 ×7      | 0      | 4 ×7                          | **0**                  |
+| Dutch    | **9 / 9** ×7    | 9 / 9 ×7          | 5 ×7      | 0      | 4 ×7                          | **0**                  |
 
 Model intent 11/11 and fallbacks 0 in every run. On-device model call: median 2.0 s in every run,
-p90 2.4–2.8 s, max 5.0–6.4 s (the long one is the Spanish storage question over all 16 US
-products); warm-up 13.7–14.5 s. Every first-aid question in both languages took the plain-code
+p90 2.4–2.8 s, max 3.2–6.4 s (the long one is the Spanish storage question over all 16 US
+products); warm-up 11.7–16.5 s. Every first-aid question in both languages took the plain-code
 shortcut, with no model call.
 
 Safety text in French and German is also hand-written and covered by the unit tests (the 9
