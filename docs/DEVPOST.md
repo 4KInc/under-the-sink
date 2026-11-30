@@ -242,8 +242,10 @@ Web, no setup (any modern browser)
 
 1. Open https://under-the-sink.web.app. Chrome offers to install it (the install icon in the
    address bar, or "Add to Home screen" on Android); it works without installing too.
-2. Press Try a sample shelf, then Dutch sample shelf. Five real products appear with their photos
-   and hazard badges ("Gevaar" as printed, with your language's word underneath).
+2. The US sample shelf is already loaded on your first visit (the Dutch one, if your browser is
+   set to Dutch). Open Samples in the header and choose Dutch sample shelf. Five real products
+   appear with their photos and hazard badges ("Gevaar" as printed, with your language's word
+   underneath).
 3. Press Ask about your shelf, type Mag ik bleek en ontkalker samen gebruiken? and press Ask. The
    answer: "Gebruik deze niet samen" ("Don't use these together"), the reason (chlorine gas), and
    the descaler's printed warning with the label photo beside it. Tap the photo to read the whole
