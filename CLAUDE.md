@@ -71,7 +71,7 @@ any language, offline."** A second #BuildHybridAI 2026 entry, built alongside Pa
 | `apps/web`           | Vite + Preact + TS web app, Firebase bootstrap, App Check, AI wrapper |
 | `firebase/`          | `firebase.json` (Hosting site `under-the-sink` only)                  |
 | `photos/`            | Git-ignored product photos (`us/`, `nl/`)                             |
-| `docs/`              | EVAL.md, DEVPOST.md, SHOT-LIST.md                                     |
+| `docs/`              | EVAL.md, ANDROID.md, SHOT-LIST.md (DEVPOST.md is local, git-ignored)  |
 
 ## Commands
 

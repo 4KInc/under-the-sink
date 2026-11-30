@@ -53,3 +53,6 @@ android/*.jks
 android/keystore.properties
 android/appcheck-debug-token*
 android/app/src/main/assets/samples/
+
+# Devpost form text: kept local only
+docs/DEVPOST.md
