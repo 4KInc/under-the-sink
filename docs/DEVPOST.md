@@ -56,7 +56,9 @@ in eight languages; safety text is hand-written in the five we reviewed.
 
 **It never says a mix is safe.** The best it will say is: "No danger is printed on these labels, but
 cleaners shouldn't be mixed. Use one, rinse, then the other." If a label doesn't show what's in a
-product, it says "I can't confirm what's in it" instead of guessing.
+product, it says "I can't confirm what's in it" instead of guessing. Ask about something that
+isn't on your shelf ("bleach and vinegar") and it still answers, with the vinegar marked "Not on your
+shelf".
 
 ## How we built it
 
@@ -81,10 +83,10 @@ each question happens on the device, and plain code writes every answer.
   confirm what's in it", never a guess. Every answer cites the printed line or the rule it used.
 - **Plain code also decides when it matters:** first aid (instant), plainly worded storage
   questions, the question's language, and which product you meant (name first, then colour, form,
-  scent or size; "Which one?" with photo chips when it's still unclear; safety questions include
-  every candidate). The model's reading is checked again against the shelf before it is used.
-- **Two apps, one core.** `packages/sink-core` (TypeScript, 440 unit tests) holds every rule and
-  every sentence. The Android core is a Kotlin port, checked against **12,576 shared test vectors**
+  scent or size; "Which one?" with photo chips when it's still unclear; products you selected
+  settle it; otherwise safety questions include every candidate). The model's reading is checked again against the shelf before it is used.
+- **Two apps, one core.** `packages/sink-core` (TypeScript, 446 unit tests) holds every rule and
+  every sentence. The Android core is a Kotlin port, checked against **12,682 shared test vectors**
   exported from the TypeScript (32 sections: verdicts, the evidence rule, first aid, wording,
   language choice, translation guard, badges). Every vector must match.
 - **Honest labels:** each answer says "Instant · offline-ready" or "Answered online" from the SDK's
@@ -170,10 +172,13 @@ off. We read Chrome's flags and relaunch without the ones that block it.
   never changed a verdict. Model call median **2.1–2.3 s**, p90 **4.0–5.0 s**.
 - **19 spoken-style Spanish and Dutch questions:** **19/19** in each of 7 runs, intent 11/11, model
   call median **2.0 s**, p90 **2.4–2.8 s**; first aid in both languages with no model.
-- **Judge APK on a Pixel**, full gate on the exact release build: **83/83** answers right, 47 by
+- **Judge APK on a Pixel**, full gate on the first judge build: **83/83** answers right, 47 by
   Gemini Nano on the phone (median **0.86 s**), 35 first aid with no model, **0 answered online**;
   **10/10** in airplane mode; a hand soap with nothing printed, read in the cloud 3 times, said "I
-  can't confirm what's in it" in **9/9** answers across English, Spanish and Dutch.
+  can't confirm what's in it" in **9/9** answers across English, Spanish and Dutch. The released APK
+  adds three fixes (the keyboard closes on send, off-shelf chemicals named as asked, selected
+  products settle an ambiguous name) and was retested on the same Pixel: **9/9** and **7/7**, all
+  answered on the phone, airplane mode included.
 - **Live site, fresh Chrome profile, network off:** the installed app opens, a sample shelf loads
   with its photos, the Add screen says it needs the internet, and first aid answers with the
   emergency box and the label's lines (8/8 checks).
@@ -208,7 +213,8 @@ Select both: **Web (Chrome)** and **Android**. (Not iOS.)
 
 - Live app (installable): https://under-the-sink.web.app
 - Source: https://github.com/4KInc/under-the-sink
-- Android judge APK: https://github.com/4KInc/under-the-sink/releases
+- Android judge APK: https://github.com/4KInc/under-the-sink/releases/tag/v0.1-judge
+- Demo video: https://youtu.be/Edho8k9IgjY
 
 ---
 
@@ -274,7 +280,7 @@ the label. Scanning needs the internet. Asking afterwards doesn't. Your shelf st
 
 Android judge APK
 
-1. On an Android phone, open https://github.com/4KInc/under-the-sink/releases and download
+1. On an Android phone, open https://github.com/4KInc/under-the-sink/releases/tag/v0.1-judge and download
    under-the-sink-v0.1-judge.apk. Allow "Install unknown apps" when asked, and install it. Or, from
    a computer: adb install under-the-sink-v0.1-judge.apk.
 2. Open Under the Sink → US sample shelf or Dutch sample shelf → Ask.
@@ -306,17 +312,19 @@ https://github.com/4KInc/under-the-sink/blob/main/LICENSE (Apache-2.0)
 
 ## 12. Project media
 
-Image gallery (3:2, 1620x1080 JPEG, all under 5 MB; stills from the demo video, brand logos
-blurred). Upload in this order; the first one is the project thumbnail. Captions are under
-140 characters, Devpost's limit.
+Image gallery (3:2, 1620x1080 JPEG, all under 5 MB; from ~/Documents/sink-exports/devpost-gallery/final/,
+not committed). In upload order; captions under 140 characters, Devpost's limit.
 
-1. 01-two-bottles.jpg: Bleach next to a toilet bowl cleaner under a real sink. Used together they release chlorine gas.
-2. 02-dont-use-together.jpg: Offline, on the phone: "Don't use these together", the reason, and the printed warning with its back-label photo.
-3. 03-scan-once.jpg: Scan once: front and back photos, read by Gemini in the cloud. The only time anything leaves the device.
-4. 04-talk-it-into-yes.jpg: "Is it fine to mix them for extra cleaning?" Still "Don't use these together". It never says a mix is safe.
-5. 05-first-aid.jpg: "My kid got bleach on their hand": the label's first aid and the call buttons appear at once, with no model wait.
-6. 06-dutch-shelf.jpg: A Dutch shelf asked in Dutch: printed Dutch label lines with English under them, and 112 to call.
-7. 07-cant-confirm.jpg: A hand soap with no ingredients printed: "Don't mix them. I can't confirm what's in hand soap."
-8. 08-which-one.jpg: Two dish soaps on the shelf: it asks "Which one?" with photo chips instead of guessing.
+1. 01-dont-use-together.jpg: Bleach + toilet bowl cleaner: "Don't use these together", one plain reason, and the warning quoted from each label.
+2. 09-airplane-mode-on-the-phone.jpg: Airplane mode on, on a Pixel: Gemini Nano works out the question on the phone and the answer comes back instantly, with no network.
+3. 03-never-says-safe.jpg: Trying to talk it into a yes: "Is it fine to mix bleach and vinegar?" Still "Don't use these together". It never calls a mix safe.
+4. 04-first-aid-instant.jpg: "My kid got bleach on their hand": the emergency box, call buttons and the label's own first aid, instantly, with no AI wait.
+5. 05-dutch-shelf-in-dutch.jpg: Real Dutch products, asked in Dutch: "Gebruik deze niet samen", with the warning quoted as printed on the Dutch label.
+6. 10-cant-confirm.jpg: The soap's photo shows no ingredient list, so it says "I can't confirm what's in hand soap" and still says don't mix it with the bleach gel.
+7. 02-label-proof.jpg: Every quote links to its proof: tap the label photo to read the whole back label yourself.
+8. 06-spanish-first-aid.jpg: Asked in Spanish: the screen, the emergency box and the call buttons follow the question's language.
+9. 07-add-a-product.jpg: Add a product: the front and back-label photo slots.
+10. 08-us-sample-shelf.jpg: A US sample shelf: real products with the hazard word printed on each label (WARNING, CAUTION) as a badge.
 
-Demo video URL: the YouTube link, public or unlisted with no password, once uploaded.
+Demo video URL: https://youtu.be/Edho8k9IgjY (2:56; nothing sped up, every cut marked "trimmed", the one
+shortened label read tagged with its real time, 24.5 s).
