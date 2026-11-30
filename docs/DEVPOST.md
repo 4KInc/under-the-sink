@@ -179,9 +179,9 @@ off. We read Chrome's flags and relaunch without the ones that block it.
   adds three fixes (the keyboard closes on send, off-shelf chemicals named as asked, selected
   products settle an ambiguous name) and was retested on the same Pixel: **9/9** and **7/7**, all
   answered on the phone, airplane mode included.
-- **Live site, fresh Chrome profile, network off:** the installed app opens, a sample shelf loads
-  with its photos, the Add screen says it needs the internet, and first aid answers with the
-  emergency box and the label's lines (8/8 checks).
+- **Live site, fresh Chrome profile:** a first visit opens on the US sample shelf by itself; then,
+  network off, the installed app opens with that shelf and its photos, the Add screen says it needs
+  the internet, and first aid answers with the emergency box and the label's lines (9/9 checks).
 
 ## What we learned
 
