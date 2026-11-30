@@ -74,9 +74,8 @@ describe("App", () => {
         ],
       },
     ];
+    // A first visit opens on the US sample shelf by itself.
     const { container } = render(<App services={services({ loadSamples: async () => raw })} />);
-    fireEvent.click(screen.getByRole("button", { name: "Try a sample shelf" }));
-    fireEvent.click(await screen.findByRole("button", { name: "US sample shelf" }));
     await screen.findByText("Your cleaning shelf");
     expect(container.querySelector(".tile-photo img")?.getAttribute("src")).toBe(
       "/samples/s1-front.jpg",
@@ -87,6 +86,42 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Dutch sample shelf" }));
     await screen.findByRole("button", { name: "More for ontkalker" });
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("first visit: a sample shelf loads by itself, Dutch for a Dutch browser; never again after", async () => {
+    const raw = [
+      {
+        id: "us",
+        name: "US sample shelf",
+        items: [
+          {
+            id: "s1",
+            raw: { name: "bleach", hazardClasses: ["hypochlorite"] },
+            front: null,
+            backs: [],
+          },
+        ],
+      },
+      {
+        id: "nl",
+        name: "Dutch sample shelf",
+        items: [
+          { id: "s2", raw: { name: "ontkalker", hazardClasses: ["acid"] }, front: null, backs: [] },
+        ],
+      },
+    ];
+    const nl = render(
+      <App services={services({ loadSamples: async () => raw, languages: ["nl-NL"] })} />,
+    );
+    await screen.findByRole("button", { name: "Meer voor ontkalker" });
+    nl.unmount();
+    // A device that has saved a shelf before (even an empty one) keeps it as it is.
+    const st = memoryStorage();
+    st.setItem(STORAGE_KEY, JSON.stringify({ v: 2, items: [] }));
+    render(<App services={services({ loadSamples: async () => raw, storage: st })} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByRole("button", { name: "Try a sample shelf" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More for bleach" })).toBeNull();
   });
 
   it("shelf tiles: one hazard badge each, tap to select, remove from the ⋯ menu", async () => {

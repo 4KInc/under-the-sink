@@ -6,13 +6,14 @@ import {
   type LabelRecord,
   type ScannedLabel,
 } from "@sink/core";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DeviceAiState } from "./ai/availability";
 import type { AskResult } from "./ask/pipeline";
 import { startLanguage, type SecondOpinion } from "./lang/choose";
 import type { Ears, Voice, VoiceInfo } from "./lang/speech";
 import type { Translate } from "./lang/translate";
 import {
+  isFirstVisit,
   loadShelf,
   sampleShelves,
   saveShelf,
@@ -66,6 +67,9 @@ type Screen = "shelf" | "add" | "ask";
 
 export function App({ services }: { services: Services }) {
   const storage = services.storage ?? localStorage;
+  // A first visit (nothing ever saved on this device) opens on a sample shelf, so there's something to
+  // ask about straight away. Emptying the shelf later is remembered: it never refills by itself.
+  const [firstVisit] = useState(() => isFirstVisit(storage));
   const [items, setItems] = useState<ShelfItem[]>(() => loadShelf(storage));
   const [screen, setScreen] = useState<Screen>("shelf");
   const [device, setDevice] = useState<DeviceAiState>({ kind: "checking" });
@@ -95,6 +99,15 @@ export function App({ services }: { services: Services }) {
       .then((json) => setSamples(sampleShelves(json, services.base ?? "/")))
       .catch(() => setSamples([]));
   }, [services]);
+
+  const autoLoaded = useRef(false);
+  useEffect(() => {
+    if (!firstVisit || autoLoaded.current || !samples || samples.length === 0) return;
+    autoLoaded.current = true;
+    if (items.length > 0) return;
+    const pick = samples.find((s) => s.id === (lang === "nl" ? "nl" : "us")) ?? samples[0];
+    if (pick) setItems(pick.items);
+  }, [firstVisit, samples]);
 
   function useSample(id: string) {
     const s = samples?.find((x) => x.id === id);

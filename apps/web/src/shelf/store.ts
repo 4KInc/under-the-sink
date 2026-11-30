@@ -22,6 +22,15 @@ interface Stored {
   readonly items: ShelfItem[];
 }
 
+/** True when this device has never saved a shelf (not even an empty one). */
+export function isFirstVisit(storage: Pick<Storage, "getItem"> = localStorage): boolean {
+  try {
+    return storage.getItem(STORAGE_KEY) === null && storage.getItem(OLD_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
 export function loadShelf(storage: Pick<Storage, "getItem"> = localStorage): ShelfItem[] {
   try {
     const raw = storage.getItem(STORAGE_KEY);

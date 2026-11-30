@@ -71,9 +71,12 @@ try {
   });
   await page.reload({ waitUntil: "load" });
   ok("offline: app shell loads", await page.getByRole("heading", { level: 1 }).isVisible());
-  await page.getByRole("button", { name: "Try a sample shelf" }).click();
-  await page.getByRole("button", { name: "US sample shelf" }).click();
+  // A first visit loaded the US sample shelf by itself (online, above); it's still there offline.
   await page.getByRole("heading", { name: "Your cleaning shelf", exact: true }).waitFor();
+  ok(
+    "offline: the first visit's sample shelf is still there",
+    (await page.getByRole("button", { name: /^More for / }).count()) > 0,
+  );
   const photos = await page.$$eval(".tile-photo img", (xs) =>
     Promise.all(
       xs.map((i) =>
